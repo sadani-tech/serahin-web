@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProductImage } from "@/components/ProductImage";
+import { MobileActionBar } from "@/components/mobile/MobileActionBar";
 import { useCart, type CartDraft } from "@/components/CartProvider";
 import { ToastFeedback } from "@/components/Toast";
 import { BuyerAccessModal } from "@/components/BuyerAccessModal";
@@ -256,7 +257,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       ))}</div>
     </section>
 
-    <aside ref={checkoutPanel} className="cart-page__summary scroll-mt-24">
+    <aside id="checkout" ref={checkoutPanel} className="cart-page__summary scroll-mt-24">
       <p className="cart-page__eyebrow">Checkout</p>
       <h2 className="cart-page__title" style={{ fontSize: "1.3rem" }}>Konfirmasi dan bayar</h2>
       <p className="cart-page__meta" style={{ fontWeight: 500 }}>Keranjang ini langsung menjadi pesanan. Tidak ada form produk tambahan setelah halaman ini.</p>
@@ -346,6 +347,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       <p className="cart-page__hint">Kuota dan harga akan divalidasi kembali sebelum pesanan dibuat.</p>
       {showAccessModal && <BuyerAccessModal callbackUrl="/cart?checkout=1" switchingAccount={switchingAccount} onClose={() => setShowAccessModal(false)} />}
     </aside>
+    <MobileActionBar label="Total produk" value={formatRupiah(total)} action="Lanjut checkout" targetId="checkout" />
   </div></div>;
 }
 

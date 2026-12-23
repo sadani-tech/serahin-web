@@ -990,7 +990,7 @@
   .rv-scope .buyer__copy > .eyebrow, .rv-scope .buyer__copy > .h2, .rv-scope .buyer__copy > .lead { order: 0; }
   .rv-scope .buyer__visual { order: 1; margin: 4px 0 36px; }
   .rv-scope .points { order: 2; }
-  .rv-scope .footer__top { justify-items: center; text-align: center; }
+  .rv-scope .footer__top { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
   .rv-scope .footer__brand img { margin-left: auto; margin-right: auto; }
   .rv-scope .footer__brand p { margin-left: auto; margin-right: auto; }
   .rv-scope .subscribe { width: 100%; }
@@ -1851,8 +1851,13 @@
 .rv-scope .pd-swatch input:checked + .pd-swatch__chip { border-color: var(--green); background: var(--mint); color: var(--green); }
 .rv-scope .pd-swatch input:focus-visible + .pd-swatch__chip { outline: 3px solid var(--green); outline-offset: 2px; }
 
-.rv-scope .pd-qty { display: block; width: 110px; font-size: .85rem; font-weight: 700; color: var(--ink-2); }
-.rv-scope .pd-qty input { display: block; width: 100%; margin-top: 4px; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid #cfd6d0; font: inherit; font-size: .95rem; }
+.rv-scope .pd-qty { display: block; font-size: .85rem; font-weight: 700; color: var(--ink-2); }
+.rv-scope .pd-options { display: grid; gap: inherit; }
+.rv-scope .pd-options:empty { display: none; }
+.rv-scope .pd-qty__row { display: flex; gap: 8px; margin-top: 4px; }
+.rv-scope .pd-qty .pd-qty__btn { width: 46px; height: 46px; border-radius: 12px; border: 1px solid #cfd6d0; background: #fff; color: var(--ink); font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+.rv-scope .pd-qty .pd-qty__btn:disabled { opacity: .4; cursor: not-allowed; }
+.rv-scope .pd-qty input { display: block; width: 72px; text-align: center; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid #cfd6d0; font: inherit; font-size: .95rem; }
 
 .rv-scope .pd-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: 420px; }
 .rv-scope .pd-actions__buy { flex: 1 1 200px; min-height: 54px; }
@@ -1894,6 +1899,13 @@
   .rv-scope .pd-thumbs::-webkit-scrollbar { display: none; }
   .rv-scope .pd-thumb { flex: none; width: 64px; }
   .rv-scope .pd-info__inner { padding-top: 12px; }
+  /* Tombol beli selalu terjangkau di HP (halaman produk tanpa nav bawah). */
+  .rv-scope .pd-actions:has(.pd-actions__buy) {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; max-width: none; flex-wrap: nowrap;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: #fff; border-top: 1px solid var(--line);
+  }
+  body:has(.pd-actions__buy) { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 639px) {
   .rv-scope .pd-main { aspect-ratio: 1 / 1.1; }
@@ -2009,7 +2021,9 @@
    trigger-nya — itu satu-satunya kasus yang butuh revert-layer di bawah.
    ========================================================= */
 .rv-scope .cart-page { max-width: var(--max); margin: 0 auto; padding: clamp(24px, 4vw, 48px) var(--gutter) clamp(48px, 6vw, 80px); }
-.rv-scope .cart-page__layout { display: grid; gap: clamp(24px, 3vw, 40px); align-items: start; }
+/* <main> dan isi client sama-sama .cart-page; padding cukup sekali. */
+.rv-scope .cart-page .cart-page { padding: 0; }
+.rv-scope .cart-page__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(24px, 3vw, 40px); align-items: start; }
 @media (min-width: 1024px) { .rv-scope .cart-page__layout { grid-template-columns: minmax(0, 1fr) 380px; } }
 
 .rv-scope .cart-page__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
@@ -2025,7 +2039,7 @@
 .rv-scope .cart-page__pill-btn { min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: .82rem; font-weight: 700; background: #fff; border: 1px solid var(--yellow-deep); color: var(--ink); cursor: pointer; }
 .rv-scope .cart-page__pill-btn--primary { background: var(--green); color: #fff; border-color: var(--green); }
 
-.rv-scope .cart-page__items { margin-top: 20px; display: grid; gap: 14px; }
+.rv-scope .cart-page__items { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .rv-scope .cart-page__item { display: flex; gap: 16px; padding: 16px; border-radius: var(--r-lg); background: #fff; box-shadow: 0 20px 44px -30px rgba(30, 50, 30, .22), 0 0 0 1px rgba(0,0,0,.03); }
 .rv-scope .cart-page__item-media { width: 96px; height: 96px; flex: none; border-radius: 14px; overflow: hidden; background: var(--mist); }
 .rv-scope .cart-page__item-media img { width: 100%; height: 100%; object-fit: cover; }
@@ -2043,6 +2057,12 @@
 .rv-scope .cart-page__item-remove:hover { text-decoration: underline; }
 
 .rv-scope .cart-page__summary { border-radius: var(--r-lg); background: #fff; box-shadow: 0 24px 54px -32px rgba(30, 50, 30, .25), 0 0 0 1px rgba(0,0,0,.03); padding: clamp(20px, 2.4vw, 28px); }
+@media (max-width: 1023px) {
+  .rv-scope .cart-page__qty-btn { width: 44px; height: 44px; }
+  .rv-scope .cart-page__item-row { gap: 4px; }
+  .rv-scope .cart-page__head { flex-wrap: nowrap; align-items: flex-start; }
+  .rv-scope .cart-page__item-remove, .rv-scope .cart-page__clear { min-height: 44px; padding: 0 8px; }
+}
 @media (min-width: 1024px) { .rv-scope .cart-page__summary { position: sticky; top: calc(var(--header-h) + 16px); } }
 .rv-scope .cart-page__summary-total { margin-top: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; }
 .rv-scope .cart-page__summary-total span { font-size: .88rem; font-weight: 700; color: var(--ink-3); }
@@ -2095,4 +2115,4 @@
 /* <Select> (Dropdown.tsx, komponen bersama) masih Tailwind murni untuk
    tombol trigger — satu-satunya tombol di halaman ini yang bukan class
    .cart-page__* kustom, jadi satu-satunya yang butuh revert-layer. */
-.rv-scope .cart-page button:not([class*="cart-page__"]) { all: revert-layer; cursor: pointer; }
+.rv-scope .cart-page button:not([class*="cart-page__"], [class*="mobile-action-bar"]) { all: revert-layer; cursor: pointer; }

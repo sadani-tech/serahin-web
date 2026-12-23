@@ -6,6 +6,7 @@ import { publicSite } from "@/lib/public-site";
 import { getSession } from "@/lib/session";
 import { CartProvider } from "@/components/CartProvider";
 import { ToastProvider } from "@/components/Toast";
+import { BuyerBottomNav } from "@/components/mobile/BuyerBottomNav";
 
 // Nunito — sans-serif membulat yang senada dengan lambang Serahin.
 // Di-host sendiri saat build oleh next/font, jadi tidak ada request ke
@@ -89,6 +90,7 @@ export default async function RootLayout({
           <ConfirmProvider>
             <CartProvider authenticated={session?.role === "BUYER"}>
               {children}
+              <BuyerBottomNav role={session?.role} />
             </CartProvider>
           </ConfirmProvider>
         </ToastProvider>
