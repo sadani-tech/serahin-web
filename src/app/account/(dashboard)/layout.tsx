@@ -25,7 +25,7 @@ export default async function AccountDashboardLayout({ children }: { children: R
           )}
         </nav>
       </header>
-      <div className="dashboard-main bg-serahin-dashboard min-h-full">{children}</div>
+      <div className="dashboard-main bg-serahin-dashboard min-h-full flex-1">{children}</div>
     </>
   );
 }

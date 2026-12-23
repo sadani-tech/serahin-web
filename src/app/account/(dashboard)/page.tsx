@@ -2,6 +2,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { getSession } from "@/lib/session";
 import { MoreBuyerOrders, OrderCard } from "./MoreBuyerOrders";
+import { StatusScroller } from "./StatusScroller";
 
 type StatusGroup = "ALL" | "TO_PAY" | "PROCESSING" | "TO_SHIP" | "SHIPPED" | "COMPLETED" | "CANCELLED";
 export type Dashboard = {
@@ -64,24 +65,24 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
-      <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-brand-700 via-brand-600 to-brand-800 px-6 py-7 text-white shadow-brand sm:px-8">
+      <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-brand-700 via-brand-600 to-brand-800 px-5 pb-8 pt-5 text-white shadow-brand sm:px-8 sm:py-7">
         <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-white/10" />
         <div className="relative flex flex-wrap items-center justify-between gap-5">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-100">Pesanan</p>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Halo, {firstName}!</h1>
-            <p className="mt-2 text-sm text-brand-50">Cek yang perlu dibayar, sedang diproses, hingga tiba di tanganmu.</p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:mt-2 sm:text-3xl">Halo, {firstName}!</h1>
+            <p className="mt-1 text-sm text-brand-50 sm:mt-2">Cek yang perlu dibayar, sedang diproses, hingga tiba di tanganmu.</p>
           </div>
-          <Link href="/catalog" className="inline-flex min-h-11 items-center rounded-xl bg-white px-5 text-sm font-extrabold text-brand-700 shadow-sm transition hover:bg-brand-50">Belanja lagi <span className="ml-2" aria-hidden="true">→</span></Link>
+          <Link href="/catalog" className="hidden min-h-11 items-center rounded-xl bg-white px-5 text-sm font-extrabold text-brand-700 shadow-sm transition hover:bg-brand-50 lg:inline-flex">Belanja lagi <span className="ml-2" aria-hidden="true">→</span></Link>
         </div>
       </section>
 
-      <section aria-label="Status pesanan" className="relative z-10 -mt-3 overflow-x-auto rounded-2xl border border-sand-200 bg-white shadow-md sm:-mt-4">
+      <StatusScroller activeKey={data.activeStatusGroup} className="relative z-10 -mt-3 overflow-x-auto rounded-2xl border border-sand-200 bg-white shadow-md sm:-mt-4">
         <div className="grid min-w-[680px] grid-cols-7 divide-x divide-sand-100">
           {FILTERS.map((item) => {
             const active = item.key === data.activeStatusGroup;
             const count = data.summary[item.summary];
-            return <Link key={item.key} href={accountHref(item.key)} aria-current={active ? "page" : undefined} className={`relative flex min-h-28 flex-col items-center justify-center gap-2 px-2 text-center transition hover:bg-brand-50 ${active ? "bg-brand-50 text-brand-700" : "text-sand-600"}`}>
+            return <Link key={item.key} href={accountHref(item.key)} aria-current={active ? "page" : undefined} className={`relative flex min-h-24 flex-col sm:min-h-28 items-center justify-center gap-2 px-2 text-center transition hover:bg-brand-50 ${active ? "bg-brand-50 text-brand-700" : "text-sand-600"}`}>
               {count > 0 && <span className="absolute right-[calc(50%-25px)] top-3 min-w-5 rounded-full bg-sun-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-4 text-sand-900">{count}</span>}
               <span className={`h-7 w-7 [&_svg]:h-full [&_svg]:w-full [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-2 ${active ? "text-brand-700" : "text-sand-500"}`}><StatusIcon name={item.icon} /></span>
               <span className="text-xs font-extrabold">{item.label}</span>
@@ -89,7 +90,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             </Link>;
           })}
         </div>
-      </section>
+      </StatusScroller>
 
       <section className="mt-7">
         <div className="mb-4 flex items-end justify-between gap-3">

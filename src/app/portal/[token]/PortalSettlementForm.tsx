@@ -4,7 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { Button, Field, FormError, Textarea } from "@/components/ui";
 import { FileUploadField } from "@/components/FileUploadField";
 import { ToastFeedback } from "@/components/Toast";
-import { CopyButton } from "@/components/CopyButton";
+import { TransferAccountList } from "@/components/TransferAccountList";
 import { GatewayMethodSelect } from "@/components/GatewayMethodSelect";
 import { formatRupiah } from "@/lib/format";
 import { METODE_PENGIRIMAN_LABEL } from "@/lib/domain";
@@ -304,24 +304,7 @@ export function PortalSettlementForm({
                 : "Payment gateway sedang tidak tersedia. Coba lagi beberapa saat atau hubungi Seller."}
             </p>
           ) : manualAccountReady ? (
-            <div className="mt-1.5 space-y-1">
-              {displayedAccounts.map((account) => (
-                <div
-                  key={account.id}
-                  className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs"
-                  title={`${account.bankName} ${account.accountNumber} a.n. ${account.accountHolderName}`}
-                >
-                  <span className="shrink-0 rounded bg-white/70 px-1.5 py-0.5 text-[10px] font-bold">
-                    {account.accountType === "EWALLET" ? "E-wallet" : "Bank"}
-                  </span>
-                  <span className="shrink-0 font-semibold">{account.bankName}</span>
-                  <span className="shrink-0 font-mono font-bold tracking-tight">{account.accountNumber}</span>
-                  <span className="min-w-0 flex-1 truncate text-[10px]">a.n. {account.accountHolderName}</span>
-                  {account.isPrimary && <span className="shrink-0 text-[10px] opacity-70">utama</span>}
-                  <CopyButton text={account.accountNumber} />
-                </div>
-              ))}
-            </div>
+            <TransferAccountList accounts={displayedAccounts} />
           ) : (
             <p className="mt-1 text-sm font-bold text-rose-700">Rekening Seller belum tersedia. Hubungi Seller sebelum melakukan transfer.</p>
           )}

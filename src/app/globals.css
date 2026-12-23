@@ -1350,3 +1350,106 @@ html {
     .auth-choice-card { min-height: 115px; }
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Buyer di HP/tablet: navigasi bawah & bilah aksi. Sengaja di luar     */
+/* @layer dan memakai class sendiri supaya reset `.rv-scope button`     */
+/* tidak menghapus gayanya saat dipakai di halaman revamp.              */
+/* ------------------------------------------------------------------ */
+.buyer-nav,
+.mobile-action-bar { display: none; }
+
+@media (max-width: 1023px) {
+  :root { --buyer-nav-h: 0px; }
+  :root:has(.buyer-nav) { --buyer-nav-h: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.buyer-nav) { padding-bottom: var(--buyer-nav-h); }
+  body:has(.mobile-action-bar) { padding-bottom: calc(var(--buyer-nav-h) + 72px); }
+
+  .buyer-nav {
+    background: rgb(255 255 255 / 0.97);
+    border-top: 1px solid var(--color-sand-200);
+    bottom: 0;
+    display: flex;
+    height: var(--buyer-nav-h);
+    left: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    position: fixed;
+    right: 0;
+    z-index: 40;
+  }
+  .buyer-nav__item {
+    align-items: center;
+    color: var(--color-sand-500);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    font-size: 0.7rem;
+    font-weight: 700;
+    gap: 3px;
+    justify-content: center;
+  }
+  .buyer-nav__item[aria-current] { color: var(--color-brand-700); font-weight: 800; }
+  .buyer-nav__icon { position: relative; }
+  .buyer-nav__icon svg {
+    display: block;
+    fill: none;
+    height: 24px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+    width: 24px;
+  }
+  .buyer-nav__item[aria-current] svg { fill: var(--color-brand-100); stroke-width: 2.1; }
+  .buyer-nav__badge {
+    background: var(--color-accent-600);
+    border: 2px solid #fff;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    left: 14px;
+    line-height: 1;
+    min-width: 19px;
+    padding: 2px 4px;
+    position: absolute;
+    text-align: center;
+    top: -6px;
+  }
+
+  .mobile-action-bar {
+    align-items: center;
+    background: #fff;
+    border-top: 1px solid var(--color-sand-200);
+    bottom: 0;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    left: 0;
+    padding: 10px 16px calc(10px + max(var(--buyer-nav-h), env(safe-area-inset-bottom, 0px)));
+    position: fixed;
+    right: 0;
+    transition: transform 0.2s ease, visibility 0.2s;
+    z-index: 39;
+  }
+  .mobile-action-bar[data-hidden] { transform: translateY(100%); visibility: hidden; }
+  .mobile-action-bar__info { min-width: 0; }
+  .mobile-action-bar__info span { color: var(--color-sand-600); display: block; font-size: 0.75rem; }
+  .mobile-action-bar__info strong { color: var(--color-brand-700); display: block; font-size: 1.1rem; font-weight: 800; line-height: 1.25; }
+  .mobile-action-bar .mobile-action-bar__btn {
+    align-items: center;
+    background: var(--color-brand-600);
+    border-radius: 999px;
+    color: #fff;
+    display: inline-flex;
+    flex: none;
+    font-size: 0.95rem;
+    font-weight: 800;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-action-bar { transition: none; }
+}

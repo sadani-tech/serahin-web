@@ -3,6 +3,8 @@ import { api } from "@/lib/api";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { CancelRequestForm } from "./CancelRequestForm";
 import { ReviewForm } from "./ReviewForm";
+import { CopyButton } from "@/components/CopyButton";
+import { MobileActionBar } from "@/components/mobile/MobileActionBar";
 
 // v2.3.9 FR-42.2: status pembatalan — tidak ada permintaan aktif, menunggu
 // keputusan Seller, disetujui (menunggu/selesai refund), atau ditolak.
@@ -78,18 +80,25 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
   const canCancel =
     (!order.cancellationRequestStatus || order.cancellationRequestStatus === "REJECTED") &&
     !NOT_CANCELLABLE_STATUS.includes(order.status);
+  const payable = ["PAY_DOWN_PAYMENT", "REUPLOAD_PAYMENT", "PAY_SETTLEMENT"].includes(order.nextAction);
+  const awaitingDownPayment = order.billing.downPaymentVerified < order.billing.downPaymentRequired;
+  const amountDue = awaitingDownPayment
+    ? order.billing.downPaymentRequired - order.billing.downPaymentVerified
+    : order.billing.remaining;
+  // Nomor resi hanya ada di halaman ini, bukan di portal pembayaran.
+  const nextHref = order.nextAction === "TRACK_SHIPMENT" ? "#pengiriman" : `/portal/${order.publicToken}#bayar`;
   return <main className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-8">
-    <Link href="/account" className="text-sm font-bold text-sand-500 hover:text-brand-700">← Pesanan</Link>
-    <div className="mt-4 rounded-2xl border border-sand-200 bg-white p-6 shadow-sm">
+    <Link href="/account" className="inline-flex min-h-11 items-center text-sm font-bold text-sand-500 hover:text-brand-700">← Pesanan</Link>
+    <div className="mt-1 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="flex flex-wrap justify-between gap-3">
         <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Pesanan</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-sand-900 sm:text-3xl">{order.salesEvent.title}</h1><p className="mt-1 text-sm text-sand-500">Dipesan {formatTanggal(order.createdAt)}</p></div>
-        <div className="flex h-fit items-center gap-2">
+        <div className="flex h-fit flex-wrap items-center gap-2">
           {adaPembayaranTerverifikasi && (
-            <a href={`/api/buyer/orders/${id}/invoice`} target="_blank" rel="noreferrer" className="rounded-full border border-brand-300 px-3 py-1 text-xs font-bold text-brand-700 hover:bg-brand-50">
+            <a href={`/api/buyer/orders/${id}/invoice`} target="_blank" rel="noreferrer" className="order-last inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-brand-300 px-4 text-xs font-bold text-brand-700 hover:bg-brand-50 sm:order-none sm:min-h-0 sm:px-3 sm:py-1">
               Unduh Invoice
             </a>
           )}
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap gap-2 sm:justify-end">
             <span className="rounded-full bg-sun-100 px-3 py-1 text-xs font-bold text-sun-900">Pembayaran: {PAYMENT_PROGRESS_LABEL[order.paymentStatus] ?? "Belum Bayar"}</span>
             <span className="rounded-full bg-brand-100 px-3 py-1 text-xs font-bold text-brand-800">Pesanan: {ORDER_PROGRESS_LABEL[order.orderProgressStatus] ?? order.orderProgressStatus}</span>
           </div>
@@ -116,10 +125,10 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
         <p className="text-xs font-extrabold uppercase tracking-wider">Tindakan berikutnya</p>
         <p className="mt-1 text-lg font-extrabold">{NEXT_ACTION_LABEL[order.nextAction] ?? "Lihat status pesanan"}</p>
         {order.rejectionReason && <p className="mt-2 text-sm">Alasan: {order.rejectionReason}</p>}
-        {!["WAIT_VERIFICATION", "NONE"].includes(order.nextAction) && <Link href={`/portal/${order.publicToken}`} className="mt-3 inline-flex rounded-xl bg-brand-700 px-4 py-2 text-sm font-extrabold text-white">Lanjutkan</Link>}
+        {!["WAIT_VERIFICATION", "NONE"].includes(order.nextAction) && <Link href={nextHref} className={`mt-3 min-h-11 items-center rounded-xl bg-brand-700 px-5 text-sm font-extrabold text-white ${payable ? "hidden lg:inline-flex" : "inline-flex"}`}>{order.nextAction === "TRACK_SHIPMENT" ? "Lihat nomor resi" : "Lanjutkan"}</Link>}
       </section>
 
-      <section className="mt-5 rounded-2xl border border-sand-200 p-4">
+      {(canCancel || order.cancellationRequestStatus) && <section className="mt-5 rounded-2xl border border-sand-200 p-4">
         <h2 className="font-extrabold text-sand-900">Pembatalan pesanan</h2>
         {order.cancellationRequestStatus === "REQUESTED" && (
           <p className="mt-2 text-sm text-amber-700">
@@ -140,9 +149,12 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
           </div>
         )}
         {canCancel && (
-          <p className="mt-2 text-sm text-sand-500">Tombol pengajuan ada di samping &ldquo;Buka pembayaran &amp; status&rdquo; di bawah.</p>
+          <>
+            <p className="mb-3 mt-1 text-sm text-sand-500">Pembatalan perlu persetujuan Seller.</p>
+            <CancelRequestForm orderId={order.id} />
+          </>
         )}
-      </section>
+      </section>}
 
       {order.status === "COMPLETED" && (
         <section className="mt-5 rounded-2xl border border-sand-200 p-4">
@@ -207,15 +219,15 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
       {(order.billing.shopeeCheckoutTotal ?? 0) > 0 && <div className="mt-3 rounded-xl bg-orange-50 p-3 text-sm text-orange-950"><div className="flex flex-wrap justify-between gap-2"><span>Checkout Shopee ({formatRupiah(order.billing.shopeeCheckoutPerUnit ?? 0)} × jumlah barang)</span><strong>{formatRupiah(order.billing.shopeeCheckoutTotal ?? 0)}</strong></div><p className="mt-1 text-xs text-orange-800">Otomatis mengurangi sisa tagihan pelunasan.</p></div>}
       <div className="mt-3 space-y-2">{order.payments.length ? order.payments.map((payment) => <div key={payment.id} className="rounded-xl bg-cream-soft p-3 text-sm"><strong>{PAYMENT_TYPE_LABEL[payment.type] ?? "Pembayaran"}</strong> · {formatRupiah(Number(payment.amount))} · {PAYMENT_STATUS_LABEL[payment.verificationStatus] ?? "Diproses"}{payment.rejectionReason && <p className="mt-1 font-semibold text-rose-700">Alasan: {payment.rejectionReason}</p>}</div>) : <p className="text-sm text-sand-500">Belum ada pembayaran.</p>}</div>
       {order.shopeeCredits.length > 0 && <div className="mt-3 space-y-2"><p className="text-sm font-extrabold text-sand-800">Checkout Shopee</p>{order.shopeeCredits.map((credit) => <div key={credit.id} className="rounded-xl bg-orange-50 p-3 text-sm text-orange-950"><strong>{formatRupiah(Number(credit.verifiedAmount ?? credit.submittedAmount))}</strong> · transaksi {credit.externalReference} · {credit.status === "VERIFIED" ? "Terverifikasi" : credit.status === "REJECTED" ? "Ditolak" : "Menunggu verifikasi"}{credit.rejectionReason && <p className="mt-1 font-semibold text-rose-700">Alasan: {credit.rejectionReason}</p>}</div>)}</div>}
-      <h2 className="mt-6 font-extrabold">Pengiriman</h2>
-      {order.shipment ? <div className="mt-2 rounded-xl bg-sand-50 p-3 text-sm text-sand-700"><p>{SHIPMENT_METHOD_LABEL[order.shipment.method] ?? "Pengiriman"} · {SHIPMENT_STATUS_LABEL[order.shipment.status] ?? "Diproses"}</p>{order.shipment.courier && <p>{order.shipment.courier}{order.shipment.trackingNumber ? ` · ${order.shipment.trackingNumber}` : ""}</p>}{order.shipment.address && <p>{order.shipment.address}</p>}</div> : <p className="mt-2 text-sm text-sand-500">Metode pengiriman belum dipilih.</p>}
+      <h2 id="pengiriman" className="mt-6 scroll-mt-6 font-extrabold">Pengiriman</h2>
+      {order.shipment ? <div className="mt-2 rounded-xl bg-sand-50 p-3 text-sm text-sand-700"><p>{SHIPMENT_METHOD_LABEL[order.shipment.method] ?? "Pengiriman"} · {SHIPMENT_STATUS_LABEL[order.shipment.status] ?? "Diproses"}</p>{order.shipment.courier && <p>{order.shipment.courier}</p>}{order.shipment.trackingNumber && <div className="my-2 flex items-center gap-3 rounded-lg bg-white p-3 ring-1 ring-inset ring-sand-200"><div className="min-w-0 flex-1"><p className="text-xs text-sand-500">Nomor resi</p><p className="break-all font-mono text-base font-bold text-sand-900">{order.shipment.trackingNumber}</p></div><CopyButton text={order.shipment.trackingNumber} className="min-h-11 shrink-0 px-4 font-bold" /></div>}{order.shipment.address && <p>{order.shipment.address}</p>}</div> : <p className="mt-2 text-sm text-sand-500">Metode pengiriman belum dipilih.</p>}
       <h2 className="mt-6 font-extrabold">Progres pesanan</h2>
       <ol className="mt-2 space-y-3">{order.salesEvent.timelineEntries.length ? order.salesEvent.timelineEntries.map((entry) => <li key={entry.id} className="border-l-2 border-brand-300 pl-3 text-sm"><strong>{entry.title}</strong>{entry.milestoneCode && <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand-700">{MILESTONE_LABEL[entry.milestoneCode] ?? entry.milestoneCode}</span>}<p className="text-xs text-sand-500">{formatTanggal(entry.createdAt)}</p>{entry.notes && <p className="mt-1 text-sand-600">{entry.notes}</p>}</li>) : <li className="text-sm text-sand-500">Belum ada pembaruan.</li>}</ol>
       <div className="mt-6 flex flex-wrap gap-2">
-        <Link href={`/portal/${order.publicToken}`} className="inline-flex rounded-full bg-brand-600 px-4 py-3 text-sm font-extrabold text-white">Buka pembayaran & status</Link>
-        {canCancel && <CancelRequestForm orderId={order.id} />}
+        <Link href={`/portal/${order.publicToken}`} className="inline-flex w-full justify-center rounded-full border border-brand-300 px-4 py-3 text-sm font-extrabold text-brand-700 hover:bg-brand-50 sm:w-auto">Buka pembayaran & status</Link>
       </div>
     </div>
+    {payable && <MobileActionBar label={awaitingDownPayment ? "DP yang perlu dibayar" : "Sisa tagihan"} value={formatRupiah(amountDue)} action={order.nextAction === "REUPLOAD_PAYMENT" ? "Unggah ulang bukti" : "Bayar sekarang"} href={nextHref} />}
   </main>;
 }
 

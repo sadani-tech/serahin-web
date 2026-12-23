@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProductImage } from "@/components/ProductImage";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
 import { useCart } from "@/components/CartProvider";
+import { useToast } from "@/components/Toast";
 import { Icon } from "@/components/revamp/IconSprite";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import type { PublicProduct } from "@/lib/public-product";
@@ -34,15 +35,28 @@ export function ProductDetailClient({
   const [preview, setPreview] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const { addItem } = useCart();
+  const toast = useToast();
+  const options = useRef<HTMLDivElement>(null);
   const offerings = variant?.offerings?.length ? variant.offerings : variant?.offering ? [variant.offering] : [];
   const offering = offerings.find((item) => item.salesEventId === salesEventId) ?? offerings[0];
   const images = variant?.images ?? [];
   const image = images[imageIndex] ?? images[0] ?? null;
   const isSeller = role === "SELLER";
-  const canOrder = !isSeller && Boolean(offering?.orderable && offering.quotaRemaining > 0 && (!variant.colors.length || color) && (!variant.sizes?.length || size));
+  const maxQuantity = Math.max(1, offering?.quotaRemaining ?? 1);
+  const canOrder = !isSeller && Boolean(offering?.orderable && offering.quotaRemaining > 0);
+  const missingOptions = [variant?.colors.length && !color ? "warna" : "", variant?.sizes?.length && !size ? "ukuran" : ""].filter(Boolean).join(" dan ");
+
+  function changeQuantity(next: number) {
+    setQuantity(Math.min(maxQuantity, Math.max(1, Math.trunc(next) || 1)));
+  }
 
   async function add(goToCheckout = false) {
     if (isSeller || !variant || !offering || !canOrder) return;
+    if (missingOptions) {
+      toast.warning(`Pilih ${missingOptions} dulu.`);
+      options.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     const ok = await addItem({
       salesEventId: offering.salesEventId,
       eventTitle: offering.eventTitle,
@@ -119,7 +133,7 @@ export function ProductDetailClient({
             <div className="pd-variant-select">
               <label>
                 Pilihan produk
-                <select value={variantId} onChange={(e) => { setVariantId(e.target.value); setSalesEventId(""); setColor(""); setSize(""); setImageIndex(0); }}>
+                <select value={variantId} onChange={(e) => { setVariantId(e.target.value); setSalesEventId(""); setColor(""); setSize(""); setQuantity(1); setImageIndex(0); }}>
                   {product.variants.map((item) => (
                     <option key={item.id} value={item.id}>{item.name}{item.offering ? ` — ${formatRupiah(item.offering.price)}` : " — arsip"}</option>
                   ))}
@@ -128,7 +142,7 @@ export function ProductDetailClient({
               {offerings.length > 1 && (
                 <label>
                   Batch PO
-                  <select value={offering?.salesEventId ?? ""} onChange={(e) => setSalesEventId(e.target.value)}>
+                  <select value={offering?.salesEventId ?? ""} onChange={(e) => { setSalesEventId(e.target.value); setQuantity(1); }}>
                     {offerings.map((item) => (
                       <option key={item.salesEventId} value={item.salesEventId}>{item.eventTitle} — {formatRupiah(item.price)} — tutup {formatTanggal(item.endsAt)}</option>
                     ))}
@@ -137,6 +151,7 @@ export function ProductDetailClient({
               )}
             </div>
 
+            <div ref={options} className="pd-options">
             {variant?.colors.length ? (
               <fieldset className="pd-variants">
                 <legend className="pd-variants__label">Warna: <strong>{color || "pilih"}</strong></legend>
@@ -160,12 +175,17 @@ export function ProductDetailClient({
                 ))}
               </fieldset>
             ) : variant?.size ? <p className="text-sm text-sand-600">Ukuran: <strong>{variant.size}</strong></p> : null}
+            </div>
 
             {!isSeller && (
-              <label className="pd-qty">
-                Jumlah
-                <input type="number" min={1} max={offering?.quotaRemaining ?? 1} value={quantity} onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))} />
-              </label>
+              <div className="pd-qty">
+                <label htmlFor="pd-quantity">Jumlah</label>
+                <div className="pd-qty__row">
+                  <button type="button" className="pd-qty__btn" onClick={() => changeQuantity(quantity - 1)} disabled={quantity <= 1} aria-label="Kurangi jumlah">−</button>
+                  <input id="pd-quantity" type="number" inputMode="numeric" min={1} max={maxQuantity} value={quantity} onChange={(e) => changeQuantity(Number(e.target.value))} />
+                  <button type="button" className="pd-qty__btn" onClick={() => changeQuantity(quantity + 1)} disabled={quantity >= maxQuantity} aria-label="Tambah jumlah">+</button>
+                </div>
+              </div>
             )}
 
             <div className="pd-actions">
@@ -174,7 +194,7 @@ export function ProductDetailClient({
               ) : (
                 <>
                   <button type="button" disabled={!canOrder} onClick={() => void add(true)} className="pcard__buy pd-actions__buy">
-                    {offering?.orderable ? "Beli Produk" : "Batch PO Ditutup"}
+                    {!offering?.orderable ? "Batch PO Ditutup" : offering.quotaRemaining > 0 ? "Beli Produk" : "Kuota Habis"}
                   </button>
                   <button type="button" disabled={!canOrder} onClick={() => void add(false)} className="pcard__cart" aria-label={`Tambah ${product.name} ke keranjang`}>
                     <Icon name="cart-plus" />

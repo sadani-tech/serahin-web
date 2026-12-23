@@ -15,5 +15,5 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
   // transparan (bg-white/70) agar tidak ada "sisa" dots cream mengintip di
   // baliknya. Dashboard Buyer (Pesanan/Profil) punya background dots-nya
   // sendiri — lihat (dashboard)/layout.tsx.
-  return <div className="min-h-full">{children}</div>;
+  return <div className="flex min-h-full flex-1 flex-col">{children}</div>;
 }
