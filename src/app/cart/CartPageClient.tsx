@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProductImage } from "@/components/ProductImage";
+import { MobileActionBar } from "@/components/mobile/MobileActionBar";
 import { useCart, type CartDraft } from "@/components/CartProvider";
 import { ToastFeedback } from "@/components/Toast";
 import { BuyerAccessModal } from "@/components/BuyerAccessModal";
@@ -144,6 +145,9 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       sessionStorage.removeItem(keyStorage);
       if (data.paymentUrl) window.location.href = data.paymentUrl;
       else if (data.tokenAkses) router.push(`/portal/${data.tokenAkses}${data.paymentFallback ? "?payment=fallback" : ""}`);
+      // Server sudah menghapus keranjang ini. Salinan di perangkat ikut dihapus
+      // supaya tidak tersinkron ulang dan barang yang sama terpesan dua kali.
+      clearOne(cart.salesEventId);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Checkout belum berhasil.");
       setPending(false);
@@ -163,6 +167,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       if (response.status === 401 || response.status === 403) { setGroupPending(false); setShowAccessModal(true); return; }
       if (!response.ok || !data.checkoutGroupId) throw new Error(data.message ?? "Checkout gabungan belum berhasil.");
       router.push(`/account/checkout-groups/${data.checkoutGroupId}`);
+      selectedIds.forEach(clearOne);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Checkout gabungan belum berhasil.");
       setGroupPending(false);
@@ -170,6 +175,8 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
   }
 
   if (!ready) return <div className="cart-page"><p className="cart-page__loading">Memuat keranjang…</p></div>;
+  // Keranjang sudah kosong tetapi perpindahan ke halaman pesanan masih berjalan.
+  if (!cart && (pending || groupPending)) return <div className="cart-page"><p className="cart-page__loading">Membuka pesanan…</p></div>;
   if (!carts.length || !cart) return <div className="cart-page"><div className="cart-page__empty">
     <h1>Keranjang masih kosong</h1>
     <p>Pilih produk dari Batch PO aktif untuk mulai memesan.</p>
@@ -250,7 +257,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       ))}</div>
     </section>
 
-    <aside ref={checkoutPanel} className="cart-page__summary scroll-mt-24">
+    <aside id="checkout" ref={checkoutPanel} className="cart-page__summary scroll-mt-24">
       <p className="cart-page__eyebrow">Checkout</p>
       <h2 className="cart-page__title" style={{ fontSize: "1.3rem" }}>Konfirmasi dan bayar</h2>
       <p className="cart-page__meta" style={{ fontWeight: 500 }}>Keranjang ini langsung menjadi pesanan. Tidak ada form produk tambahan setelah halaman ini.</p>
@@ -340,6 +347,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       <p className="cart-page__hint">Kuota dan harga akan divalidasi kembali sebelum pesanan dibuat.</p>
       {showAccessModal && <BuyerAccessModal callbackUrl="/cart?checkout=1" switchingAccount={switchingAccount} onClose={() => setShowAccessModal(false)} />}
     </aside>
+    <MobileActionBar label="Total produk" value={formatRupiah(total)} action="Lanjut checkout" targetId="checkout" />
   </div></div>;
 }
 

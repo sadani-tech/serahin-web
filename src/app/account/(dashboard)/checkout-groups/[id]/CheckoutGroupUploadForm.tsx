@@ -2,20 +2,13 @@
 
 import { useActionState, useRef, useState } from "react";
 import { ToastFeedback } from "@/components/Toast";
-import { CopyButton } from "@/components/CopyButton";
+import { TransferAccountList, type TransferAccount } from "@/components/TransferAccountList";
 import { uploadCheckoutGroupPayment } from "../actions";
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024;
 const PROOF_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
-export type ManualTransferAccount = {
-  id: string;
-  accountType: "BANK" | "EWALLET";
-  bankName: string;
-  accountNumber: string;
-  accountHolderName: string;
-  isPrimary: boolean;
-};
+export type ManualTransferAccount = TransferAccount;
 
 export function CheckoutGroupUploadForm({ checkoutGroupId, manualTransfers }: { checkoutGroupId: string; manualTransfers: ManualTransferAccount[] }) {
   const action = uploadCheckoutGroupPayment.bind(null, checkoutGroupId);
@@ -45,20 +38,7 @@ export function CheckoutGroupUploadForm({ checkoutGroupId, manualTransfers }: { 
       {manualTransfers.length > 0 ? (
         <div className="mt-4 rounded-xl bg-brand-50 p-4">
           <p className="text-xs font-extrabold uppercase tracking-wide text-brand-800">Transfer ke rekening Seller</p>
-          <div className="mt-2 space-y-2">
-            {manualTransfers.map((account) => (
-              <div key={account.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-brand-700">
-                  {account.accountType === "EWALLET" ? "E-wallet" : "Bank"}
-                </span>
-                <span className="font-semibold text-sand-900">{account.bankName}</span>
-                <span className="font-mono font-bold tracking-tight text-sand-900">{account.accountNumber}</span>
-                <span className="text-xs text-sand-600">a.n. {account.accountHolderName}</span>
-                {account.isPrimary && <span className="text-[10px] font-bold text-brand-700">utama</span>}
-                <CopyButton text={account.accountNumber} />
-              </div>
-            ))}
-          </div>
+          <TransferAccountList accounts={manualTransfers} />
         </div>
       ) : (
         <p className="mt-4 rounded-xl bg-rose-50 p-4 text-sm font-bold text-rose-700">Rekening Seller belum tersedia. Hubungi Seller sebelum melakukan transfer.</p>

@@ -74,7 +74,9 @@ export default async function proxy(req: NextRequest) {
     url.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(url);
   }
-  if (loggedIn && isLoginPage) {
+  // Dibuka dari ikon aplikasi (manifest start_url): langsung ke dashboard.
+  const isAppLaunch = pathname === "/" && req.nextUrl.searchParams.get("source") === "pwa";
+  if (loggedIn && (isLoginPage || isAppLaunch)) {
     return NextResponse.redirect(new URL(role === "BUYER" ? "/account" : role === "SELLER" ? "/seller/dashboard" : "/dashboard", req.nextUrl.origin));
   }
   if (role === "BUYER" && isBuyerAuthPage) {

@@ -20,6 +20,8 @@ import { RevampHeader } from "@/components/revamp/RevampHeader";
 import { PortalPaymentForm } from "./PortalPaymentForm";
 import { PortalSettlementForm } from "./PortalSettlementForm";
 import { PaymentStatusRefresh } from "./PaymentStatusRefresh";
+import { CopyButton } from "@/components/CopyButton";
+import { MobileActionBar } from "@/components/mobile/MobileActionBar";
 import { getSession } from "@/lib/session";
 
 type PortalOrder = {
@@ -240,6 +242,10 @@ export default async function PortalPage({
     order.settlement.stage &&
     order.settlement.unsettledItemIds.length > 0;
 
+  const bisaBayarTahapIni = bisaBayar && !order.settlement.stage;
+  const tagihanAktif = lanjutGateway ? gatewayPendingAmount ?? paymentDue : paymentDue;
+  const adaTagihan = Boolean(lanjutGateway) || bisaLunasSebagian || bisaBayarTahapIni;
+
   return (
     <div className="bg-cream-soft min-h-full">
       <IconSprite />
@@ -422,28 +428,28 @@ export default async function PortalPage({
             </p>
           </div>
           <dl className="grid grid-cols-3 divide-x divide-sand-100">
-            <div className="px-5 py-4 text-center">
+            <div className="min-w-0 px-1.5 py-4 text-center sm:px-5">
               <dt className="text-xs uppercase tracking-wide text-sand-500">
                 Total
               </dt>
-              <dd className="mt-1 font-semibold text-sand-900">
+              <dd className="mt-1 break-words text-sm font-semibold sm:text-base text-sand-900">
                 {formatRupiah(billing.total)}
               </dd>
             </div>
-            <div className="px-5 py-4 text-center">
+            <div className="min-w-0 px-1.5 py-4 text-center sm:px-5">
               <dt className="text-xs uppercase tracking-wide text-sand-500">
                 Terbayar
               </dt>
-              <dd className="mt-1 font-semibold text-brand-700">
+              <dd className="mt-1 break-words text-sm font-semibold sm:text-base text-brand-700">
                 {formatRupiah(billing.dibayar)}
               </dd>
             </div>
-            <div className="px-5 py-4 text-center">
+            <div className="min-w-0 px-1.5 py-4 text-center sm:px-5">
               <dt className="text-xs uppercase tracking-wide text-sand-500">
                 Sisa
               </dt>
               <dd
-                className={`mt-1 font-semibold ${billing.sisa > 0 ? "text-rose-600" : "text-brand-700"}`}
+                className={`mt-1 break-words text-sm font-semibold sm:text-base ${billing.sisa > 0 ? "text-rose-600" : "text-brand-700"}`}
               >
                 {billing.sisa > 0 ? formatRupiah(billing.sisa) : "Lunas"}
               </dd>
@@ -585,7 +591,7 @@ export default async function PortalPage({
 
         {/* v2.1 — pembayaran gateway masih berjalan: tawarkan lanjutkan */}
         {lanjutGateway && (
-          <div className="rounded-2xl border border-brand-200 bg-white shadow-sm">
+          <div id="bayar" className="scroll-mt-20 rounded-2xl border border-brand-200 bg-white shadow-sm">
             <div className="border-b border-sand-100 px-5 py-3">
               <h2 className="font-head text-base font-semibold text-sand-900">
                 Selesaikan pembayaran
@@ -625,12 +631,13 @@ export default async function PortalPage({
                 </div>
               )}
               {lanjutGateway.vaNumber && (
-                <p className="rounded-xl bg-sand-50 px-4 py-2 text-sm ring-1 ring-inset ring-sand-200">
-                  Nomor {paymentMethodLabel(gatewayPendingMethod) ?? "Virtual Account"}:{" "}
-                  <span className="font-bold text-sand-900">
-                    {lanjutGateway.vaNumber}
-                  </span>
-                </p>
+                <div className="flex items-center gap-3 rounded-xl bg-sand-50 px-4 py-3 text-sm ring-1 ring-inset ring-sand-200">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-sand-600">Nomor {paymentMethodLabel(gatewayPendingMethod) ?? "Virtual Account"}</p>
+                    <p className="break-all font-mono text-base font-bold text-sand-900">{lanjutGateway.vaNumber}</p>
+                  </div>
+                  <CopyButton text={lanjutGateway.vaNumber} className="min-h-11 shrink-0 px-4 font-bold" />
+                </div>
               )}
               {lanjutGateway.paymentUrl && (
                 <a
@@ -654,7 +661,7 @@ export default async function PortalPage({
 
         {/* Pembayaran mandiri pembeli (pelunasan) */}
         {bisaLunasSebagian && (
-          <div className="rounded-2xl border border-sand-200 bg-white shadow-sm">
+          <div id="bayar" className="scroll-mt-20 rounded-2xl border border-sand-200 bg-white shadow-sm">
             <div className="border-b border-sand-100 px-5 py-3">
               <h2 className="font-head text-base font-semibold text-sand-900">
                 Lakukan pelunasan
@@ -687,8 +694,8 @@ export default async function PortalPage({
           </div>
         )}
 
-        {bisaBayar && !order.settlement.stage && (
-          <div className="rounded-2xl border border-sand-200 bg-white shadow-sm">
+        {bisaBayarTahapIni && (
+          <div id="bayar" className="scroll-mt-20 rounded-2xl border border-sand-200 bg-white shadow-sm">
             <div className="border-b border-sand-100 px-5 py-3">
               <h2 className="font-head text-base font-semibold text-sand-900">
                 Kirim pembayaran
@@ -735,6 +742,14 @@ export default async function PortalPage({
         </p>
       </main>
 
+      {adaTagihan && (
+        <MobileActionBar
+          label={lanjutGateway ? "Menunggu pembayaran" : bisaLunasSebagian ? "Sisa pelunasan" : campaign.paymentScheme === "DP_PELUNASAN" ? "DP yang perlu dibayar" : "Tagihan"}
+          value={formatRupiah(tagihanAktif)}
+          action={lanjutGateway ? "Lihat cara bayar" : "Bayar sekarang"}
+          targetId="bayar"
+        />
+      )}
       <PublicFooter />
     </div>
   );

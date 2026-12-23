@@ -159,22 +159,27 @@ export function CartProvider({ authenticated, children }: { authenticated: boole
       const data = await response.json().catch(() => ({})) as RemoteCart & { message?: string };
       if (!response.ok) throw new Error(data.message ?? "Keranjang belum dapat disinkronkan.");
       if (Array.isArray(data.items)) {
-        setCarts((current) => current.map((cart) => {
-          if (cart.salesEventId !== draft.salesEventId) return cart;
+        setCarts((current) => {
           let changed = false;
-          const items = cart.items.map((item) => {
-            const remote = data.items.find((candidate) => candidate.variantId === item.variantId && (candidate.selectedColor ?? "") === (item.selectedColor ?? "") && (candidate.selectedSize ?? "") === (item.selectedSize ?? ""));
-            if (!remote || remote.price == null) return item;
-            const promoMinQuantity = remote.promoMinQuantity ?? null;
-            const promoDiscountPerUnit = remote.promoDiscountPerUnit ?? null;
-            const colors = remote.colors ?? [];
-            const sizes = remote.sizes ?? [];
-            if (item.price === remote.price && (item.promoMinQuantity ?? null) === promoMinQuantity && (item.promoDiscountPerUnit ?? null) === promoDiscountPerUnit && JSON.stringify(item.colors ?? []) === JSON.stringify(colors) && JSON.stringify(item.sizes ?? []) === JSON.stringify(sizes) && item.eligible === remote.eligible && item.invalidReason === remote.invalidReason) return item;
-            changed = true;
-            return { ...item, price: remote.price, promoMinQuantity, promoDiscountPerUnit, colors, sizes, eligible: remote.eligible, invalidReason: remote.invalidReason };
+          const next = current.map((cart) => {
+            if (cart.salesEventId !== draft.salesEventId) return cart;
+            const items = cart.items.map((item) => {
+              const remote = data.items.find((candidate) => candidate.variantId === item.variantId && (candidate.selectedColor ?? "") === (item.selectedColor ?? "") && (candidate.selectedSize ?? "") === (item.selectedSize ?? ""));
+              if (!remote || remote.price == null) return item;
+              const promoMinQuantity = remote.promoMinQuantity ?? null;
+              const promoDiscountPerUnit = remote.promoDiscountPerUnit ?? null;
+              const colors = remote.colors ?? [];
+              const sizes = remote.sizes ?? [];
+              if (item.price === remote.price && (item.promoMinQuantity ?? null) === promoMinQuantity && (item.promoDiscountPerUnit ?? null) === promoDiscountPerUnit && JSON.stringify(item.colors ?? []) === JSON.stringify(colors) && JSON.stringify(item.sizes ?? []) === JSON.stringify(sizes) && item.eligible === remote.eligible && item.invalidReason === remote.invalidReason) return item;
+              changed = true;
+              return { ...item, price: remote.price, promoMinQuantity, promoDiscountPerUnit, colors, sizes, eligible: remote.eligible, invalidReason: remote.invalidReason };
+            });
+            return changed ? { ...cart, items } : cart;
           });
-          return changed ? { ...cart, items } : cart;
-        }));
+          // Referensi lama wajib dipertahankan bila tidak ada perubahan. Array baru
+          // memicu ulang efek sinkronisasi di /cart tanpa henti sampai kena 429.
+          return changed ? next : current;
+        });
       }
     });
     syncQueue.current.set(draft.salesEventId, current);
