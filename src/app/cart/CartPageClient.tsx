@@ -144,6 +144,9 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       sessionStorage.removeItem(keyStorage);
       if (data.paymentUrl) window.location.href = data.paymentUrl;
       else if (data.tokenAkses) router.push(`/portal/${data.tokenAkses}${data.paymentFallback ? "?payment=fallback" : ""}`);
+      // Server sudah menghapus keranjang ini. Salinan di perangkat ikut dihapus
+      // supaya tidak tersinkron ulang dan barang yang sama terpesan dua kali.
+      clearOne(cart.salesEventId);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Checkout belum berhasil.");
       setPending(false);
@@ -163,6 +166,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       if (response.status === 401 || response.status === 403) { setGroupPending(false); setShowAccessModal(true); return; }
       if (!response.ok || !data.checkoutGroupId) throw new Error(data.message ?? "Checkout gabungan belum berhasil.");
       router.push(`/account/checkout-groups/${data.checkoutGroupId}`);
+      selectedIds.forEach(clearOne);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Checkout gabungan belum berhasil.");
       setGroupPending(false);
@@ -170,6 +174,8 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
   }
 
   if (!ready) return <div className="cart-page"><p className="cart-page__loading">Memuat keranjang…</p></div>;
+  // Keranjang sudah kosong tetapi perpindahan ke halaman pesanan masih berjalan.
+  if (!cart && (pending || groupPending)) return <div className="cart-page"><p className="cart-page__loading">Membuka pesanan…</p></div>;
   if (!carts.length || !cart) return <div className="cart-page"><div className="cart-page__empty">
     <h1>Keranjang masih kosong</h1>
     <p>Pilih produk dari Batch PO aktif untuk mulai memesan.</p>
