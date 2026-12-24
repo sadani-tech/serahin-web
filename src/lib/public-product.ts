@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import type { PaymentScheme } from "@/lib/types";
+import type { PromoRule } from "@/lib/quantity-promo";
 
 export type PublicOffering = {
   salesEventId: string;
@@ -9,6 +10,7 @@ export type PublicOffering = {
   endsAt: string;
   price: number;
   promoMinQuantity?: number | null;
+  promoRules?: PromoRule[] | null;
   promoDiscountPerUnit?: number | null;
   quotaRemaining: number;
   label: string | null;

@@ -2,13 +2,15 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/components/Toast";
+import { pickPromo, type PromoRule } from "@/lib/quantity-promo";
 
 export type CartItem = {
   variantId: string;
   name: string;
   price: number;
   promoMinQuantity?: number | null;
-  promoDiscountPerUnit?: number | null;
+  promoRules?: PromoRule[] | null;
+  promoDiscountPerUnit?: number | string | null;
   quantity: number;
   selectedColor?: string;
   selectedSize?: string;
@@ -62,7 +64,8 @@ type RemoteCart = {
     name: string;
     price: number | null;
     promoMinQuantity?: number | null;
-    promoDiscountPerUnit?: number | null;
+    promoRules?: PromoRule[] | null;
+    promoDiscountPerUnit?: number | string | null;
     quantity: number;
     selectedColor: string | null;
     selectedSize: string | null;
@@ -101,7 +104,7 @@ function remoteToDraft(remote: RemoteCart): CartDraft {
     endsAt: remote.salesEvent.endsAt,
     items: remote.items.filter((item) => item.price !== null).map((item) => ({
       variantId: item.variantId, name: item.name, price: item.price!, quantity: item.quantity,
-      promoMinQuantity: item.promoMinQuantity, promoDiscountPerUnit: item.promoDiscountPerUnit,
+      ...pickPromo(item),
       selectedColor: item.selectedColor ?? undefined, selectedSize: item.selectedSize ?? undefined, image: item.image, colors: item.colors, sizes: item.sizes,
       eligible: item.eligible, invalidReason: item.invalidReason,
     })),
@@ -166,13 +169,12 @@ export function CartProvider({ authenticated, children }: { authenticated: boole
             const items = cart.items.map((item) => {
               const remote = data.items.find((candidate) => candidate.variantId === item.variantId && (candidate.selectedColor ?? "") === (item.selectedColor ?? "") && (candidate.selectedSize ?? "") === (item.selectedSize ?? ""));
               if (!remote || remote.price == null) return item;
-              const promoMinQuantity = remote.promoMinQuantity ?? null;
-              const promoDiscountPerUnit = remote.promoDiscountPerUnit ?? null;
+              const promo = pickPromo(remote);
               const colors = remote.colors ?? [];
               const sizes = remote.sizes ?? [];
-              if (item.price === remote.price && (item.promoMinQuantity ?? null) === promoMinQuantity && (item.promoDiscountPerUnit ?? null) === promoDiscountPerUnit && JSON.stringify(item.colors ?? []) === JSON.stringify(colors) && JSON.stringify(item.sizes ?? []) === JSON.stringify(sizes) && item.eligible === remote.eligible && item.invalidReason === remote.invalidReason) return item;
+              if (item.price === remote.price && JSON.stringify(pickPromo(item)) === JSON.stringify(promo) && JSON.stringify(item.colors ?? []) === JSON.stringify(colors) && JSON.stringify(item.sizes ?? []) === JSON.stringify(sizes) && item.eligible === remote.eligible && item.invalidReason === remote.invalidReason) return item;
               changed = true;
-              return { ...item, price: remote.price, promoMinQuantity, promoDiscountPerUnit, colors, sizes, eligible: remote.eligible, invalidReason: remote.invalidReason };
+              return { ...item, price: remote.price, ...promo, colors, sizes, eligible: remote.eligible, invalidReason: remote.invalidReason };
             });
             return changed ? { ...cart, items } : cart;
           });
@@ -226,7 +228,7 @@ export function CartProvider({ authenticated, children }: { authenticated: boole
       const existingItem = existingCart?.items.find((candidate) => sameItem(candidate, item));
       const items = existingItem
         ? existingCart!.items.map((candidate) => sameItem(candidate, item)
-          ? { ...candidate, price: item.price, promoMinQuantity: item.promoMinQuantity, promoDiscountPerUnit: item.promoDiscountPerUnit, quantity: candidate.quantity + item.quantity }
+          ? { ...candidate, price: item.price, ...pickPromo(item), quantity: candidate.quantity + item.quantity }
           : candidate)
         : [...(existingCart?.items ?? []), item];
       draftForEvent = { ...event, items };

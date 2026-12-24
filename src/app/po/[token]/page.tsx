@@ -12,6 +12,7 @@ import { IconSprite, Icon } from "@/components/revamp/IconSprite";
 import { RevampHeader } from "@/components/revamp/RevampHeader";
 import { PublicOrderForm } from "./PublicOrderForm";
 import { getSession } from "@/lib/session";
+import type { PromoRule } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,7 @@ type FormInfo = {
     sisa: number;
     harga: number;
     promoMinQuantity?: number | null;
+    promoRules?: PromoRule[] | null;
     promoDiscountPerUnit?: number | null;
     gambarUrl: string | null;
     images: string[];

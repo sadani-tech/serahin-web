@@ -12,6 +12,7 @@ import { PAYMENT_SCHEME_LABEL } from "@/lib/domain";
 import { publicSite } from "@/lib/public-site";
 import { CatalogQuickAdd } from "@/components/CatalogQuickAdd";
 import { ToastFeedback } from "@/components/Toast";
+import { pickPromo, promoText } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -260,7 +261,7 @@ export default async function CatalogPage({
                                 {variant.sisa > 0 ? `Sisa ${variant.sisa} pcs` : "Kuota habis"}
                               </span>
                             </div>
-                            {variant.promoMinQuantity && variant.promoDiscountPerUnit ? <p className="text-xs font-semibold text-emerald-700">Promo Batch PO: beli {variant.promoMinQuantity}+ unit, hemat {formatRupiah(variant.promoDiscountPerUnit)} / unit</p> : null}
+                            {promoText(variant) ? <p className="text-xs font-semibold text-emerald-700">Promo Batch PO: {promoText(variant)}</p> : null}
                             <div className="pcard__actions">
                               {showClosed ? (
                                 <Link href={detailHref} className="pcard__buy">Detail Produk</Link>
@@ -271,7 +272,7 @@ export default async function CatalogPage({
                                     role={session?.role}
                                     detailHref={detailHref}
                                     event={{ salesEventId: campaign.id, eventTitle: campaign.namaProduk, formToken: campaign.formToken, sellerId: campaign.seller.id, sellerName: campaign.seller.businessName, endsAt: campaign.tanggalTutup }}
-                                    item={{ variantId: variant.id, name: `${campaign.namaProduk} — ${variant.namaVarian}`, price: variant.harga, promoMinQuantity: variant.promoMinQuantity, promoDiscountPerUnit: variant.promoDiscountPerUnit, image: variant.gambarUrl, colors: variant.warna, sizes: variant.ukuranPilihan, quotaRemaining: variant.sisa }}
+                                    item={{ variantId: variant.id, name: `${campaign.namaProduk} — ${variant.namaVarian}`, price: variant.harga, ...pickPromo(variant), image: variant.gambarUrl, colors: variant.warna, sizes: variant.ukuranPilihan, quotaRemaining: variant.sisa }}
                                   />
                                 </>
                               )}

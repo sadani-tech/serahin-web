@@ -44,6 +44,7 @@ import { ProductDeleteButton } from "./ProductDeleteButton";
 import { TimelineDeleteButton } from "./TimelineDeleteButton";
 import { ProductModal } from "./ProductModal";
 import { createPreorderProduct, updatePreorderProduct } from "../actions";
+import { promoText, type PromoRule } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,7 @@ type CampaignDetail = {
   namaProduk: string;
   status: CampaignStatus;
   harga: string;
-  promotion: { id: string; name: string; promoMinQuantity: number; promoDiscountPerUnit: string; isActive: boolean } | null;
+  promotion: { id: string; name: string; promoMinQuantity: number | null; promoRules?: PromoRule[]; promoDiscountPerUnit: string; isActive: boolean } | null;
   hpp: string | null;
   paymentScheme: PaymentScheme;
   dpTipe: DpTipe | null;
@@ -404,7 +405,7 @@ export default async function CampaignDetailPage({
       {campaign.promotion && (
         <div className={`rounded-xl border p-4 text-sm ${campaign.promotion.isActive ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-sand-200 bg-sand-50 text-sand-600"}`}>
           <p className="font-bold">Promo {campaign.promotion.isActive ? "aktif" : "nonaktif"}: {campaign.promotion.name}</p>
-          <p className="mt-1">Beli minimal {campaign.promotion.promoMinQuantity} unit dari produk apa pun dalam satu pesanan, potongan {formatRupiah(campaign.promotion.promoDiscountPerUnit)} per unit. Harga produk di bawah adalah harga katalog sebelum promo.</p>
+          <p className="mt-1">Syarat dalam satu pesanan: {promoText(campaign.promotion)}. Harga produk di bawah adalah harga katalog sebelum promo.</p>
           {session?.role === "SELLER" && (
             <Link href="/seller/promotions" className="mt-2 inline-block font-bold underline">Kelola promo</Link>
           )}
