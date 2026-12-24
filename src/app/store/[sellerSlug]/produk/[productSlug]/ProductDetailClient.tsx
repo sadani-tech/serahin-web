@@ -10,6 +10,7 @@ import { useToast } from "@/components/Toast";
 import { Icon } from "@/components/revamp/IconSprite";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import type { PublicProduct } from "@/lib/public-product";
+import { pickPromo, promoText } from "@/lib/quantity-promo";
 
 export function ProductDetailClient({
   product,
@@ -68,8 +69,7 @@ export function ProductDetailClient({
       variantId: variant.id,
       name: `${product.name} — ${variant.name}`,
       price: offering.price,
-      promoMinQuantity: offering.promoMinQuantity,
-      promoDiscountPerUnit: offering.promoDiscountPerUnit,
+      ...pickPromo(offering),
       quantity,
       selectedColor: color || undefined,
       selectedSize: size || undefined,
@@ -119,7 +119,7 @@ export function ProductDetailClient({
           <p className="pd-seller">{product.seller.businessName}</p>
           <h1 className="pd-name" id="pd-name">{product.name}</h1>
           <p className="pd-price">{offering ? formatRupiah(offering.price) : "—"}</p>
-          {offering?.promoMinQuantity && offering.promoDiscountPerUnit ? <p className="text-sm font-semibold text-emerald-700">Promo Batch PO: beli minimal {offering.promoMinQuantity} unit dari produk apa pun dalam satu keranjang, hemat {formatRupiah(offering.promoDiscountPerUnit)} per unit.</p> : null}
+          {promoText(offering) ? <p className="text-sm font-semibold text-emerald-700">Promo Batch PO: {promoText(offering)}. Dihitung dari semua produk dalam satu keranjang.</p> : null}
 
           {offering && (
             <div className="pd-meta">

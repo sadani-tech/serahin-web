@@ -17,7 +17,7 @@ import { FileUploadField } from "@/components/FileUploadField";
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { VariantPickerModal } from "@/components/VariantPickerModal";
 import { formatRupiah } from "@/lib/format";
-import { effectiveUnitPrice } from "@/lib/quantity-promo";
+import { promoPricer, promoText, type PromoRule } from "@/lib/quantity-promo";
 import type { OrderFormState } from "./actions";
 
 export type VariantOption = {
@@ -64,7 +64,7 @@ export function OrderForm({
     formData: FormData,
   ) => Promise<OrderFormState>;
   variants: VariantOption[];
-  promotion?: { name: string; promoMinQuantity: number; promoDiscountPerUnit: number; isActive: boolean } | null;
+  promotion?: { name: string; promoMinQuantity: number | null; promoRules?: PromoRule[]; promoDiscountPerUnit: number; isActive: boolean } | null;
   initial?: {
     namaPembeli?: string;
     kontak?: string;
@@ -112,11 +112,14 @@ export function OrderForm({
   const setUkuran = (rowId: string, ukuran: string) =>
     setCart((c) => c.map((r) => (r.rowId === rowId ? { ...r, ukuran } : r)));
 
-  const totalQuantity = cart.reduce((sum, row) => sum + row.jumlah, 0);
   const rowKey = (row: Row) => JSON.stringify([row.variantId, row.warna ?? null, row.ukuran ?? null, row.jumlah]);
   const unchangedItems = Boolean(initial?.items &&
     initial.items.length === cart.length &&
     initial.items.map(rowKey).sort().join("|") === cart.map(rowKey).sort().join("|"));
+  const promo = promoPricer(
+    promotion?.isActive ? promotion : null,
+    cart.map((row) => ({ price: varById.get(row.variantId)?.harga ?? 0, quantity: row.jumlah })),
+  );
   const unitPrice = (row: Row): number => {
     const variant = varById.get(row.variantId);
     if (!variant) return 0;
@@ -124,21 +127,17 @@ export function OrderForm({
       const saved = initial?.items?.find((item) => rowKey(item) === rowKey(row))?.hargaSaatPesan;
       if (saved !== undefined) return saved;
     }
-    return effectiveUnitPrice({
-      price: variant.harga,
-      promoMinQuantity: promotion?.isActive ? promotion.promoMinQuantity : null,
-      promoDiscountPerUnit: promotion?.isActive ? promotion.promoDiscountPerUnit : null,
-    }, totalQuantity);
+    return promo.priceOf(variant.harga);
   };
   const originalTotal = cart.reduce((s, r) => {
     const v = varById.get(r.variantId);
     return s + (v ? v.harga * r.jumlah : 0);
   }, 0);
   const total = cart.reduce((sum, row) => sum + unitPrice(row) * row.jumlah, 0);
-  const promoApplied = Boolean(promotion?.isActive && totalQuantity >= promotion.promoMinQuantity &&
+  const promoApplied = Boolean(promo.applies &&
     cart.every((row) => {
       const variant = varById.get(row.variantId);
-      return variant && unitPrice(row) === Math.max(0, variant.harga - promotion.promoDiscountPerUnit);
+      return variant && unitPrice(row) === promo.priceOf(variant.harga);
     }));
 
   // Ada item berwarna yang belum memilih warna → blokir simpan.
@@ -326,7 +325,7 @@ export function OrderForm({
 
         {promotion?.isActive && (
           <p className="mt-4 text-sm text-emerald-700">
-            Promo {promotion.name}: minimal {promotion.promoMinQuantity} unit, potongan {formatRupiah(promotion.promoDiscountPerUnit)} per unit.
+            Promo {promotion.name}: {promoText(promotion)}.
             {promoApplied && originalTotal > total ? ` Hemat ${formatRupiah(originalTotal - total)}.` : ""}
           </p>
         )}

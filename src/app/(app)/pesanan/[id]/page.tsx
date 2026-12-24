@@ -32,6 +32,7 @@ import { CopyPortalLink } from "./CopyPortalLink";
 import { getSession } from "@/lib/session";
 import { reconcileGatewayPayment } from "../actions";
 import { ShopeeCheckoutActions } from "./ShopeeCheckoutActions";
+import { promoPricer, promoRulesText, type PromoRule } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -103,7 +104,7 @@ type OrderDetail = {
     dpPercent: number | null;
     dpNominal: string | null;
     deadlinePelunasan: string | null;
-    promotion: { name: string; promoMinQuantity: number; promoDiscountPerUnit: string; isActive: boolean } | null;
+    promotion: { name: string; promoMinQuantity: number | null; promoRules?: PromoRule[]; promoDiscountPerUnit: string; isActive: boolean } | null;
   };
 };
 
@@ -136,8 +137,9 @@ export default async function OrderDetailPage({
   });
   const totalQty = order.items.reduce((s, it) => s + it.jumlah, 0);
   const promotion = order.campaign.promotion;
-  const promoApplied = Boolean(promotion && totalQty >= promotion.promoMinQuantity && order.items.every((item) =>
-    Number(item.hargaSaatPesan) === Math.max(0, Number(item.hargaKatalog) - Number(promotion!.promoDiscountPerUnit))));
+  const promo = promoPricer(promotion, order.items.map((item) => ({ price: Number(item.hargaKatalog), quantity: item.jumlah })));
+  const promoApplied = promo.applies && order.items.every((item) =>
+    Number(item.hargaSaatPesan) === promo.priceOf(Number(item.hargaKatalog)));
   const promoSavings = promoApplied
     ? order.items.reduce((sum, item) => sum + (Number(item.hargaKatalog) - Number(item.hargaSaatPesan)) * item.jumlah, 0)
     : 0;
@@ -237,8 +239,8 @@ export default async function OrderDetailPage({
                   <p className="font-semibold text-emerald-700">Promo {promotion.name} diterapkan: hemat {formatRupiah(promoSavings)}. Total dan sisa tagihan di bawah sudah termasuk potongan.</p>
                 ) : !promotion.isActive ? (
                   <p className="text-sand-600">Promo {promotion.name} saat ini nonaktif. Total dan sisa tagihan tetap mengikuti harga yang tersimpan pada pesanan.</p>
-                ) : totalQty < promotion.promoMinQuantity ? (
-                  <p className="text-sand-600">Promo {promotion.name} berlaku mulai {promotion.promoMinQuantity} unit dalam satu pesanan. Pesanan ini berisi {totalQty} unit.</p>
+                ) : !promo.applies ? (
+                  <p className="text-sand-600">Pesanan ini belum memenuhi semua syarat promo {promotion.name}: {promoRulesText(promotion)}.</p>
                 ) : (
                   <p className="font-semibold text-amber-700">Harga tersimpan pada pesanan ini belum mencerminkan promo {promotion.name}. Periksa sebelum membuat tagihan pelunasan.</p>
                 )}

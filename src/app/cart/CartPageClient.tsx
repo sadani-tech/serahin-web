@@ -10,7 +10,7 @@ import { ToastFeedback } from "@/components/Toast";
 import { BuyerAccessModal } from "@/components/BuyerAccessModal";
 import { Select } from "@/components/ui";
 import { formatRupiah, formatTanggal } from "@/lib/format";
-import { cartTotal, effectiveUnitPrice } from "@/lib/quantity-promo";
+import { cartTotal, promoPricer, promoText } from "@/lib/quantity-promo";
 
 export function CartPageClient({ resumeCheckout = false, switchingAccount = false, buyerProfile }: {
   resumeCheckout?: boolean;
@@ -243,8 +243,8 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
                 </Select>
               </label>
             ) : item.selectedSize ? <p className="cart-page__item-color-text">Ukuran: {item.selectedSize}</p> : null}
-            <p className="cart-page__item-price">{formatRupiah(effectiveUnitPrice(item, cart.items.reduce((sum, row) => sum + row.quantity, 0)))} / unit</p>
-            {item.promoMinQuantity && item.promoDiscountPerUnit ? <p className="text-xs text-emerald-700">Promo Batch PO: potongan {formatRupiah(item.promoDiscountPerUnit)} per unit mulai {item.promoMinQuantity} unit dalam keranjang</p> : null}
+            <p className="cart-page__item-price">{formatRupiah(promoPricer(item, cart.items).priceOf(item.price))} / unit</p>
+            {promoText(item) ? <p className="text-xs text-emerald-700">Promo Batch PO: {promoText(item)}</p> : null}
             {item.invalidReason && <p className="cart-page__item-warn">{item.invalidReason}</p>}
             <div className="cart-page__item-row">
               <button type="button" onClick={() => setQuantity(cart.salesEventId, item.variantId, item.selectedColor, item.selectedSize, item.quantity - 1)} className="cart-page__qty-btn" aria-label="Kurangi jumlah">−</button>

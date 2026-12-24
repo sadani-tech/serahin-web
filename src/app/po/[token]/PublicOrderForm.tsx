@@ -16,7 +16,7 @@ import { BuyerAccessModal } from "@/components/BuyerAccessModal";
 import { CopyButton } from "@/components/CopyButton";
 import { GatewayMethodSelect } from "@/components/GatewayMethodSelect";
 import { computeDownPaymentTarget } from "@/lib/billing";
-import { effectiveUnitPrice } from "@/lib/quantity-promo";
+import { pickPromo, promoPricer, promoText, type PromoRule } from "@/lib/quantity-promo";
 import { METODE_PENGIRIMAN_LABEL } from "@/lib/domain";
 import type { MetodePengiriman } from "@/lib/types";
 
@@ -27,6 +27,7 @@ export type PublicVariantOption = {
   sisa: number;
   harga: number;
   promoMinQuantity?: number | null;
+  promoRules?: PromoRule[] | null;
   promoDiscountPerUnit?: number | null;
   gambarUrl?: string | null;
   images?: string[];
@@ -314,16 +315,16 @@ export function PublicOrderForm({
         .filter(([, q]) => q > 0)
         .map(([key, q]) => {
           const [warna, ukuran] = JSON.parse(key) as [string, string];
-          return { variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, promoMinQuantity: v.promoMinQuantity, promoDiscountPerUnit: v.promoDiscountPerUnit, jumlah: q, warna: warna || undefined, ukuran, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal };
+          return { variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, ...pickPromo(v), jumlah: q, warna: warna || undefined, ukuran, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal };
         });
     }
     if (v.warna?.length) {
       return Object.entries(colorQty[v.id] ?? {})
         .filter(([, q]) => q > 0)
-        .map(([warna, q]) => ({ variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, promoMinQuantity: v.promoMinQuantity, promoDiscountPerUnit: v.promoDiscountPerUnit, jumlah: q, warna: warna as string | undefined, ukuran: undefined as string | undefined, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal }));
+        .map(([warna, q]) => ({ variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, ...pickPromo(v), jumlah: q, warna: warna as string | undefined, ukuran: undefined as string | undefined, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal }));
     }
     const q = qty[v.id] ?? 0;
-    return q > 0 ? [{ variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, promoMinQuantity: v.promoMinQuantity, promoDiscountPerUnit: v.promoDiscountPerUnit, jumlah: q, warna: undefined as string | undefined, ukuran: undefined as string | undefined, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal }] : [];
+    return q > 0 ? [{ variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, ...pickPromo(v), jumlah: q, warna: undefined as string | undefined, ukuran: undefined as string | undefined, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal }] : [];
   });
   const items = rows.map((r) => ({
     variantId: r.variantId,
@@ -332,8 +333,8 @@ export function PublicOrderForm({
     warna: r.warna,
     ukuran: r.ukuran,
   }));
-  const totalQuantity = rows.reduce((sum, row) => sum + row.jumlah, 0);
-  const discountedPrice = (row: typeof rows[number]) => effectiveUnitPrice({ price: row.harga, promoMinQuantity: row.promoMinQuantity, promoDiscountPerUnit: row.promoDiscountPerUnit }, totalQuantity);
+  const { priceOf } = promoPricer(rows[0], rows.map((row) => ({ price: row.harga, quantity: row.jumlah })));
+  const discountedPrice = (row: typeof rows[number]) => priceOf(row.harga);
   const total = rows.reduce((sum, r) => sum + discountedPrice(r) * r.jumlah, 0);
   const originalTotal = rows.reduce((sum, r) => sum + r.harga * r.jumlah, 0);
   const dpTarget = paymentScheme === "DP_PELUNASAN"
@@ -659,7 +660,7 @@ export function PublicOrderForm({
                       )}
                     </div>
                     <p className="mt-1 text-base font-extrabold text-brand-700 sm:text-lg">{formatRupiah(v.harga)}</p>
-                    {v.promoMinQuantity && v.promoDiscountPerUnit ? <p className="mt-0.5 text-xs font-semibold text-emerald-700">Promo Batch PO: beli {v.promoMinQuantity}+ unit dari produk apa pun, hemat {formatRupiah(v.promoDiscountPerUnit)} per unit</p> : null}
+                    {promoText(v) ? <p className="mt-0.5 text-xs font-semibold text-emerald-700">Promo Batch PO: {promoText(v)}</p> : null}
                     {paymentScheme === "DP_PELUNASAN" && v.dpTipe != null && (
                       <p className="mt-0.5 text-[0.65rem] font-bold text-accent-700">
                         DP khusus: {v.dpTipe === "NOMINAL" ? formatRupiah(v.dpNominal ?? 0) : `${v.dpPercent ?? 50}%`}
