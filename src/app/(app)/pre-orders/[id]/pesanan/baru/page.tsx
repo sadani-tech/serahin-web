@@ -9,12 +9,13 @@ import { richTextToPlain } from "@/lib/sanitize";
 import type { CampaignStatus } from "@/lib/types";
 import { Card } from "@/components/ui";
 import { CopyButton } from "@/components/CopyButton";
+import type { PromoRule } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
 type CampaignDetail = {
   namaProduk: string;
-  promotion: { name: string; promoMinQuantity: number; promoDiscountPerUnit: string; isActive: boolean } | null;
+  promotion: { name: string; promoMinQuantity: number | null; promoRules?: PromoRule[]; promoDiscountPerUnit: string; isActive: boolean } | null;
   deskripsi: string | null;
   status: CampaignStatus;
   tanggalTutup: string;

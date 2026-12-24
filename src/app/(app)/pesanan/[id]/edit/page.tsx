@@ -4,6 +4,7 @@ import { api, ApiError } from "@/lib/api";
 import { OrderForm } from "@/app/(app)/pesanan/OrderForm";
 import { updateOrder } from "@/app/(app)/pesanan/actions";
 import { toNumber } from "@/lib/format";
+import type { PromoRule } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ type OrderDetail = {
 };
 
 type CampaignDetail = {
-  promotion: { name: string; promoMinQuantity: number; promoDiscountPerUnit: string; isActive: boolean } | null;
+  promotion: { name: string; promoMinQuantity: number | null; promoRules?: PromoRule[]; promoDiscountPerUnit: string; isActive: boolean } | null;
   variants: {
     id: string;
     namaVarian: string;
