@@ -45,20 +45,6 @@ export function promoPricer(promo: PromoFields | null | undefined, lines: Array<
   return { applies, priceOf };
 }
 
-/**
- * Total potongan pada harga pesanan tersimpan (0 bila tidak ada atau harganya
- * kustom). Tidak menilai ulang syarat, karena aturan promo bisa berubah setelah
- * pesanan dibuat. Sama dengan `appliedOrderPromotion` di backend.
- */
-export function savedPromoDiscount(
-  promo: PromoFields | null | undefined,
-  items: Array<{ unitPrice: number; catalogPrice: number; quantity: number }>,
-): number {
-  const discount = Number(promo?.promoDiscountPerUnit ?? 0);
-  if (items.some((item) => ![item.catalogPrice, Math.max(0, item.catalogPrice - discount)].includes(item.unitPrice))) return 0;
-  return items.reduce((sum, item) => sum + (item.catalogPrice - item.unitPrice) * item.quantity, 0);
-}
-
 export function cartTotal(items: Array<PromoFields & { price: number; quantity: number }>): number {
   return items.reduce((sum, item) => sum + promoPricer(item, items).priceOf(item.price) * item.quantity, 0);
 }
