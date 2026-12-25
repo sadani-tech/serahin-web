@@ -32,7 +32,7 @@ import { CopyPortalLink } from "./CopyPortalLink";
 import { getSession } from "@/lib/session";
 import { reconcileGatewayPayment } from "../actions";
 import { ShopeeCheckoutActions } from "./ShopeeCheckoutActions";
-import { promoPricer, promoRulesText, type PromoRule } from "@/lib/quantity-promo";
+import { promoPricer, promoRulesText, savedPromoDiscount, type PromoRule } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -138,11 +138,10 @@ export default async function OrderDetailPage({
   const totalQty = order.items.reduce((s, it) => s + it.jumlah, 0);
   const promotion = order.campaign.promotion;
   const promo = promoPricer(promotion, order.items.map((item) => ({ price: Number(item.hargaKatalog), quantity: item.jumlah })));
-  const promoApplied = promo.applies && order.items.every((item) =>
-    Number(item.hargaSaatPesan) === promo.priceOf(Number(item.hargaKatalog)));
-  const promoSavings = promoApplied
-    ? order.items.reduce((sum, item) => sum + (Number(item.hargaKatalog) - Number(item.hargaSaatPesan)) * item.jumlah, 0)
-    : 0;
+  const promoSavings = savedPromoDiscount(promotion, order.items.map((item) => ({
+    unitPrice: Number(item.hargaSaatPesan), catalogPrice: Number(item.hargaKatalog), quantity: item.jumlah,
+  })));
+  const promoApplied = promoSavings > 0;
   const adaPembayaranTerverifikasi = order.payments.some((p) => p.statusVerifikasi === "TERVERIFIKASI");
 
   const dibatalkan = order.status === "DIBATALKAN";
