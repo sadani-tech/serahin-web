@@ -32,7 +32,7 @@ import { CopyPortalLink } from "./CopyPortalLink";
 import { getSession } from "@/lib/session";
 import { reconcileGatewayPayment } from "../actions";
 import { ShopeeCheckoutActions } from "./ShopeeCheckoutActions";
-import { promoPricer, promoRulesText, savedPromoDiscount, type PromoRule } from "@/lib/quantity-promo";
+import { promoPricer, promoRulesText, type PromoRule } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +50,7 @@ type OrderDetail = {
   tokenAkses: string;
   metodePengiriman: MetodePengiriman | null;
   alamatPengiriman: string | null;
+  promoDiterapkan: { name: string; originalTotal: number; discountTotal: number } | null;
   items: {
     id: string;
     jumlah: number;
@@ -138,10 +139,6 @@ export default async function OrderDetailPage({
   const totalQty = order.items.reduce((s, it) => s + it.jumlah, 0);
   const promotion = order.campaign.promotion;
   const promo = promoPricer(promotion, order.items.map((item) => ({ price: Number(item.hargaKatalog), quantity: item.jumlah })));
-  const promoSavings = savedPromoDiscount(promotion, order.items.map((item) => ({
-    unitPrice: Number(item.hargaSaatPesan), catalogPrice: Number(item.hargaKatalog), quantity: item.jumlah,
-  })));
-  const promoApplied = promoSavings > 0;
   const adaPembayaranTerverifikasi = order.payments.some((p) => p.statusVerifikasi === "TERVERIFIKASI");
 
   const dibatalkan = order.status === "DIBATALKAN";
@@ -232,11 +229,13 @@ export default async function OrderDetailPage({
           {/* Billing */}
           <Card>
             <CardHeader title="Ringkasan tagihan" />
-            {promotion && (
+            {order.promoDiterapkan ? (
               <div className="border-b border-sand-100 px-5 py-3 text-sm">
-                {promoApplied ? (
-                  <p className="font-semibold text-emerald-700">Promo {promotion.name} diterapkan: hemat {formatRupiah(promoSavings)}. Total dan sisa tagihan di bawah sudah termasuk potongan.</p>
-                ) : !promotion.isActive ? (
+                <p className="font-semibold text-emerald-700">Promo {order.promoDiterapkan.name} diterapkan: hemat {formatRupiah(order.promoDiterapkan.discountTotal)}. Total dan sisa tagihan di bawah sudah termasuk potongan.</p>
+              </div>
+            ) : promotion && (
+              <div className="border-b border-sand-100 px-5 py-3 text-sm">
+                {!promotion.isActive ? (
                   <p className="text-sand-600">Promo {promotion.name} saat ini nonaktif. Total dan sisa tagihan tetap mengikuti harga yang tersimpan pada pesanan.</p>
                 ) : !promo.applies ? (
                   <p className="text-sand-600">Pesanan ini belum memenuhi semua syarat promo {promotion.name}: {promoRulesText(promotion)}.</p>
