@@ -101,9 +101,10 @@ export function PortalSettlementForm({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [metode, setMetode] = useState<MetodePengiriman | "">("");
   const [alamat, setAlamat] = useState("");
-  const [preview, setPreview] = useState<{ key: string; dueTotal: number; shopeeMaxAmount: number; bankAmountIfShopee: number; error?: string }>({
+  const [preview, setPreview] = useState<{ key: string; dueTotal: number; shopeeCredited: number; shopeeMaxAmount: number; bankAmountIfShopee: number; error?: string }>({
     key: "",
     dueTotal: 0,
+    shopeeCredited: 0,
     shopeeMaxAmount: 0,
     bankAmountIfShopee: 0,
   });
@@ -112,10 +113,12 @@ export function PortalSettlementForm({
 
   const selectionKey = [...selected].sort().join(",");
   const previewReady = selectionKey.length > 0 && preview.key === selectionKey && !preview.error;
-  const activePreview = previewReady ? preview : { dueTotal: 0, shopeeMaxAmount: 0, bankAmountIfShopee: 0 };
+  const activePreview = previewReady ? preview : { dueTotal: 0, shopeeCredited: 0, shopeeMaxAmount: 0, bankAmountIfShopee: 0 };
   const includeShopee = metode === "SHOPEE";
   const shopeeAmount = includeShopee ? activePreview.shopeeMaxAmount : 0;
-  const bankAmount = includeShopee ? activePreview.bankAmountIfShopee : activePreview.dueTotal;
+  const bankAmount = includeShopee ? activePreview.bankAmountIfShopee : activePreview.dueTotal - activePreview.shopeeCredited;
+  // Bukti dari percobaan sebelumnya dipakai lagi; tidak perlu diunggah ulang.
+  const shopeeCredited = activePreview.shopeeCredited;
   const selectedItems = items.filter((item) => selected.has(item.id));
   const priceBeforePromo = selectedItems.reduce(
     (sum, item) => sum + (item.hargaSebelumPromo ?? Number(item.hargaSaatPesan)) * item.jumlah,
@@ -137,6 +140,7 @@ export function PortalSettlementForm({
       setPreview({
         key: selectionKey,
         dueTotal: result.dueTotal,
+        shopeeCredited: result.shopeeCredited ?? 0,
         shopeeMaxAmount: result.shopeeMaxAmount,
         bankAmountIfShopee: result.bankAmountIfShopee,
         error: result.error,
@@ -177,7 +181,7 @@ export function PortalSettlementForm({
     }
     setLocalError(undefined);
     const fd = new FormData(e.currentTarget);
-    if (metode === "SHOPEE") {
+    if (metode === "SHOPEE" && shopeeAmount > 0) {
       const buktiShopee = fd.get("buktiShopee");
       if (!(buktiShopee instanceof File) || buktiShopee.size === 0) {
         setLocalError("Bukti checkout Shopee wajib diunggah.");
@@ -367,12 +371,14 @@ export function PortalSettlementForm({
               </a>
             )}
           </div>
-          <FileUploadField
+          {previewReady && shopeeAmount === 0 && shopeeCredited > 0 ? (
+            <p className="font-semibold text-emerald-800">Bukti checkout Shopee sudah diterima. Lanjutkan pembayaran sisa tagihan.</p>
+          ) : <FileUploadField
             name="buktiShopee"
             label="Bukti checkout Shopee"
             hint={`${gateway ? "Checkout di Shopee dulu, lalu unggah buktinya — baru QRIS/VA untuk sisa nominal dibuat. " : ""}Tidak perlu nomor transaksi — cukup screenshot/bukti checkout. JPG, PNG, WEBP, atau PDF (maks 5MB).`}
             required
-          />
+          />}
         </div>
       )}
 
@@ -395,10 +401,10 @@ export function PortalSettlementForm({
             <span>DP diperhitungkan</span>
             <span>−{formatRupiah(dpCovered)}</span>
           </div>
-          {includeShopee && (
+          {shopeeAmount + shopeeCredited > 0 && (
             <div className="flex items-center justify-between gap-4 text-orange-800">
               <span>Checkout Shopee</span>
-              <span>−{formatRupiah(shopeeAmount)}</span>
+              <span>−{formatRupiah(shopeeAmount + shopeeCredited)}</span>
             </div>
           )}
           <div className="flex items-center justify-between gap-4 border-t border-sand-200 pt-2">

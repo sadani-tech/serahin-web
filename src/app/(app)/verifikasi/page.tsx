@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { formatRupiah, formatTanggal } from "@/lib/format";
+import { ProofViewerButton } from "@/components/ProofViewerButton";
 import { Card, EmptyState, Select } from "@/components/ui";
 import { VerificationTable, type VerificationRow } from "./VerificationTable";
 import { PaymentVerificationTable, type PaymentVerificationRow } from "./PaymentVerificationTable";
 import { CancellationTable, type CancellationRow } from "./CancellationTable";
 import { CheckoutGroupVerificationTable, type CheckoutGroupVerificationRow } from "./CheckoutGroupVerificationTable";
+
+type ShopeeCheckoutRow = { id: string; orderId: string; namaPembeli: string; namaProduk: string; jumlah: string; status: string; submittedAt: string; proofFile: string | null };
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +18,14 @@ type Params = { tab?: string; campaignId?: string; variantId?: string; paymentTy
 
 export default async function VerificationPage({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
-  const tab = sp.tab === "payments" ? "payments" : sp.tab === "pembatalan" ? "pembatalan" : sp.tab === "checkout-gabungan" ? "checkout-gabungan" : "orders";
+  const tab = sp.tab === "payments" ? "payments" : sp.tab === "shopee" ? "shopee" : sp.tab === "pembatalan" ? "pembatalan" : sp.tab === "checkout-gabungan" ? "checkout-gabungan" : "orders";
   const page = Math.max(1, Number(sp.page) || 1);
   const [campaigns, queue, checkoutGroups] = await Promise.all([
     api.list<Campaign>("/pre-orders"),
     tab === "payments"
       ? api.get<Envelope<PaymentVerificationRow>>("/payments/pending", { campaignId: sp.campaignId, paymentType: sp.paymentType, search: sp.q, page, limit: 10 })
+      : tab === "shopee"
+        ? api.get<Envelope<ShopeeCheckoutRow>>("/shopee-checkouts/unchecked", { campaignId: sp.campaignId, page, limit: 10 })
       : tab === "pembatalan"
         ? api.get<Envelope<CancellationRow>>("/pesanan-verifikasi/pembatalan", { campaignId: sp.campaignId, page, limit: 10 })
         : tab === "checkout-gabungan"
@@ -30,6 +36,7 @@ export default async function VerificationPage({ searchParams }: { searchParams:
   const selectedCampaign = campaigns.find((campaign) => campaign.id === sp.campaignId);
   const ordersQueue = queue as Envelope<VerificationRow>;
   const paymentsQueue = queue as Envelope<PaymentVerificationRow>;
+  const shopeeQueue = queue as Envelope<ShopeeCheckoutRow>;
   const cancellationQueue = queue as Envelope<CancellationRow>;
   const tabQuery = (next: string) => ({ tab: next, ...(sp.campaignId ? { campaignId: sp.campaignId } : {}) });
 
@@ -38,6 +45,7 @@ export default async function VerificationPage({ searchParams }: { searchParams:
     <nav aria-label="Jenis verifikasi" className="flex gap-2 overflow-x-auto border-b border-sand-200">
       <Link href={{ pathname: "/verifikasi", query: tabQuery("orders") }} className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-bold ${tab === "orders" ? "border-brand-600 text-brand-700" : "border-transparent text-sand-500"}`}>Pesanan baru</Link>
       <Link href={{ pathname: "/verifikasi", query: tabQuery("payments") }} className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-bold ${tab === "payments" ? "border-brand-600 text-brand-700" : "border-transparent text-sand-500"}`}>Pembayaran</Link>
+      <Link href={{ pathname: "/verifikasi", query: tabQuery("shopee") }} className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-bold ${tab === "shopee" ? "border-brand-600 text-brand-700" : "border-transparent text-sand-500"}`}>Checkout Shopee</Link>
       <Link href={{ pathname: "/verifikasi", query: tabQuery("checkout-gabungan") }} className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-bold ${tab === "checkout-gabungan" ? "border-brand-600 text-brand-700" : "border-transparent text-sand-500"}`}>Checkout Gabungan</Link>
       <Link href={{ pathname: "/verifikasi", query: tabQuery("pembatalan") }} className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-bold ${tab === "pembatalan" ? "border-brand-600 text-brand-700" : "border-transparent text-sand-500"}`}>Pembatalan</Link>
     </nav>
@@ -59,8 +67,8 @@ export default async function VerificationPage({ searchParams }: { searchParams:
         </Card>
       : <>
           <Card>{queue.data.length
-            ? tab === "payments" ? <PaymentVerificationTable rows={paymentsQueue.data} /> : tab === "pembatalan" ? <CancellationTable rows={cancellationQueue.data} /> : <VerificationTable rows={ordersQueue.data} />
-            : <EmptyState title="Antrean kosong" description={tab === "payments" ? "Tidak ada pembayaran manual yang menunggu verifikasi." : tab === "pembatalan" ? "Tidak ada pengajuan pembatalan." : "Tidak ada pesanan baru untuk filter ini."} />}
+            ? tab === "payments" ? <PaymentVerificationTable rows={paymentsQueue.data} /> : tab === "shopee" ? <ShopeeCheckoutList rows={shopeeQueue.data} /> : tab === "pembatalan" ? <CancellationTable rows={cancellationQueue.data} /> : <VerificationTable rows={ordersQueue.data} />
+            : <EmptyState title="Antrean kosong" description={tab === "payments" ? "Tidak ada pembayaran manual yang menunggu verifikasi." : tab === "shopee" ? "Semua checkout Shopee sudah dicek." : tab === "pembatalan" ? "Tidak ada pengajuan pembatalan." : "Tidak ada pesanan baru untuk filter ini."} />}
           </Card>
           {queue.meta.totalPages > 1 && <div className="flex justify-between text-sm">
             <PageLink disabled={page <= 1} sp={sp} page={page - 1}>Sebelumnya</PageLink>
@@ -69,6 +77,13 @@ export default async function VerificationPage({ searchParams }: { searchParams:
           </div>}
         </>}
   </div>;
+}
+
+function ShopeeCheckoutList({ rows }: { rows: ShopeeCheckoutRow[] }) {
+  return <ul className="divide-y divide-sand-100">{rows.map((row) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm">
+    <div className="min-w-0"><p className="font-bold text-sand-900">{row.namaPembeli}</p><p className="text-xs text-sand-500">{row.namaProduk} · {formatTanggal(row.submittedAt)} · {row.status === "VERIFIED" ? "Diterima otomatis" : "Menunggu verifikasi"}</p>{row.proofFile && <ProofViewerButton url={row.proofFile} className="mt-1 inline-block text-xs font-semibold underline" />}</div>
+    <div className="flex items-center gap-3"><strong className="text-sand-900">{formatRupiah(row.jumlah)}</strong><Link href={`/pesanan/${row.orderId}`} className="inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white">Cek pesanan</Link></div>
+  </li>)}</ul>;
 }
 
 function PageLink({ disabled, sp, page, children }: { disabled: boolean; sp: Params; page: number; children: React.ReactNode }) {

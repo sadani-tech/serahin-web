@@ -177,8 +177,9 @@ export default async function PortalPage({
   const campaignStatus = campaign.status ?? "DRAFT";
   const productionStatus = campaign.productionStatus ?? "NOT_STARTED";
   const totalQty = order.items.reduce((s, it) => s + it.jumlah, 0);
-  const shopeePerUnit = campaign.nominalCheckoutShopee ?? 0;
-  const shopeeTotal = order.metodePengiriman === "SHOPEE" ? shopeePerUnit * totalQty : 0;
+  const shopeeTotal = (order.shopeeCheckouts ?? [])
+    .filter((checkout) => checkout.statusVerifikasi === "TERVERIFIKASI")
+    .reduce((sum, checkout) => sum + checkout.jumlah, 0);
 
   const dibatalkan = order.status === "DIBATALKAN";
   const ditolak = order.status === "DITOLAK";
@@ -242,7 +243,10 @@ export default async function PortalPage({
     order.settlement.stage &&
     order.settlement.unsettledItemIds.length > 0;
 
-  const bisaBayarTahapIni = bisaBayar && !order.settlement.stage;
+  // Semua item sudah punya pelunasan tetapi masih ada selisih (mis. bukti Shopee
+  // ditolak menyusul): tagih sisanya langsung, tidak lagi per produk.
+  const bisaBayarTahapIni =
+    bisaBayar && (!order.settlement.stage || order.settlement.unsettledItemIds.length === 0);
   const tagihanAktif = lanjutGateway ? gatewayPendingAmount ?? paymentDue : paymentDue;
   const adaTagihan = Boolean(lanjutGateway) || bisaLunasSebagian || bisaBayarTahapIni;
 
@@ -468,8 +472,8 @@ export default async function PortalPage({
           )}
           {shopeeTotal > 0 && (
             <div className="border-t border-orange-100 bg-orange-50 px-5 py-3 text-sm text-orange-950">
-              <div className="flex flex-wrap justify-between gap-2"><span>Checkout Shopee ({formatRupiah(shopeePerUnit)} × {totalQty} barang)</span><strong>{formatRupiah(shopeeTotal)}</strong></div>
-              <p className="mt-1 text-xs text-orange-800">Nilai ini otomatis mengurangi sisa tagihan pelunasan.</p>
+              <div className="flex flex-wrap justify-between gap-2"><span>Checkout Shopee</span><strong>{formatRupiah(shopeeTotal)}</strong></div>
+              <p className="mt-1 text-xs text-orange-800">Bukti sudah diterima dan nilainya sudah mengurangi sisa tagihan.</p>
             </div>
           )}
           {billing.menungguVerifikasi > 0 && (
@@ -575,7 +579,7 @@ export default async function PortalPage({
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-sand-900">Checkout Shopee</h3>
                       <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-800 ring-1 ring-inset ring-orange-200">
-                        {checkout.statusVerifikasi === "TERVERIFIKASI" ? "Terverifikasi" : checkout.statusVerifikasi === "DITOLAK" ? "Ditolak" : "Menunggu verifikasi"}
+                        {checkout.statusVerifikasi === "TERVERIFIKASI" ? "Diterima" : checkout.statusVerifikasi === "DITOLAK" ? "Ditolak" : "Menunggu verifikasi"}
                       </span>
                     </div>
                     <p className="mt-1 break-all text-xs text-sand-500">Transaksi {checkout.externalReference} · {formatTanggal(checkout.submittedAt)}</p>
