@@ -4,6 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { Button, Field, FormError, Textarea } from "@/components/ui";
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { FileUploadField } from "@/components/FileUploadField";
+import { withUploadGuard } from "@/lib/upload";
 import { ToastFeedback } from "@/components/Toast";
 import { TransferAccountList } from "@/components/TransferAccountList";
 import { GatewayMethodSelect } from "@/components/GatewayMethodSelect";
@@ -60,12 +61,12 @@ export function PortalPaymentForm({
   totalQuantity: number;
   resumePayment?: boolean;
 }) {
-  const manualAction = submitPortalPayment.bind(null, token);
+  const manualAction = withUploadGuard(submitPortalPayment.bind(null, token));
   const [state, formAction, manualPending] = useActionState<
     PortalPaymentState,
     FormData
   >(manualAction, undefined);
-  const gatewayAction = startPortalGatewayPayment.bind(null, token);
+  const gatewayAction = withUploadGuard(startPortalGatewayPayment.bind(null, token));
   const [gwState, gwFormAction, gwPending] = useActionState<
     PortalPaymentState,
     FormData
@@ -306,7 +307,7 @@ export function PortalPaymentForm({
         <FileUploadField
           name="bukti"
           label="Bukti transfer"
-          hint="JPG, PNG, WEBP, atau PDF (maks 5MB)."
+          hint="JPG, PNG, WEBP, atau PDF (maks 4MB)."
           required
         />
       )}
