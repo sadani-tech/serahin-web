@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { Button, Field, FormError, Textarea } from "@/components/ui";
 import { FileUploadField } from "@/components/FileUploadField";
+import { withUploadGuard } from "@/lib/upload";
 import { ToastFeedback } from "@/components/Toast";
 import { TransferAccountList } from "@/components/TransferAccountList";
 import { GatewayMethodSelect } from "@/components/GatewayMethodSelect";
@@ -66,12 +67,12 @@ export function PortalSettlementForm({
   shopeeEnabled: boolean;
   linkCheckoutShopee?: string | null;
 }) {
-  const manualAction = submitPortalSettlement.bind(null, token);
+  const manualAction = withUploadGuard(submitPortalSettlement.bind(null, token));
   const [state, formAction, manualPending] = useActionState<PortalPaymentState, FormData>(
     manualAction,
     undefined,
   );
-  const gatewayAction = startPortalGatewayPayment.bind(null, token);
+  const gatewayAction = withUploadGuard(startPortalGatewayPayment.bind(null, token));
   const [gwState, gwFormAction, gwPending] = useActionState<PortalPaymentState, FormData>(
     gatewayAction,
     undefined,
@@ -370,7 +371,7 @@ export function PortalSettlementForm({
           <FileUploadField
             name="buktiShopee"
             label="Bukti checkout Shopee"
-            hint={`${gateway ? "Checkout di Shopee dulu, lalu unggah buktinya — baru QRIS/VA untuk sisa nominal dibuat. " : ""}Tidak perlu nomor transaksi — cukup screenshot/bukti checkout. JPG, PNG, WEBP, atau PDF (maks 5MB).`}
+            hint={`${gateway ? "Checkout di Shopee dulu, lalu unggah buktinya — baru QRIS/VA untuk sisa nominal dibuat. " : ""}Tidak perlu nomor transaksi — cukup screenshot/bukti checkout. JPG, PNG, WEBP, atau PDF (maks 4MB).`}
             required
           />
         </div>
@@ -410,7 +411,7 @@ export function PortalSettlementForm({
       )}
 
       {!gateway && bankAmount > 0 && (
-        <FileUploadField name="bukti" label="Bukti transfer" hint="JPG, PNG, WEBP, atau PDF (maks 5MB)." required />
+        <FileUploadField name="bukti" label="Bukti transfer" hint="JPG, PNG, WEBP, atau PDF (maks 4MB)." required />
       )}
       {gateway && (
         <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800 ring-1 ring-inset ring-brand-200">
