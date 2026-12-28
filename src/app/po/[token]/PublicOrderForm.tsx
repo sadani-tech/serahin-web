@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button, Field, FormError, Input, Select, Textarea } from "@/components/ui";
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { FileUploadField } from "@/components/FileUploadField";
+import { withUploadGuard } from "@/lib/upload";
 import { ProductImage } from "@/components/ProductImage";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
 import { formatRupiah } from "@/lib/format";
@@ -113,7 +114,7 @@ export function PublicOrderForm({
   buyerProfile?: { name: string; email: string | null; phone: string | null } | null;
   resumeCheckout?: boolean;
 }) {
-  const action = createPublicOrder.bind(null, formToken);
+  const action = withUploadGuard(createPublicOrder.bind(null, formToken));
   const [state, formAction, pending] = useActionState<PublicOrderState, FormData>(
     action,
     undefined,
@@ -965,14 +966,14 @@ export function PublicOrderForm({
                   <FileUploadField
                     name="buktiShopee"
                     label="Bukti checkout Shopee"
-                    hint="Tidak perlu nomor transaksi — cukup screenshot/bukti checkout. JPG, PNG, WEBP, atau PDF (maks 5MB)."
+                    hint="Tidak perlu nomor transaksi — cukup screenshot/bukti checkout. JPG, PNG, WEBP, atau PDF (maks 4MB)."
                     required
                     disabled={orderingDisabled}
                   />
                 </div>
               )}
               {bankAmount > 0 && (
-                <FileUploadField name="buktiPembayaran" label="Bukti transfer bank" hint="Unggah bukti transfer — JPG, PNG, WEBP, atau PDF (maks 5MB)." required disabled={orderingDisabled} />
+                <FileUploadField name="buktiPembayaran" label="Bukti transfer bank" hint="Unggah bukti transfer — JPG, PNG, WEBP, atau PDF (maks 4MB)." required disabled={orderingDisabled} />
               )}
               <Field label={paymentScheme === "DP_PELUNASAN" ? "Nominal DP" : "Nominal pembayaran"} required hint={paymentRule}>
                 <CurrencyInput name="jumlahBayar" required readOnly disabled={orderingDisabled} value={jumlahBayar} className="bg-sand-50 font-bold" />

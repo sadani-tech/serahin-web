@@ -359,7 +359,7 @@ export function OrderForm({
             <FileUploadField
               name="buktiPembayaran"
               label="Unggah bukti pembayaran"
-              hint="JPG, PNG, WEBP, atau PDF (maks 5MB)."
+              hint="JPG, PNG, WEBP, atau PDF (maks 4MB)."
               required
             />
           </div>
