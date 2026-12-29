@@ -62,6 +62,8 @@ export async function submitPortalPayment(
 
 export type SettlementPreview = {
   dueTotal: number;
+  /** Bagian Shopee yang buktinya sudah diterima pada percobaan sebelumnya. */
+  shopeeCredited?: number;
   shopeeMaxAmount: number;
   bankAmountIfShopee: number;
   error?: string;
@@ -110,11 +112,9 @@ export async function submitPortalSettlement(
   const includeShopee = formData.get("includeShopee") === "1";
   if (includeShopee) {
     const buktiShopee = formData.get("buktiShopee");
-    if (!(buktiShopee instanceof File) || buktiShopee.size === 0) {
-      return { error: "Bukti checkout Shopee wajib diunggah." };
-    }
     fd.set("includeShopee", "1");
-    fd.set("buktiShopee", buktiShopee);
+    // Backend mewajibkan bukti kecuali yang sebelumnya sudah diterima.
+    if (buktiShopee instanceof File && buktiShopee.size > 0) fd.set("buktiShopee", buktiShopee);
   }
 
   const bukti = formData.get("bukti");
@@ -195,14 +195,11 @@ export async function startPortalGatewayPayment(
 
   const includeShopee = metode === "SHOPEE" && itemIds.length > 0;
   const buktiShopee = formData.get("buktiShopee");
-  if (includeShopee && (!(buktiShopee instanceof File) || buktiShopee.size === 0)) {
-    return { error: "Bukti checkout Shopee wajib diunggah sebelum pelunasan." };
-  }
 
   let paymentUrl: string | null | undefined;
   try {
     let res: { paymentUrl?: string | null };
-    if (includeShopee && buktiShopee instanceof File) {
+    if (includeShopee) {
       // Multipart: backend butuh bukti Shopee untuk mencatat kredit + memotong nominal QRIS/VA.
       const fd = new FormData();
       fd.set("idempotencyKey", body.idempotencyKey);
@@ -210,7 +207,7 @@ export async function startPortalGatewayPayment(
       if (body.paymentMethodCode) fd.set("paymentMethodCode", body.paymentMethodCode);
       fd.set("metodePengiriman", "SHOPEE");
       fd.set("includeShopee", "1");
-      fd.set("buktiShopee", buktiShopee);
+      if (buktiShopee instanceof File && buktiShopee.size > 0) fd.set("buktiShopee", buktiShopee);
       res = await api.postForm<{ paymentUrl?: string | null }>(
         `/public/order/${token}/payment/gateway`,
         fd,

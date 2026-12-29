@@ -201,11 +201,16 @@ export default async function DashboardPage({
         />
       </div>
 
-      <section aria-label="Antrean operasional" className="grid gap-3 sm:grid-cols-3">
+      <section aria-label="Antrean operasional" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link href="/verifikasi?tab=payments" className="rounded-2xl border border-sun-200 bg-sun-50 p-4 transition hover:border-sun-400">
           <p className="text-xs font-extrabold uppercase tracking-wide text-sun-800">Pembayaran menunggu</p>
           <p className="mt-2 text-2xl font-extrabold text-sand-900">{data.pembayaranMenunggu}</p>
           <p className="mt-1 text-xs text-sand-600">Antrean finansial lintas Seller</p>
+        </Link>
+        <Link href="/verifikasi?tab=shopee" className="rounded-2xl border border-orange-200 bg-orange-50 p-4 transition hover:border-orange-400">
+          <p className="text-xs font-extrabold uppercase tracking-wide text-orange-800">Shopee perlu dicek</p>
+          <p className="mt-2 text-2xl font-extrabold text-sand-900">{data.shopeePerluDicek}</p>
+          <p className="mt-1 text-xs text-sand-600">Bukti diterima otomatis, tidak menahan pembeli</p>
         </Link>
         <Link href="/broadcast" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 transition hover:border-rose-400">
           <p className="text-xs font-extrabold uppercase tracking-wide text-rose-800">Broadcast gagal</p>
