@@ -29,6 +29,7 @@ export type DashboardData = {
   menungguVerifikasi: number;
   pesananBaru: number;
   pembayaranMenunggu: number;
+  shopeePerluDicek: number;
   pelunasanJatuhTempo: number;
   operationalFailures: { email: number; broadcast: number };
   activeCampaigns: {
