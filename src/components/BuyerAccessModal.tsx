@@ -32,7 +32,7 @@ export function BuyerAccessModal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-sand-950/25 px-4 py-8 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="buyer-access-title">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-sand-950/25 px-4 py-8 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="buyer-access-title">
       <button type="button" className="absolute inset-0 cursor-default" aria-label="Tutup dialog masuk" onClick={onClose} />
       <section className="relative w-full max-w-md overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/95 shadow-2xl">
         <button ref={closeButton} type="button" onClick={onClose} aria-label="Kembali memilih produk" className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-sand-500 shadow-sm ring-1 ring-sand-200 hover:text-sand-900">

@@ -33,7 +33,7 @@ export async function sellerLoginAction(_state: SellerFormState, form: FormData)
   });
   if (!res.ok) return { error: await message(res) };
   const data = await res.json() as { accessToken: string; maxAgeSeconds?: number };
-  (await cookies()).set(TOKEN_COOKIE, data.accessToken, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: data.maxAgeSeconds ?? 86400 });
+  (await cookies()).set(TOKEN_COOKIE, data.accessToken, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: data.maxAgeSeconds ?? 60 * 60 * 24 * 30 });
   redirect("/seller/dashboard");
 }
 
@@ -44,7 +44,7 @@ export async function activateSellerAction(_state: SellerFormState, form: FormDa
   });
   if (!res.ok) return { error: await message(res) };
   const data = await res.json() as { accessToken: string; maxAgeSeconds?: number };
-  (await cookies()).set(TOKEN_COOKIE, data.accessToken, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: data.maxAgeSeconds ?? 86400 });
+  (await cookies()).set(TOKEN_COOKIE, data.accessToken, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: data.maxAgeSeconds ?? 60 * 60 * 24 * 30 });
   redirect("/seller/dashboard");
 }
 
@@ -65,6 +65,6 @@ export async function resetPasswordSellerAction(_state: SellerFormState, form: F
   });
   if (!res.ok) return { error: await message(res) };
   const data = await res.json() as { accessToken: string; maxAgeSeconds?: number };
-  (await cookies()).set(TOKEN_COOKIE, data.accessToken, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: data.maxAgeSeconds ?? 86400 });
+  (await cookies()).set(TOKEN_COOKIE, data.accessToken, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: data.maxAgeSeconds ?? 60 * 60 * 24 * 30 });
   redirect("/seller/dashboard");
 }

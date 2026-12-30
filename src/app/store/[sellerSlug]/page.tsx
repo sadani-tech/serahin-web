@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { IconSprite } from "@/components/revamp/IconSprite";
 import { RevampHeader } from "@/components/revamp/RevampHeader";
+import { CatalogFilters } from "@/components/CatalogFilters";
 import { InfiniteCatalog } from "@/components/InfiniteCatalog";
-import { CATALOG_PAGE_SIZE, toCatalogCards } from "@/lib/catalog-cards";
-import { getPublicCatalog, getPublicStoreProfile } from "@/lib/public-catalog";
+import { CATALOG_PAGE_SIZE, CATALOG_SORT_OPTIONS, toCatalogCards } from "@/lib/catalog-cards";
+import { getPublicCatalog, type PublicCatalogFilter, getPublicStoreProfile } from "@/lib/public-catalog";
 import { getSession } from "@/lib/session";
 import { formatTanggal } from "@/lib/format";
 import { ApiError } from "@/lib/api";
@@ -43,10 +44,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function StorePage({ params }: { params: Params }) {
-  const { sellerSlug } = await params;
+export default async function StorePage({ params, searchParams }: { params: Params; searchParams: Promise<{ q?: string; sort?: string }> }) {
+  const [{ sellerSlug }, { q, sort }] = await Promise.all([params, searchParams]);
   const [profile, session] = await Promise.all([loadProfile(sellerSlug), getSession()]);
-  const filter = { seller: profile.slug };
+  const filter: PublicCatalogFilter = { seller: profile.slug, q, sort: sort as PublicCatalogFilter["sort"] };
+  const filtered = Boolean(q || (sort && sort !== "default"));
   const catalog = toCatalogCards(await getPublicCatalog({ ...filter, page: 1, limit: CATALOG_PAGE_SIZE }));
 
   return (
@@ -96,7 +98,16 @@ export default async function StorePage({ params }: { params: Params }) {
 
         <section className="store-products" aria-label={`Produk yang sedang dijual ${profile.businessName}`}>
           <div className="k-shop__inner">
-            {catalog.cards.length === 0 ? (
+            <CatalogFilters
+              action={`/store/${profile.slug}`}
+              q={q}
+              placeholder={`Cari di ${profile.businessName}`}
+              resetHref={filtered ? `/store/${profile.slug}` : undefined}
+              selects={[{ name: "sort", label: "Urutkan", value: sort, options: CATALOG_SORT_OPTIONS }]}
+            />
+            {catalog.cards.length === 0 && q ? (
+              <p className="k-empty">Tidak ada produk yang cocok dengan “{q}”.</p>
+            ) : catalog.cards.length === 0 ? (
               <p className="k-empty">Belum ada Batch PO yang sedang dibuka dari toko ini. Coba lagi nanti.</p>
             ) : (
               <InfiniteCatalog initial={catalog} filter={filter} role={session?.role} storefront />
