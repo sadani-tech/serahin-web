@@ -45,17 +45,6 @@ export async function decideCancellation(
   }
 }
 
-// v2.3.9 FR-42.2: Seller menandai refund manual sudah selesai dilakukan.
-export async function completeRefund(orderId: string, catatan?: string): Promise<{ ok?: boolean; error?: string }> {
-  try {
-    await api.post(`/pesanan/${orderId}/cancellation/refund`, { catatan: catatan?.trim() || undefined });
-    revalidatePath("/verifikasi");
-    return { ok: true };
-  } catch (error) {
-    return { error: error instanceof ApiError ? error.message : "Gagal mencatat refund." };
-  }
-}
-
 // v2.4.1 FR-39.16: verifikasi/tolak Checkout Group (checkout gabungan lintas
 // Batch PO dalam satu Seller) — satu keputusan untuk seluruh Order anggota.
 export async function verifyCheckoutGroup(id: string): Promise<{ ok?: boolean; error?: string }> {
