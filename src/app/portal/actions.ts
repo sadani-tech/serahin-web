@@ -62,7 +62,7 @@ export async function submitPortalPayment(
 
 export type SettlementPreview = {
   dueTotal: number;
-  /** Bagian Shopee yang buktinya sudah diterima pada percobaan sebelumnya. */
+  /** Bagian Shopee yang sudah tercatat sebelumnya. */
   shopeeCredited?: number;
   shopeeMaxAmount: number;
   bankAmountIfShopee: number;
@@ -109,13 +109,7 @@ export async function submitPortalSettlement(
   const fd = new FormData();
   fd.set("itemIds", JSON.stringify(itemIds));
 
-  const includeShopee = formData.get("includeShopee") === "1";
-  if (includeShopee) {
-    const buktiShopee = formData.get("buktiShopee");
-    fd.set("includeShopee", "1");
-    // Backend mewajibkan bukti kecuali yang sebelumnya sudah diterima.
-    if (buktiShopee instanceof File && buktiShopee.size > 0) fd.set("buktiShopee", buktiShopee);
-  }
+  if (formData.get("includeShopee") === "1") fd.set("includeShopee", "1");
 
   const bukti = formData.get("bukti");
   if (bukti instanceof File && bukti.size > 0) fd.set("bukti", bukti);
@@ -166,6 +160,7 @@ export async function startPortalGatewayPayment(
     paymentMethodCode?: string;
     metodePengiriman?: string;
     alamatPengiriman?: string;
+    includeShopee?: boolean;
   } = {
     ...(jumlah > 0 ? { jumlahBayar: jumlah } : {}),
     ...(itemIds.length > 0 ? { itemIds } : {}),
@@ -193,31 +188,15 @@ export async function startPortalGatewayPayment(
     }
   }
 
-  const includeShopee = metode === "SHOPEE" && itemIds.length > 0;
-  const buktiShopee = formData.get("buktiShopee");
+  // Split payment: sebagian dibayar di Shopee, sisanya lewat QRIS/VA.
+  if (metode === "SHOPEE" && itemIds.length > 0) body.includeShopee = true;
 
   let paymentUrl: string | null | undefined;
   try {
-    let res: { paymentUrl?: string | null };
-    if (includeShopee) {
-      // Multipart: backend butuh bukti Shopee untuk mencatat kredit + memotong nominal QRIS/VA.
-      const fd = new FormData();
-      fd.set("idempotencyKey", body.idempotencyKey);
-      for (const id of itemIds) fd.append("itemIds", id);
-      if (body.paymentMethodCode) fd.set("paymentMethodCode", body.paymentMethodCode);
-      fd.set("metodePengiriman", "SHOPEE");
-      fd.set("includeShopee", "1");
-      if (buktiShopee instanceof File && buktiShopee.size > 0) fd.set("buktiShopee", buktiShopee);
-      res = await api.postForm<{ paymentUrl?: string | null }>(
-        `/public/order/${token}/payment/gateway`,
-        fd,
-      );
-    } else {
-      res = await api.post<{ paymentUrl?: string | null }>(
-        `/public/order/${token}/payment/gateway`,
-        body,
-      );
-    }
+    const res = await api.post<{ paymentUrl?: string | null }>(
+      `/public/order/${token}/payment/gateway`,
+      body,
+    );
     paymentUrl = res.paymentUrl;
   } catch (e) {
     if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {

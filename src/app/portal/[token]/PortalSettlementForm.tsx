@@ -118,7 +118,7 @@ export function PortalSettlementForm({
   const includeShopee = metode === "SHOPEE";
   const shopeeAmount = includeShopee ? activePreview.shopeeMaxAmount : 0;
   const bankAmount = includeShopee ? activePreview.bankAmountIfShopee : activePreview.dueTotal - activePreview.shopeeCredited;
-  // Bukti dari percobaan sebelumnya dipakai lagi; tidak perlu diunggah ulang.
+  // Bagian Shopee yang sudah tercatat (pesanan lama berbukti) tidak ditagih lagi.
   const shopeeCredited = activePreview.shopeeCredited;
   const selectedItems = items.filter((item) => selected.has(item.id));
   const priceBeforePromo = selectedItems.reduce(
@@ -182,13 +182,6 @@ export function PortalSettlementForm({
     }
     setLocalError(undefined);
     const fd = new FormData(e.currentTarget);
-    if (metode === "SHOPEE" && shopeeAmount > 0) {
-      const buktiShopee = fd.get("buktiShopee");
-      if (!(buktiShopee instanceof File) || buktiShopee.size === 0) {
-        setLocalError("Bukti checkout Shopee wajib diunggah.");
-        return;
-      }
-    }
     for (const id of selected) fd.append("itemIds", id);
     fd.set("metodePengiriman", metode);
     fd.set("alamatPengiriman", metode === "EKSPEDISI" ? alamat.trim() : "");
@@ -362,24 +355,16 @@ export function PortalSettlementForm({
       {metode === "SHOPEE" && (
         <div className="space-y-3 rounded-lg bg-orange-50 px-4 py-3 text-sm ring-1 ring-inset ring-orange-200">
           <div>
-            <p className="text-orange-800">Checkout via Shopee menutupi sebagian nominal produk yang dipilih.</p>
-            {shopeeAmount > 0 && (
-              <p className="mt-1 font-semibold text-orange-900">{formatRupiah(shopeeAmount)} dipotong dari pelunasan lewat Shopee.</p>
+            {shopeeAmount + shopeeCredited > 0 && (
+              <p className="font-semibold text-orange-900">{formatRupiah(shopeeAmount + shopeeCredited)} dibayar di Shopee, sisanya dibayar di sini.</p>
             )}
+            <p className="mt-1 text-orange-800">Ini bukan potongan harga: sebagian pembayaran dialihkan ke Shopee. Checkout di Shopee juga agar pesanan bisa dikirim. Tidak perlu unggah bukti.</p>
             {linkCheckoutShopee && (
               <a href={linkCheckoutShopee} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 font-semibold text-orange-700 underline">
                 Checkout di Shopee →
               </a>
             )}
           </div>
-          {previewReady && shopeeAmount === 0 && shopeeCredited > 0 ? (
-            <p className="font-semibold text-emerald-800">Bukti checkout Shopee sudah diterima. Lanjutkan pembayaran sisa tagihan.</p>
-          ) : <FileUploadField
-            name="buktiShopee"
-            label="Bukti checkout Shopee"
-            hint={`${gateway ? "Checkout di Shopee dulu, lalu unggah buktinya — baru QRIS/VA untuk sisa nominal dibuat. " : ""}Tidak perlu nomor transaksi — cukup screenshot/bukti checkout. JPG, PNG, WEBP, atau PDF (maks 4MB).`}
-            required
-          />}
         </div>
       )}
 
@@ -404,7 +389,7 @@ export function PortalSettlementForm({
           </div>
           {shopeeAmount + shopeeCredited > 0 && (
             <div className="flex items-center justify-between gap-4 text-orange-800">
-              <span>Checkout Shopee</span>
+              <span>Dibayar di Shopee</span>
               <span>−{formatRupiah(shopeeAmount + shopeeCredited)}</span>
             </div>
           )}

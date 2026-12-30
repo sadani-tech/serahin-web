@@ -6,7 +6,6 @@ import { PAYMENT_SCHEME_LABEL } from "@/lib/domain";
 import type { PaymentScheme } from "@/lib/types";
 import { RichText } from "@/components/RichText";
 import { PublicFaq } from "@/components/PublicFaq";
-import { PublicFooter } from "@/components/PublicFooter";
 import { isRichTextEmpty } from "@/lib/sanitize";
 import { IconSprite, Icon } from "@/components/revamp/IconSprite";
 import { RevampHeader } from "@/components/revamp/RevampHeader";
@@ -192,8 +191,6 @@ export default async function PublicFormPage({
 
         <PublicFaq campaignId={data.id} />
       </main>
-
-      <PublicFooter />
     </div>
   );
 }

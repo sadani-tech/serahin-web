@@ -2,17 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { IconSprite, Icon } from "@/components/revamp/IconSprite";
 import { RevampHeader } from "@/components/revamp/RevampHeader";
-import { RevampFooter } from "@/components/revamp/RevampFooter";
 import { PublicFaq } from "@/components/PublicFaq";
-import { ProductImage } from "@/components/ProductImage";
-import { getPublicCatalog, getPublicTestimonials } from "@/lib/public-catalog";
+import { InfiniteCatalog } from "@/components/InfiniteCatalog";
+import { CATALOG_PAGE_SIZE, toCatalogCards } from "@/lib/catalog-cards";
+import { getPublicCatalog, getPublicTestimonials, type PublicCatalogFilter } from "@/lib/public-catalog";
 import { getSession } from "@/lib/session";
-import { formatRupiah, formatTanggal } from "@/lib/format";
-import { PAYMENT_SCHEME_LABEL } from "@/lib/domain";
 import { publicSite } from "@/lib/public-site";
-import { CatalogQuickAdd } from "@/components/CatalogQuickAdd";
 import { ToastFeedback } from "@/components/Toast";
-import { pickPromo, promoText } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +41,6 @@ type HomeSearchParams = {
   category?: string;
   q?: string;
   sort?: string;
-  page?: string;
   /** "closed" = tampilkan PO yang sudah ditutup (dulu halaman /arsip terpisah) — v2.3.9 tetap di /catalog, cuma filter. */
   status?: string;
 };
@@ -57,19 +52,6 @@ const NAV_LINKS = [
   { href: "/#testimonial", label: "Testimonial" },
   { href: "/#faq", label: "FAQ" },
 ];
-
-function pageHref(params: HomeSearchParams, page: number) {
-  const query = new URLSearchParams();
-  if (params.campaign) query.set("campaign", params.campaign);
-  if (params.seller) query.set("seller", params.seller);
-  if (params.category) query.set("category", params.category);
-  if (params.q) query.set("q", params.q);
-  if (params.sort) query.set("sort", params.sort);
-  if (params.status) query.set("status", params.status);
-  if (page > 1) query.set("page", String(page));
-  const value = query.toString();
-  return value ? `/catalog?${value}#catalog` : "/catalog#catalog";
-}
 
 function categoryHref(params: HomeSearchParams, category: string | null) {
   const query = new URLSearchParams();
@@ -102,20 +84,18 @@ export default async function CatalogPage({
   searchParams: Promise<HomeSearchParams>;
 }) {
   const params = await searchParams;
-  const requestedPage = Math.max(1, Number(params.page) || 1);
   const showClosed = params.status === "closed";
+  const filter: PublicCatalogFilter = {
+    campaign: params.campaign,
+    seller: params.seller,
+    category: params.category,
+    q: params.q,
+    sort: params.sort as PublicCatalogFilter["sort"],
+    archive: showClosed,
+  };
   const [session, catalogResult, testimonials] = await Promise.all([
     getSession(),
-    getPublicCatalog({
-      campaign: params.campaign,
-      seller: params.seller,
-      category: params.category,
-      q: params.q,
-      sort: params.sort as "default" | "name" | "price_asc" | "price_desc" | undefined,
-      page: requestedPage,
-      limit: 8,
-      archive: showClosed,
-    }).then(
+    getPublicCatalog({ ...filter, page: 1, limit: CATALOG_PAGE_SIZE }).then(
       (data) => ({ data, error: null }),
       () => ({ data: null, error: "Katalog belum dapat dimuat. Silakan coba lagi." }),
     ),
@@ -145,7 +125,7 @@ export default async function CatalogPage({
       />
       <RevampHeader navLinks={NAV_LINKS} loggedIn={Boolean(session)} role={session?.role} />
 
-      <main id="main">
+      <main id="main" className="k-main">
         <div className="k-stage">
           {/* ===== Katalog hero ===== */}
           <section className="k-hero" id="top" aria-labelledby="k-title">
@@ -237,76 +217,7 @@ export default async function CatalogPage({
               ) : catalog.campaigns.length === 0 ? (
                 <p className="k-empty">Belum ada produk yang cocok. Coba pilih kategori atau filter lain.</p>
               ) : (
-                <div className="k-grid">
-                  {catalog?.campaigns.flatMap((campaign) =>
-                    campaign.variants.map((variant) => {
-                      const detailHref = variant.productSlug ? `/store/${campaign.seller.slug}/produk/${variant.productSlug}?variant=${encodeURIComponent(variant.id)}` : `/po/${campaign.formToken}`;
-                      return (
-                        <article key={`${campaign.id}-${variant.id}`} className="pcard">
-                          <div className="pcard__media">
-                            {showClosed && <span className="pcard__tag">PO Ditutup</span>}
-                            <ProductImage src={variant.gambarUrl} alt={variant.namaVarian} className="h-full w-full object-cover" />
-                          </div>
-                          <div className="pcard__body">
-                            <p className="pcard__seller">{campaign.seller.businessName} · {campaign.namaProduk}</p>
-                            <h3 className="pcard__name">{variant.namaVarian}</h3>
-                            {variant.label && (
-                              <span className="mt-1 inline-flex w-fit items-center rounded-full bg-accent-100 px-2 py-1 text-[0.6rem] font-extrabold uppercase tracking-wide text-accent-800 ring-1 ring-accent-200">
-                                {variant.label}
-                              </span>
-                            )}
-                            <div className="pcard__row">
-                              <p className="pcard__price">{formatRupiah(variant.harga)}</p>
-                              <span className={`pcard__meta${variant.sisa > 0 && variant.sisa <= 10 ? " pcard__meta--low" : ""}`}>
-                                {variant.sisa > 0 ? `Sisa ${variant.sisa} pcs` : "Kuota habis"}
-                              </span>
-                            </div>
-                            {promoText(variant) ? <p className="text-xs font-semibold text-emerald-700">Promo Batch PO: {promoText(variant)}</p> : null}
-                            <div className="pcard__actions">
-                              {showClosed ? (
-                                <Link href={detailHref} className="pcard__buy">Detail Produk</Link>
-                              ) : (
-                                <>
-                                  <Link href={detailHref} className="pcard__buy">Beli Produk</Link>
-                                  <CatalogQuickAdd
-                                    role={session?.role}
-                                    detailHref={detailHref}
-                                    event={{ salesEventId: campaign.id, eventTitle: campaign.namaProduk, formToken: campaign.formToken, sellerId: campaign.seller.id, sellerName: campaign.seller.businessName, endsAt: campaign.tanggalTutup }}
-                                    item={{ variantId: variant.id, name: `${campaign.namaProduk} — ${variant.namaVarian}`, price: variant.harga, ...pickPromo(variant), image: variant.gambarUrl, colors: variant.warna, sizes: variant.ukuranPilihan, quotaRemaining: variant.sisa }}
-                                  />
-                                </>
-                              )}
-                            </div>
-                            <p className="pcard__date"><Icon name="calendar" />{PAYMENT_SCHEME_LABEL[campaign.paymentScheme]} · Tutup PO: {formatTanggal(campaign.tanggalTutup)}</p>
-                          </div>
-                        </article>
-                      );
-                    }),
-                  )}
-                </div>
-              )}
-
-              {catalog && catalog.meta.totalPages > 1 && (
-                <nav className="k-pager" aria-label="Pagination katalog">
-                  <Link
-                    href={pageHref(params, Math.max(1, catalog.meta.page - 1))}
-                    aria-disabled={catalog.meta.page <= 1}
-                    className="k-page k-page--nav"
-                  >
-                    <Icon name="chev-left" />
-                  </Link>
-                  <div className="k-pager__nums">
-                    <span className="k-page" aria-current="page">{catalog.meta.page}</span>
-                    <span className="k-page k-page--gap">/ {catalog.meta.totalPages}</span>
-                  </div>
-                  <Link
-                    href={pageHref(params, Math.min(catalog.meta.totalPages, catalog.meta.page + 1))}
-                    aria-disabled={catalog.meta.page >= catalog.meta.totalPages}
-                    className="k-page k-page--nav"
-                  >
-                    <Icon name="chev-right" />
-                  </Link>
-                </nav>
+                <InfiniteCatalog initial={toCatalogCards(catalog)} filter={filter} role={session?.role} closed={showClosed} />
               )}
             </div>
           </section>
@@ -362,10 +273,8 @@ export default async function CatalogPage({
           </div>
         </section>
 
-        <div className="k-band" aria-hidden="true" />
       </main>
 
-      <RevampFooter />
     </div>
   );
 }
