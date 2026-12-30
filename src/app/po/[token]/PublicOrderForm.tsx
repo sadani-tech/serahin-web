@@ -823,7 +823,7 @@ export function PublicOrderForm({
       </section>
 
       {adaItem && !reachedSummary && !orderingDisabled && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-sand-200 bg-white/95 px-4 pt-3 shadow-lg backdrop-blur" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        <div className="fixed inset-x-0 bottom-0 z-40 !mb-0 border-t border-sand-200 bg-white/95 px-4 pt-3 shadow-lg backdrop-blur" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
             <p className="text-xs font-semibold text-sand-600">{jumlahItem} item<strong className="block text-lg font-extrabold leading-tight text-sand-900">{formatRupiah(total)}</strong></p>
             <Button type="button" onClick={() => jumpTo(summaryRef.current)}>Lanjut pesan</Button>
