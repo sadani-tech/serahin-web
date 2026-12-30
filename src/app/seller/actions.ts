@@ -12,16 +12,15 @@ async function message(res: Response) {
 }
 
 export async function applySellerAction(_state: SellerFormState, form: FormData): Promise<SellerFormState> {
-  const res = await fetch(`${PUBLIC_API_URL}/sellers/applications`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
-    body: JSON.stringify({
-      businessName: String(form.get("businessName") ?? ""),
-      contactEmail: String(form.get("contactEmail") ?? ""),
-      contactPhone: String(form.get("contactPhone") ?? ""),
-      description: String(form.get("description") ?? ""),
-      logoUrl: String(form.get("logoUrl") ?? "") || undefined,
-    }),
-  });
+  const ktp = form.get("ktp");
+  if (!(ktp instanceof File) || ktp.size === 0) return { error: "Foto atau scan KTP wajib diunggah." };
+  const body = new FormData();
+  for (const field of ["businessName", "contactEmail", "contactPhone", "description", "logoUrl"]) {
+    const value = String(form.get(field) ?? "").trim();
+    if (value) body.append(field, value);
+  }
+  body.append("ktp", ktp);
+  const res = await fetch(`${PUBLIC_API_URL}/sellers/applications`, { method: "POST", cache: "no-store", body });
   if (!res.ok) return { error: await message(res) };
   return { success: "Pengajuan diterima. Tim Serahin akan meninjau data bisnis Anda." };
 }
