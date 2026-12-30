@@ -151,15 +151,7 @@ export async function createPublicOrder(
     const bukti = formData.get("buktiPembayaran");
     if (bukti instanceof File && bukti.size > 0) fd.set("buktiPembayaran", bukti);
 
-    const includeShopee = formData.get("includeShopee") === "1";
-    if (includeShopee) {
-      const buktiShopee = formData.get("buktiShopee");
-      if (!(buktiShopee instanceof File) || buktiShopee.size === 0) {
-        return { error: "Bukti checkout Shopee wajib diunggah." };
-      }
-      fd.set("includeShopee", "1");
-      fd.set("buktiShopee", buktiShopee);
-    }
+    if (formData.get("includeShopee") === "1") fd.set("includeShopee", "1");
 
     const metodePengiriman = String(formData.get("metodePengiriman") ?? "").trim();
     if (metodePengiriman === "SHOPEE" || metodePengiriman === "EKSPEDISI") {

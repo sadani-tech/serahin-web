@@ -363,7 +363,7 @@ export function PublicOrderForm({
   const adaDpKustom = rows.some((r) => r.dpTipe != null);
   const paymentRule = paymentScheme === "LUNAS"
     ? includeShopee && shopeeAmount > 0
-      ? `Total ${formatRupiah(dpTarget)} dikurangi ${formatRupiah(shopeeAmount)} via Shopee.`
+      ? `Total ${formatRupiah(dpTarget)}: ${formatRupiah(shopeeAmount)} dibayar di Shopee, sisanya di sini.`
       : "Pembayaran lunas sesuai total pesanan."
     : adaDpKustom
       ? "Sebagian produk memakai DP khusus — lihat rincian per produk di atas."
@@ -955,21 +955,15 @@ export function PublicOrderForm({
                 <div className="space-y-3 rounded-lg bg-orange-50 px-4 py-3 text-sm ring-1 ring-inset ring-orange-200">
                   <div>
                     {shopeeAmount > 0 && (
-                      <p className="font-semibold text-orange-900">{formatRupiah(shopeeAmount)} dibayar lewat Shopee.</p>
+                      <p className="font-semibold text-orange-900">{formatRupiah(shopeeAmount)} dibayar di Shopee, sisanya dibayar di sini.</p>
                     )}
+                    <p className="mt-1 text-orange-800">Ini bukan potongan harga: sebagian pembayaran dialihkan ke Shopee. Checkout di Shopee juga agar pesanan bisa dikirim. Tidak perlu unggah bukti.</p>
                     {linkCheckoutShopee && (
                       <a href={linkCheckoutShopee} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 font-semibold text-orange-700 underline">
                         Checkout di Shopee →
                       </a>
                     )}
                   </div>
-                  <FileUploadField
-                    name="buktiShopee"
-                    label="Bukti checkout Shopee"
-                    hint="Tidak perlu nomor transaksi — cukup screenshot/bukti checkout. JPG, PNG, WEBP, atau PDF (maks 4MB)."
-                    required
-                    disabled={orderingDisabled}
-                  />
                 </div>
               )}
               {bankAmount > 0 && (

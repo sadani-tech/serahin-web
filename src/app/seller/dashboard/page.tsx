@@ -86,7 +86,6 @@ export default async function SellerDashboardPage({
         <Metric label="Laba setelah HPP" value={formatRupiah(data.labaKotor)} note={data.hppBelumLengkap ? `${data.hppBelumLengkap} order HPP belum lengkap` : `HPP ${formatRupiah(data.totalHpp)}`} />
         <Metric label="Pesanan baru" value={data.pesananBaru} note="perlu dikonfirmasi" href="/verifikasi?tab=orders" warning={data.pesananBaru > 0} />
         <Metric label="Pembayaran menunggu" value={data.pembayaranMenunggu} note="perlu diverifikasi" href="/verifikasi?tab=payments" warning={data.pembayaranMenunggu > 0} />
-        <Metric label="Shopee perlu dicek" value={data.shopeePerluDicek} note="tidak menahan pembeli" href="/verifikasi?tab=shopee" warning={data.shopeePerluDicek > 0} />
         <Metric label="Pelunasan jatuh tempo" value={data.pelunasanJatuhTempo} note="perlu ditindaklanjuti" warning={data.pelunasanJatuhTempo > 0} />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">

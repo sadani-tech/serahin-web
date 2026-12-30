@@ -101,8 +101,8 @@ export const SELLER_ASSISTANT_CATEGORIES: AssistantCategory[] = [
         a: "Keputusan verifikasi yang sudah final tidak bisa ditarik ulang dari daftar antrean (sudah keluar dari status \"Menunggu Verifikasi\"). Hubungi buyer langsung untuk koordinasi pembayaran ulang/penyesuaian bila terjadi kesalahan.",
       },
       {
-        q: "Apa itu verifikasi checkout Shopee?",
-        a: "Kalau Batch PO Anda mengaktifkan opsi pelunasan via Shopee checkout, buyer akan unggah bukti nomor transaksi Shopee alih-alih transfer manual — ini diverifikasi terpisah di tab yang sama, berdasarkan nominal checkout yang sudah Anda tentukan di pengaturan Batch PO.",
+        q: "Bagaimana pembayaran checkout Shopee dicatat?",
+        a: "Checkout Shopee adalah split payment, bukan potongan harga: sebagian harga dibayar buyer di Shopee sesuai nominal yang Anda tentukan di pengaturan Batch PO, sisanya ditagih di Serahin. Buyer tidak perlu mengunggah bukti dan Anda tidak perlu memverifikasinya di Serahin. Cocokkan pesanannya di Shopee Seller sebelum mengirim barang.",
       },
     ],
   },
@@ -166,7 +166,7 @@ export const SELLER_ASSISTANT_CATEGORIES: AssistantCategory[] = [
       },
       {
         q: "Bagaimana Buyer membayar DP dan pelunasan?",
-        a: "Buyer mengunggah bukti transfer manual (atau bukti checkout Shopee bila diaktifkan) lewat portal pesanannya. Pembayaran itu masuk ke antrean Verifikasi Anda — statusnya baru berubah setelah Anda menyetujui buktinya.",
+        a: "Buyer mengunggah bukti transfer manual lewat portal pesanannya. Pembayaran itu masuk ke antrean Verifikasi Anda — statusnya baru berubah setelah Anda menyetujui buktinya.",
       },
       {
         q: "Bagaimana Buyer melihat status pesanannya?",
