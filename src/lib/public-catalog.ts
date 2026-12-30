@@ -31,16 +31,16 @@ export type PublicCatalogResponse = {
   };
 };
 
-export function getPublicCatalog(query: {
+export type PublicCatalogFilter = {
   campaign?: string;
   seller?: string;
   category?: string;
   q?: string;
   sort?: "default" | "name" | "price_asc" | "price_desc";
-  page?: number;
-  limit?: number;
   archive?: boolean;
-}) {
+};
+
+export function getPublicCatalog(query: PublicCatalogFilter & { page?: number; limit?: number }) {
   return api.get<PublicCatalogResponse>("/public/catalog", query);
 }
 

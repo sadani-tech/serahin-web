@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Button, Field, FormError, Input, Select, Textarea } from "@/components/ui";
 import { CurrencyInput } from "@/components/CurrencyInput";
@@ -16,6 +16,7 @@ import { ToastFeedback } from "@/components/Toast";
 import { BuyerAccessModal } from "@/components/BuyerAccessModal";
 import { CopyButton } from "@/components/CopyButton";
 import { GatewayMethodSelect } from "@/components/GatewayMethodSelect";
+import { CATALOG_PAGE_SIZE } from "@/lib/catalog-cards";
 import { computeDownPaymentTarget } from "@/lib/billing";
 import { pickPromo, promoPricer, promoText, type PromoRule } from "@/lib/quantity-promo";
 import { METODE_PENGIRIMAN_LABEL } from "@/lib/domain";
@@ -51,7 +52,6 @@ export type PublicVariantOption = {
 
 type CatalogSortMode = "default" | "name" | "price_asc" | "price_desc";
 
-const CATALOG_PAGE_SIZE = 8;
 const draftExpiresAt = () => Date.now() + 24 * 60 * 60 * 1000;
 const draftIsExpired = (value?: number) => !value || value < Date.now();
 
@@ -164,6 +164,17 @@ export function PublicOrderForm({
     start: number;
   } | null>(null);
   const [showAccessModal, setShowAccessModal] = useState(false);
+  const catalogEnd = useRef<HTMLDivElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+  const [reachedSummary, setReachedSummary] = useState(false);
+  // Selama pembeli berada di checkout lewat lompatan, daftar produk di atasnya
+  // berhenti bertambah supaya posisi layarnya tidak terdorong.
+  const [jumped, setJumped] = useState(false);
+  const jumpTo = useCallback((target: HTMLElement | null, block: ScrollLogicalPosition = "start") => {
+    setJumped(true);
+    setReachedSummary(true);
+    target?.scrollIntoView({ block });
+  }, []);
   // Produk berwarna dipilih lewat modal (bukan inline di card) supaya
   // steppernya lega di layar mobile yang sempit — card cuma tampilkan
   // ringkasan + tombol "Pilih warna".
@@ -206,24 +217,18 @@ export function PublicOrderForm({
   useEffect(() => {
     if (!buyerAuthenticated || !resumeCheckout) return;
     const timer = window.setTimeout(() => {
-      document.getElementById(`${idPrefix}-checkout`)?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+      jumpTo(document.getElementById(`${idPrefix}-checkout`), "start");
     }, 150);
     return () => window.clearTimeout(timer);
-  }, [buyerAuthenticated, idPrefix, resumeCheckout]);
+  }, [buyerAuthenticated, idPrefix, jumpTo, resumeCheckout]);
 
   useEffect(() => {
     if (!state?.error && !state?.warning) return;
     const timer = window.setTimeout(() => {
-      document.getElementById(`${idPrefix}-checkout`)?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
+      jumpTo(document.getElementById(`${idPrefix}-checkout`), "center");
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [idPrefix, state]);
+  }, [idPrefix, jumpTo, state]);
 
   const setQ = (id: string, value: number) =>
     setQty((current) => ({ ...current, [id]: Math.max(0, value) }));
@@ -413,10 +418,31 @@ export function PublicOrderForm({
   }, [filteredVariants, catalogSort]);
   const totalCatalogPages = Math.max(1, Math.ceil(sortedVariants.length / CATALOG_PAGE_SIZE));
   const currentCatalogPage = Math.min(catalogPage, totalCatalogPages);
-  const visibleVariants = sortedVariants.slice(
-    (currentCatalogPage - 1) * CATALOG_PAGE_SIZE,
-    currentCatalogPage * CATALOG_PAGE_SIZE,
-  );
+  const visibleVariants = sortedVariants.slice(0, currentCatalogPage * CATALOG_PAGE_SIZE);
+  const moreVariants = currentCatalogPage < totalCatalogPages;
+
+  // Infinite scroll: seluruh varian sudah ada di klien, cukup tampilkan bertahap.
+  useEffect(() => {
+    if (!moreVariants || jumped || !catalogEnd.current || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setCatalogPage(currentCatalogPage + 1); },
+      { rootMargin: "0px 0px 400px 0px" },
+    );
+    observer.observe(catalogEnd.current);
+    return () => observer.disconnect();
+  }, [currentCatalogPage, jumped, moreVariants]);
+
+  // Bar "Lanjut pesan" hanya perlu selama ringkasan pesanan masih di bawah layar.
+  useEffect(() => {
+    if (!summaryRef.current || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      const reached = entry.isIntersecting || entry.boundingClientRect.top < 0;
+      setReachedSummary(reached);
+      if (!reached) setJumped(false);
+    });
+    observer.observe(summaryRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   function changeCatalogSearch(value: string) {
     setCatalogSearch(value);
@@ -481,10 +507,7 @@ export function PublicOrderForm({
       setShowAccessModal(true);
       return;
     }
-    document.getElementById(`${idPrefix}-checkout`)?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    jumpTo(document.getElementById(`${idPrefix}-checkout`), "start");
   }
 
   return (
@@ -747,32 +770,20 @@ export function PublicOrderForm({
           </div>
         )}
 
-        {totalCatalogPages > 1 && (
-          <nav className="mt-5 flex items-center justify-center gap-2" aria-label="Pagination katalog">
+        {moreVariants && (
+          <div ref={catalogEnd} className="mt-5 flex justify-center">
             <button
               type="button"
-              onClick={() => setCatalogPage((page) => Math.max(1, page - 1))}
-              disabled={currentCatalogPage === 1}
-              className="min-h-11 rounded-xl border border-sand-300 bg-white px-3 text-sm font-bold text-sand-700 hover:border-brand-400 disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() => setCatalogPage(currentCatalogPage + 1)}
+              className="min-h-11 rounded-xl border border-sand-300 bg-white px-4 text-sm font-bold text-sand-700 hover:border-brand-400"
             >
-              Sebelumnya
+              Muat lebih banyak
             </button>
-            <span className="min-w-16 text-center text-sm font-bold text-sand-600" aria-current="page">
-              {currentCatalogPage} / {totalCatalogPages}
-            </span>
-            <button
-              type="button"
-              onClick={() => setCatalogPage((page) => Math.min(totalCatalogPages, page + 1))}
-              disabled={currentCatalogPage === totalCatalogPages}
-              className="min-h-11 rounded-xl border border-sand-300 bg-white px-3 text-sm font-bold text-sand-700 hover:border-brand-400 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Berikutnya
-            </button>
-          </nav>
+          </div>
         )}
       </section>
 
-      <section className="rounded-2xl border border-sand-200 bg-white shadow-lg" aria-labelledby="summary-heading">
+      <section ref={summaryRef} className="scroll-mt-24 rounded-2xl border border-sand-200 bg-white shadow-lg" aria-labelledby="summary-heading">
         <div className="bg-serahin-ribbon h-1.5" aria-hidden="true" />
         <div className="mx-auto max-w-2xl p-5 sm:p-7">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">Keranjang</p>
@@ -810,6 +821,15 @@ export function PublicOrderForm({
           {adaItem && <button type="button" onClick={() => { setQty({}); setColorQty({}); setSizeQty({}); localStorage.removeItem(`serahin:checkout:${formToken}`); }} className="mt-3 w-full text-sm font-bold text-sand-500 hover:text-rose-700">Batalkan pilihan</button>}
         </div>
       </section>
+
+      {adaItem && !reachedSummary && !orderingDisabled && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-sand-200 bg-white/95 px-4 pt-3 shadow-lg backdrop-blur" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+            <p className="text-xs font-semibold text-sand-600">{jumlahItem} item<strong className="block text-lg font-extrabold leading-tight text-sand-900">{formatRupiah(total)}</strong></p>
+            <Button type="button" onClick={() => jumpTo(summaryRef.current)}>Lanjut pesan</Button>
+          </div>
+        </div>
+      )}
 
       <section id={`${idPrefix}-checkout`} className="scroll-mt-24 rounded-2xl border border-sand-200 bg-white shadow-lg" aria-labelledby={`${idPrefix}-checkout-heading`}>
         <div className="bg-serahin-ribbon h-1.5" aria-hidden="true" />

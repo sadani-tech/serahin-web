@@ -1462,19 +1462,9 @@
 }
 .rv-scope .pcard__date .icon { font-size: 18px; color: var(--ink-3); }
 
-.rv-scope .k-pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: clamp(40px, 5vw, 64px); }
-.rv-scope .k-pager__nums { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--ink-2); }
-.rv-scope .k-page {
-  display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 8px;
-  border-radius: 8px; border: 1px solid #cfd6d0; background: #fff;
-  font-size: .9rem; color: var(--green);
-  transition: background-color .25s, border-color .25s, transform .25s var(--ease-out);
-}
-.rv-scope .k-page:hover { border-color: var(--green); transform: translateY(-1px); }
-.rv-scope .k-page[aria-current="page"] { background: var(--mint); border-color: var(--green); font-weight: 700; }
-.rv-scope .k-page--nav { color: var(--ink); font-size: 22px; }
-.rv-scope .k-page[aria-disabled="true"] { opacity: .4; pointer-events: none; }
-.rv-scope .k-page--gap { border: 0; background: none; color: var(--ink-3); }
+.rv-scope .k-more { display: grid; justify-items: center; gap: 12px; margin-top: clamp(28px, 4vw, 48px); font-size: .9rem; color: var(--ink-2); text-align: center; }
+/* Testimoni/FAQ baru tampil setelah semua produk termuat, supaya tidak menyela gulir. */
+.rv-scope .k-main:has([data-catalog-more]) > section { display: none; }
 
 .rv-scope .k-help {
   display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
@@ -1488,7 +1478,6 @@
 
 .rv-scope .k-cta .cta__title { max-width: none; text-align: center; }
 .rv-scope .k-cta .lead { max-width: 64ch; }
-.rv-scope .k-band { height: clamp(120px, 13vw, 200px); background: linear-gradient(180deg, #fff 0%, #e3efe1 100%); }
 
 @media (min-width: 900px) {
   .rv-scope .k-hero__inner { grid-template-columns: 1fr auto; align-items: start; gap: 40px; }
@@ -1501,7 +1490,6 @@
   .rv-scope .k-hero__copy { text-align: center; }
   .rv-scope .k-hero__status { justify-content: center; }
   .rv-scope .k-toolbar { flex-direction: column; align-items: stretch; }
-  .rv-scope .k-pager { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .rv-scope .k-hero__dot { animation: none; } }
 

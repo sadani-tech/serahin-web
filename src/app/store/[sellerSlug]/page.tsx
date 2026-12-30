@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IconSprite } from "@/components/revamp/IconSprite";
 import { RevampHeader } from "@/components/revamp/RevampHeader";
-import { RevampFooter } from "@/components/revamp/RevampFooter";
-import { ProductImage } from "@/components/ProductImage";
-import { CatalogQuickAdd } from "@/components/CatalogQuickAdd";
+import { InfiniteCatalog } from "@/components/InfiniteCatalog";
+import { CATALOG_PAGE_SIZE, toCatalogCards } from "@/lib/catalog-cards";
 import { getPublicCatalog, getPublicStoreProfile } from "@/lib/public-catalog";
 import { getSession } from "@/lib/session";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { formatTanggal } from "@/lib/format";
 import { ApiError } from "@/lib/api";
-import { pickPromo, promoText } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -49,8 +46,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function StorePage({ params }: { params: Params }) {
   const { sellerSlug } = await params;
   const [profile, session] = await Promise.all([loadProfile(sellerSlug), getSession()]);
-  const catalog = await getPublicCatalog({ seller: profile.slug, limit: 48 });
-  const cards = catalog.campaigns.flatMap((campaign) => campaign.variants.map((variant) => ({ campaign, variant })));
+  const filter = { seller: profile.slug };
+  const catalog = toCatalogCards(await getPublicCatalog({ ...filter, page: 1, limit: CATALOG_PAGE_SIZE }));
 
   return (
     <div className="rv-scope js is-ready">
@@ -99,51 +96,14 @@ export default async function StorePage({ params }: { params: Params }) {
 
         <section className="store-products" aria-label={`Produk yang sedang dijual ${profile.businessName}`}>
           <div className="k-shop__inner">
-            {cards.length === 0 ? (
+            {catalog.cards.length === 0 ? (
               <p className="k-empty">Belum ada Batch PO yang sedang dibuka dari toko ini. Coba lagi nanti.</p>
             ) : (
-              <div className="k-grid">
-                {cards.map(({ campaign, variant }) => {
-                  const detailHref = variant.productSlug ? `/store/${profile.slug}/produk/${variant.productSlug}?variant=${encodeURIComponent(variant.id)}` : `/po/${campaign.formToken}`;
-                  return (
-                    <article key={`${campaign.id}-${variant.id}`} className="pcard">
-                      <div className="pcard__media">
-                        <ProductImage src={variant.gambarUrl} alt={variant.namaVarian} className="h-full w-full object-cover" />
-                      </div>
-                      <div className="pcard__body">
-                        <p className="pcard__seller">{campaign.namaProduk}</p>
-                        <h3 className="pcard__name">{variant.namaVarian}</h3>
-                        {variant.label && (
-                          <span className="mt-1 inline-flex w-fit items-center rounded-full bg-accent-100 px-2 py-1 text-[0.6rem] font-extrabold uppercase tracking-wide text-accent-800 ring-1 ring-accent-200">
-                            {variant.label}
-                          </span>
-                        )}
-                        <div className="pcard__row">
-                          <p className="pcard__price">{formatRupiah(variant.harga)}</p>
-                          <span className={`pcard__meta${variant.sisa > 0 && variant.sisa <= 10 ? " pcard__meta--low" : ""}`}>
-                            {variant.sisa > 0 ? `Sisa ${variant.sisa} pcs` : "Kuota habis"}
-                          </span>
-                        </div>
-                        {promoText(variant) ? <p className="text-xs font-semibold text-emerald-700">Promo Batch PO: {promoText(variant)}</p> : null}
-                        <div className="pcard__actions">
-                          <Link href={detailHref} className="pcard__buy">Beli Produk</Link>
-                          <CatalogQuickAdd
-                            role={session?.role}
-                            detailHref={detailHref}
-                            event={{ salesEventId: campaign.id, eventTitle: campaign.namaProduk, formToken: campaign.formToken, sellerId: profile.id, sellerName: profile.businessName, endsAt: campaign.tanggalTutup }}
-                            item={{ variantId: variant.id, name: `${campaign.namaProduk} — ${variant.namaVarian}`, price: variant.harga, ...pickPromo(variant), image: variant.gambarUrl, colors: variant.warna, sizes: variant.ukuranPilihan, quotaRemaining: variant.sisa }}
-                          />
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
+              <InfiniteCatalog initial={catalog} filter={filter} role={session?.role} storefront />
             )}
           </div>
         </section>
       </main>
-      <RevampFooter />
     </div>
   );
 }

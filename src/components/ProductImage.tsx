@@ -61,6 +61,8 @@ export function ProductImage({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      loading="lazy"
+      decoding="async"
       src={src}
       alt={alt}
       onError={() => setBroken(true)}
