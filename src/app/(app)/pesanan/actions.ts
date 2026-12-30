@@ -166,6 +166,26 @@ export async function cancelOrder(orderId: string, formData: FormData) {
   revalidatePath(`/pesanan/${orderId}`);
 }
 
+export type RefundFormState = { error?: string } | undefined;
+
+/** Catat dana yang dikembalikan untuk pesanan batal. Uangnya ditransfer Seller di luar sistem. */
+export async function recordRefund(orderId: string, _prev: RefundFormState, formData: FormData): Promise<RefundFormState> {
+  const raw = String(formData.get("jumlah") ?? "");
+  if (!/^\d+$/.test(raw)) return { error: "Isi nominal refund. Tulis 0 jika tidak ada dana yang dikembalikan." };
+  try {
+    await api.post(`/pesanan/${orderId}/cancellation/refund`, {
+      jumlah: Number(raw),
+      catatan: String(formData.get("catatan") ?? "").trim() || undefined,
+    });
+  } catch (error) {
+    return { error: error instanceof ApiError ? error.message : "Gagal mencatat refund." };
+  }
+  revalidatePath(`/pesanan/${orderId}`);
+  revalidatePath("/verifikasi");
+  revalidatePath("/keuangan");
+  return undefined;
+}
+
 // --- Pembayaran ---
 
 export type PaymentFormState = { error?: string } | undefined;

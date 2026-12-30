@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
-import { Card, CardHeader, EmptyState, Input, ScrollList, Select, StatItem } from "@/components/ui";
+import { Card, CardHeader, EmptyState, Input, ScrollList, Select } from "@/components/ui";
 import { formatRupiah } from "@/lib/format";
+import { Adjustments, type AdjustmentRow } from "./Adjustments";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,14 @@ type KeuanganSummary = {
   labaSetelahHpp: number;
   hppBelumLengkap: number;
   ordersWithIncompleteHpp: { orderId: string; kampanye: string; totalNilaiPesanan: number }[];
-  perKampanye: { kampanye: string; jumlahTransaksi: number; totalTerverifikasi: number; totalNilaiPesanan: number; totalHpp: number; labaSetelahHpp: number }[];
+  perKampanye: { kampanye: string; jumlahTransaksi: number; totalTerverifikasi: number; totalNilaiPesanan: number; totalHpp: number; labaSetelahHpp: number; danaPembatalanDitahan: number; biaya: number; pemasukanLain: number; labaBersih: number }[];
+  danaPembatalanDitahan: number;
+  totalRefund: number;
+  refundBelumDicatat: { orderId: string; namaPembeli: string; kampanye: string; dibayar: number }[];
+  totalBiaya: number;
+  totalPemasukanLain: number;
+  biayaPerKategori: { kategori: string; label: string; jumlah: number }[];
+  labaBersih: number;
 };
 
 type PiutangRow = {
@@ -26,10 +34,11 @@ type PiutangRow = {
   sisaPiutang: number;
 };
 
-type Tab = "cashflow" | "ringkasan" | "piutang";
+type Tab = "cashflow" | "ringkasan" | "biaya" | "piutang";
 const TABS: [Tab, string][] = [
   ["cashflow", "Gambaran keuangan"],
   ["ringkasan", "Per Batch PO"],
+  ["biaya", "Biaya & penyesuaian"],
   ["piutang", "Tagihan Buyer"],
 ];
 
@@ -44,11 +53,13 @@ export default async function KeuanganPage({
 
   let summary: KeuanganSummary;
   let piutang: PiutangRow[];
+  let adjustments: AdjustmentRow[];
   let campaignList: { id: string; namaProduk: string }[];
   try {
-    [summary, piutang, campaignList] = await Promise.all([
+    [summary, piutang, adjustments, campaignList] = await Promise.all([
       api.get<KeuanganSummary>("/keuangan/laba-bersih", query),
       api.get<PiutangRow[]>("/keuangan/piutang", query),
+      api.get<AdjustmentRow[]>("/keuangan/penyesuaian", query),
       api.listAll<{ id: string; namaProduk: string }>("/pre-orders", { sort: "namaProduk", order: "asc" }),
     ]);
   } catch (error) {
@@ -77,13 +88,13 @@ export default async function KeuanganPage({
           Keuangan
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-brand-50">
-          Pantau nilai pesanan, perkiraan laba setelah HPP, dan tagihan Buyer yang belum lunas dalam satu tempat.
+          Pantau nilai pesanan, laba bersih setelah HPP dan biaya, serta tagihan Buyer yang belum lunas dalam satu tempat.
         </p>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <FinanceMetric label="Nilai pesanan" value={formatRupiah(summary.totalNilaiPesanan)} note="Total pesanan pada filter terpilih" />
-        <FinanceMetric label="Margin setelah HPP" value={formatRupiah(summary.labaSetelahHpp)} note="Belum dikurangi biaya operasional" tone="green" />
+        <FinanceMetric label="Laba bersih" value={formatRupiah(summary.labaBersih)} note="Setelah HPP, refund, dan biaya yang dicatat" tone="green" />
         <FinanceMetric label="Belum dilunasi Buyer" value={formatRupiah(totalPiutang)} note={`${piutang.length} pesanan memiliki sisa tagihan`} tone="amber" />
       </div>
 
@@ -133,17 +144,34 @@ export default async function KeuanganPage({
 
       {tab === "cashflow" && (
         <div className="space-y-6">
-          {/* Laba Bersih Riil (PRD v2.3.8 §3.1/§5.1) */}
+          {/* Laba Bersih Riil (PRD v2.3.8 §3.1/§5.1, §5.3/§5.4) */}
           <Card>
-            <CardHeader title="Margin setelah HPP" subtitle="Perkiraan dari pesanan dengan pembayaran terverifikasi dan HPP lengkap" />
-            <div className="grid grid-cols-2 divide-x divide-y divide-sand-100 sm:grid-cols-4 sm:divide-y-0">
-              <StatItem label="Total Nilai Pesanan" value={formatRupiah(summary.totalNilaiPesanan)} />
-              <StatItem label="Total HPP" value={formatRupiah(summary.totalHpp)} accent="text-amber-600" />
-              <StatItem label="Margin setelah HPP" value={formatRupiah(summary.labaSetelahHpp)} accent="text-emerald-600" />
-              <StatItem label="HPP Belum Lengkap" value={`${summary.hppBelumLengkap} pesanan`} accent={summary.hppBelumLengkap > 0 ? "text-rose-600" : "text-sand-900"} />
-            </div>
-            <div className="border-t border-sand-100 bg-sand-50 px-5 py-4 text-sm"><p className="font-bold text-sand-800">Cara membaca angka ini</p><p className="mt-1 leading-6 text-sand-600">Nilai pesanan − HPP = margin. Angka ini belum mengurangi biaya payment, ongkir subsidi, refund, atau biaya operasional. Pesanan tanpa HPP lengkap tidak masuk perhitungan margin.</p></div>
+            <CardHeader title="Laba bersih" subtitle="Dari pesanan dengan pembayaran terverifikasi dan HPP lengkap" />
+            <dl className="divide-y divide-sand-100 text-sm">
+              <ProfitLine label="Nilai pesanan" value={summary.totalNilaiPesanan} />
+              <ProfitLine label="HPP" value={-summary.totalHpp} />
+              <ProfitLine label="Margin setelah HPP" value={summary.labaSetelahHpp} strong />
+              {summary.danaPembatalanDitahan !== 0 && <ProfitLine label="Dana pesanan batal yang tidak dikembalikan" note={`Setelah refund ${formatRupiah(summary.totalRefund)}`} value={summary.danaPembatalanDitahan} />}
+              {summary.biayaPerKategori.map((row) => <ProfitLine key={row.kategori} label={row.label} value={row.kategori === "OTHER_INCOME" ? row.jumlah : -row.jumlah} />)}
+              <ProfitLine label="Laba bersih" value={summary.labaBersih} strong total />
+            </dl>
+            <p className="border-t border-sand-100 bg-sand-50 px-5 py-4 text-sm leading-6 text-sand-600">Biaya hanya terhitung jika dicatat di tab <Link href={tabHref("biaya")} className="font-bold text-brand-700 underline">Biaya &amp; penyesuaian</Link>. Pesanan batal tidak masuk nilai pesanan maupun HPP.</p>
           </Card>
+
+          {summary.refundBelumDicatat.length > 0 && (
+            <Card className="border-amber-200 bg-amber-50 p-5">
+              <p className="text-sm font-bold text-amber-900">{summary.refundBelumDicatat.length} pesanan batal belum dicatat refund-nya</p>
+              <p className="mt-1 text-sm text-amber-800">Dananya belum dihitung sebagai laba. Buka pesanan, lalu catat nominal yang dikembalikan.</p>
+              <ScrollList className="mt-3 divide-y divide-amber-100 rounded-lg bg-white/60" maxRows={10} rowHeight={2.75}>
+                {summary.refundBelumDicatat.map((o) => (
+                  <Link key={o.orderId} href={`/pesanan/${o.orderId}#refund`} className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-white">
+                    <span className="min-w-0 truncate font-semibold text-brand-700">{o.namaPembeli} · {o.kampanye}</span>
+                    <span className="shrink-0 font-semibold text-sand-900">{formatRupiah(o.dibayar)}</span>
+                  </Link>
+                ))}
+              </ScrollList>
+            </Card>
+          )}
 
           {summary.hppBelumLengkap > 0 && (
             <Card className="border-amber-200 bg-amber-50 p-5">
@@ -173,7 +201,7 @@ export default async function KeuanganPage({
             <EmptyState title="Belum ada data pada periode ini" />
           ) : (
             <>
-            <div className="divide-y divide-sand-100 md:hidden">{summary.perKampanye.map((row) => <article key={row.kampanye} className="space-y-3 p-4"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-bold text-sand-900">{row.kampanye}</h3><p className="text-xs text-sand-500">{row.jumlahTransaksi} transaksi</p></div><strong className="shrink-0 text-right text-sm text-emerald-700">{formatRupiah(row.labaSetelahHpp)}<small className="block font-normal text-sand-500">Margin</small></strong></div><div className="grid grid-cols-2 gap-2 rounded-xl bg-sand-50 p-3 text-xs"><div className="min-w-0"><p className="text-sand-500">Nilai pesanan</p><b className="mt-1 block break-all text-sand-900">{formatRupiah(row.totalNilaiPesanan)}</b></div><div className="min-w-0"><p className="text-sand-500">HPP</p><b className="mt-1 block break-all text-sand-900">{formatRupiah(row.totalHpp)}</b></div></div></article>)}</div>
+            <div className="divide-y divide-sand-100 md:hidden">{summary.perKampanye.map((row) => <article key={row.kampanye} className="space-y-3 p-4"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-bold text-sand-900">{row.kampanye}</h3><p className="text-xs text-sand-500">{row.jumlahTransaksi} transaksi</p></div><strong className="shrink-0 text-right text-sm text-emerald-700">{formatRupiah(row.labaBersih)}<small className="block font-normal text-sand-500">Laba bersih</small></strong></div><div className="grid grid-cols-3 gap-2 rounded-xl bg-sand-50 p-3 text-xs"><div className="min-w-0"><p className="text-sand-500">Nilai pesanan</p><b className="mt-1 block break-all text-sand-900">{formatRupiah(row.totalNilaiPesanan)}</b></div><div className="min-w-0"><p className="text-sand-500">HPP</p><b className="mt-1 block break-all text-sand-900">{formatRupiah(row.totalHpp)}</b></div><div className="min-w-0"><p className="text-sand-500">Biaya</p><b className="mt-1 block break-all text-sand-900">{formatRupiah(row.biaya)}</b></div></div></article>)}</div>
             <ScrollList className="hidden overflow-x-auto md:block" maxRows={10} rowHeight={3.5}>
               <table className="w-full min-w-[760px] text-sm">
                 <thead>
@@ -182,7 +210,8 @@ export default async function KeuanganPage({
                     <th className="px-5 py-3 text-right font-medium">Transaksi</th>
                     <th className="px-5 py-3 text-right font-medium">Nilai Pesanan</th>
                     <th className="px-5 py-3 text-right font-medium">HPP</th>
-                    <th className="px-5 py-3 text-right font-medium">Margin</th>
+                    <th className="px-5 py-3 text-right font-medium">Biaya</th>
+                    <th className="px-5 py-3 text-right font-medium" title="Margin setelah HPP, ditambah pemasukan lain dan dana pesanan batal, dikurangi biaya">Laba bersih</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand-100">
@@ -192,7 +221,8 @@ export default async function KeuanganPage({
                       <td className="px-5 py-3 text-right tabular-nums text-sand-600">{row.jumlahTransaksi}</td>
                       <td className="px-5 py-3 text-right tabular-nums text-sand-700">{formatRupiah(row.totalNilaiPesanan)}</td>
                       <td className="px-5 py-3 text-right tabular-nums text-amber-700">{formatRupiah(row.totalHpp)}</td>
-                      <td className="px-5 py-3 text-right font-semibold tabular-nums text-emerald-700">{formatRupiah(row.labaSetelahHpp)}</td>
+                      <td className="px-5 py-3 text-right tabular-nums text-sand-700">{formatRupiah(row.biaya)}</td>
+                      <td className="px-5 py-3 text-right font-semibold tabular-nums text-emerald-700">{formatRupiah(row.labaBersih)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -202,6 +232,8 @@ export default async function KeuanganPage({
           )}
         </Card>
       )}
+
+      {tab === "biaya" && <Adjustments rows={adjustments} campaigns={campaignList} today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date())} selected={sp.campaign} />}
 
       {tab === "piutang" && (
         // Piutang Buyer (PRD v2.3.8 §5.5) — terpisah, bukan pengurang laba
@@ -247,6 +279,15 @@ export default async function KeuanganPage({
           )}
         </Card>
       )}
+    </div>
+  );
+}
+
+function ProfitLine({ label, note, value, strong, total }: { label: string; note?: string; value: number; strong?: boolean; total?: boolean }) {
+  return (
+    <div className={`flex items-baseline justify-between gap-4 px-5 py-3 ${total ? "bg-emerald-50" : ""}`}>
+      <dt className={strong ? "font-bold text-sand-900" : "text-sand-600"}>{label}{note && <span className="block text-xs text-sand-500">{note}</span>}</dt>
+      <dd className={`shrink-0 tabular-nums ${total ? "text-lg font-extrabold" : "font-semibold"} ${value < 0 ? "text-rose-700" : total ? "text-emerald-700" : "text-sand-900"}`}>{value < 0 ? "− " : ""}{formatRupiah(Math.abs(value))}</dd>
     </div>
   );
 }

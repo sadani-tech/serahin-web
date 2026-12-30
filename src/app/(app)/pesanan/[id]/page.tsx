@@ -26,6 +26,7 @@ import { Collapsible } from "@/components/Collapsible";
 import { ProofViewerButton } from "@/components/ProofViewerButton";
 import { OrderStatusControl } from "./OrderStatusControl";
 import { CancelOrderForm } from "./CancelOrderForm";
+import { RefundForm } from "./RefundForm";
 import { PaymentForm } from "./PaymentForm";
 import { PaymentActions } from "./PaymentActions";
 import { CopyPortalLink } from "./CopyPortalLink";
@@ -46,6 +47,10 @@ type OrderDetail = {
   orderProgressIsCustom: boolean;
   catatan: string | null;
   alasanBatal: string | null;
+  refundStatus: "NOT_REQUIRED" | "PENDING" | "COMPLETED" | null;
+  refundAmount: string | null;
+  refundNote: string | null;
+  refundCompletedAt: string | null;
   tokenAkses: string;
   metodePengiriman: MetodePengiriman | null;
   alamatPengiriman: string | null;
@@ -141,6 +146,10 @@ export default async function OrderDetailPage({
   const adaPembayaranTerverifikasi = order.payments.some((p) => p.statusVerifikasi === "TERVERIFIKASI");
 
   const dibatalkan = order.status === "DIBATALKAN";
+  // Bagian Shopee tidak dihitung: pengembaliannya lewat Shopee, bukan Seller.
+  const danaDiterima = order.payments.filter((p) => p.statusVerifikasi === "TERVERIFIKASI").reduce((sum, p) => sum + Number(p.jumlah), 0);
+  const perluRefund = ["DIBATALKAN", "DITOLAK"].includes(order.status) && danaDiterima > 0;
+  const refundTercatat = order.refundStatus === "COMPLETED" && order.refundAmount !== null;
   const deadline = order.campaign.deadlinePelunasan
     ? new Date(order.campaign.deadlinePelunasan)
     : null;
@@ -433,6 +442,26 @@ export default async function OrderDetailPage({
           <Card className="p-5">
             <CopyPortalLink token={order.tokenAkses} />
           </Card>
+          {perluRefund && (
+            <div id="refund" className="scroll-mt-24">
+              <Card className="p-5">
+                <h2 className="text-sm font-extrabold text-sand-900">Pengembalian dana</h2>
+                {refundTercatat ? (
+                  <dl className="mt-3 space-y-2 text-sm">
+                    <div className="flex justify-between gap-3"><dt className="text-sand-500">Diterima dari Buyer</dt><dd className="font-semibold text-sand-900">{formatRupiah(danaDiterima)}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-sand-500">Dikembalikan</dt><dd className="font-semibold text-sand-900">{formatRupiah(order.refundAmount)}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-sand-500">Dicatat</dt><dd className="text-sand-700">{formatTanggal(order.refundCompletedAt)}</dd></div>
+                    {order.refundNote && <p className="whitespace-pre-wrap border-t border-sand-100 pt-2 text-sand-700">{order.refundNote}</p>}
+                  </dl>
+                ) : (
+                  <>
+                    <p className="mt-1 text-sm leading-6 text-sand-600">Pesanan ini batal setelah Buyer membayar {formatRupiah(danaDiterima)}. Transfer dananya di luar Serahin, lalu catat nominalnya di sini.</p>
+                    <RefundForm orderId={id} dibayar={danaDiterima} />
+                  </>
+                )}
+              </Card>
+            </div>
+          )}
           {order.metodePengiriman && (
             <Card className="p-5">
               <p className="text-xs font-medium uppercase tracking-wide text-sand-500">

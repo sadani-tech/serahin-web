@@ -177,8 +177,9 @@ const sections: Section[] = [
         <p>
           Halaman <Link href="/keuangan">Keuangan</Link> punya rincian lebih lengkap: Laba Bersih Riil per Batch
           PO, daftar pesanan yang HPP-nya belum lengkap (supaya kamu tahu persis mana yang perlu dilengkapi), dan
-          tab Piutang (sisa tagihan Buyer yang belum lunas). Angka laba di sini adalah laba KOTOR — belum
-          dikurangi fee payment gateway, ongkir yang disubsidi, atau refund.
+          tab Piutang (sisa tagihan Buyer yang belum lunas). Laba bersih sudah
+          memperhitungkan refund serta biaya gateway, subsidi ongkir, dan biaya lain yang kamu catat di tab
+          Biaya &amp; penyesuaian.
         </p>
         <p>
           Kalau kamu bekerja sama dengan Vendor (pihak ketiga yang memproduksi/mengerjakan barang), catat
