@@ -12,10 +12,10 @@ import { formatRupiah } from "@/lib/format";
 import { createPublicOrder } from "../actions";
 import type { PublicOrderState } from "../constants";
 import { publicSite } from "@/lib/public-site";
-import { ToastFeedback } from "@/components/Toast";
 import { BuyerAccessModal } from "@/components/BuyerAccessModal";
 import { CopyButton } from "@/components/CopyButton";
 import { GatewayMethodSelect } from "@/components/GatewayMethodSelect";
+import { CheckoutSheet } from "./CheckoutSheet";
 import { CATALOG_PAGE_SIZE } from "@/lib/catalog-cards";
 import { computeDownPaymentTarget } from "@/lib/billing";
 import { pickPromo, promoPricer, promoText, type PromoRule } from "@/lib/quantity-promo";
@@ -76,7 +76,6 @@ export function PublicOrderForm({
   orderingDisabled = false,
   unavailableMessage,
   checkoutSource = "CAMPAIGN_LINK",
-  idPrefix = formToken,
   buyerAuthenticated = false,
   switchingAccount = false,
   buyerProfile,
@@ -108,7 +107,6 @@ export function PublicOrderForm({
   orderingDisabled?: boolean;
   unavailableMessage?: string;
   checkoutSource?: "CAMPAIGN_LINK" | "HOME_CATALOG";
-  idPrefix?: string;
   buyerAuthenticated?: boolean;
   switchingAccount?: boolean;
   buyerProfile?: { name: string; email: string | null; phone: string | null } | null;
@@ -165,16 +163,8 @@ export function PublicOrderForm({
   } | null>(null);
   const [showAccessModal, setShowAccessModal] = useState(false);
   const catalogEnd = useRef<HTMLDivElement>(null);
-  const summaryRef = useRef<HTMLElement>(null);
-  const [reachedSummary, setReachedSummary] = useState(false);
-  // Selama pembeli berada di checkout lewat lompatan, daftar produk di atasnya
-  // berhenti bertambah supaya posisi layarnya tidak terdorong.
-  const [jumped, setJumped] = useState(false);
-  const jumpTo = useCallback((target: HTMLElement | null, block: ScrollLogicalPosition = "start") => {
-    setJumped(true);
-    setReachedSummary(true);
-    target?.scrollIntoView({ block });
-  }, []);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const closeCheckout = useCallback(() => setCheckoutOpen(false), []);
   // Produk berwarna dipilih lewat modal (bukan inline di card) supaya
   // steppernya lega di layar mobile yang sempit — card cuma tampilkan
   // ringkasan + tombol "Pilih warna".
@@ -214,21 +204,12 @@ export function PublicOrderForm({
     return () => window.clearTimeout(timer);
   }, [formToken]);
 
-  useEffect(() => {
-    if (!buyerAuthenticated || !resumeCheckout) return;
-    const timer = window.setTimeout(() => {
-      jumpTo(document.getElementById(`${idPrefix}-checkout`), "start");
-    }, 150);
-    return () => window.clearTimeout(timer);
-  }, [buyerAuthenticated, idPrefix, jumpTo, resumeCheckout]);
-
-  useEffect(() => {
-    if (!state?.error && !state?.warning) return;
-    const timer = window.setTimeout(() => {
-      jumpTo(document.getElementById(`${idPrefix}-checkout`), "center");
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [idPrefix, jumpTo, state]);
+  // Hasil server (galat, konfirmasi kuota/duplikat) ditampilkan di panel checkout.
+  const [handledState, setHandledState] = useState(state);
+  if (state !== handledState) {
+    setHandledState(state);
+    if (state?.error || state?.warning) setCheckoutOpen(true);
+  }
 
   const setQ = (id: string, value: number) =>
     setQty((current) => ({ ...current, [id]: Math.max(0, value) }));
@@ -351,6 +332,7 @@ export function PublicOrderForm({
         dpNominal,
       )
     : total;
+  const payNowLabel = paymentScheme === "DP_PELUNASAN" ? "DP dibayar sekarang" : "Dibayar sekarang";
   const jumlahItem = rows.reduce((sum, r) => sum + r.jumlah, 0);
   const shopeeAmount =
     includeShopee && !gateway
@@ -362,6 +344,12 @@ export function PublicOrderForm({
   // berubah (bankAmount === dpTarget karena shopeeAmount 0).
   const jumlahBayar = String(bankAmount);
   const adaItem = items.length > 0;
+  // Kembali dari halaman masuk: lanjutkan langsung ke checkout.
+  const [resumed, setResumed] = useState(false);
+  if (buyerAuthenticated && resumeCheckout && adaItem && !resumed) {
+    setResumed(true);
+    setCheckoutOpen(true);
+  }
   // DP kustom per Produk (v2.3.7 §3.18) — bila ada baris yang memakai DP
   // sendiri (beda dari DP Batch PO), aturan singkat tidak lagi satu
   // persen/nominal seragam untuk seluruh keranjang.
@@ -423,26 +411,14 @@ export function PublicOrderForm({
 
   // Infinite scroll: seluruh varian sudah ada di klien, cukup tampilkan bertahap.
   useEffect(() => {
-    if (!moreVariants || jumped || !catalogEnd.current || !("IntersectionObserver" in window)) return;
+    if (!moreVariants || !catalogEnd.current || !("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver(
       ([entry]) => { if (entry.isIntersecting) setCatalogPage(currentCatalogPage + 1); },
       { rootMargin: "0px 0px 400px 0px" },
     );
     observer.observe(catalogEnd.current);
     return () => observer.disconnect();
-  }, [currentCatalogPage, jumped, moreVariants]);
-
-  // Bar "Lanjut pesan" hanya perlu selama ringkasan pesanan masih di bawah layar.
-  useEffect(() => {
-    if (!summaryRef.current || !("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      const reached = entry.isIntersecting || entry.boundingClientRect.top < 0;
-      setReachedSummary(reached);
-      if (!reached) setJumped(false);
-    });
-    observer.observe(summaryRef.current);
-    return () => observer.disconnect();
-  }, []);
+  }, [currentCatalogPage, moreVariants]);
 
   function changeCatalogSearch(value: string) {
     setCatalogSearch(value);
@@ -501,14 +477,36 @@ export function PublicOrderForm({
     localStorage.setItem(`serahin:checkout:${formToken}`, JSON.stringify({ qty, colorQty, sizeQty, expiresAt: draftExpiresAt() }));
   }
 
-  function scrollToCheckout() {
-    if (!buyerAuthenticated) {
-      persistDraft();
-      setShowAccessModal(true);
-      return;
-    }
-    jumpTo(document.getElementById(`${idPrefix}-checkout`), "start");
+  function openCheckout() {
+    persistDraft();
+    setCheckoutOpen(true);
   }
+
+  function askToLogin() {
+    persistDraft();
+    setShowAccessModal(true);
+  }
+
+  function clearCart() {
+    setQty({});
+    setColorQty({});
+    setSizeQty({});
+    localStorage.removeItem(`serahin:checkout:${formToken}`);
+    setCheckoutOpen(false);
+  }
+
+  function changeRow(row: typeof rows[number], jumlah: number) {
+    const variant = variants.find((v) => v.id === row.variantId);
+    if (!variant) return;
+    if (row.ukuran !== undefined) setSizeQ(variant, row.warna ?? "", row.ukuran, jumlah);
+    else if (row.warna !== undefined) setColorQ(variant, row.warna, jumlah);
+    else setQ(variant.id, Math.min(variant.sisa, jumlah));
+  }
+
+  const rowIsFull = (row: typeof rows[number]) => {
+    const variant = variants.find((v) => v.id === row.variantId);
+    return !variant || variantTotalQty(variant) >= variant.sisa;
+  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -523,8 +521,6 @@ export function PublicOrderForm({
         Keranjang berisi {jumlahItem} item dengan total {formatRupiah(total)}.
       </p>
 
-      {state?.error && <FormError message={state.error} />}
-      <ToastFeedback warning={(state?.needsConfirm || state?.needsCartConfirm) ? state.warning : undefined} />
       {state?.needsConfirm && <input type="hidden" name="confirmDuplikat" value="1" />}
       {state?.needsCartConfirm && <input type="hidden" name="confirmPerubahanKuota" value="1" />}
       {unavailableMessage && (
@@ -783,62 +779,101 @@ export function PublicOrderForm({
         )}
       </section>
 
-      <section ref={summaryRef} className="scroll-mt-24 rounded-2xl border border-sand-200 bg-white shadow-lg" aria-labelledby="summary-heading">
-        <div className="bg-serahin-ribbon h-1.5" aria-hidden="true" />
-        <div className="mx-auto max-w-2xl p-5 sm:p-7">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">Keranjang</p>
-          <h2 id="summary-heading" className="font-head mt-1 text-2xl font-extrabold tracking-tight text-sand-900">Ringkasan pesanan</h2>
-          {adaItem ? (
-            <ul className="mt-4 space-y-3 border-y border-sand-100 py-4">
-              {rows.map((r) => (
-                <li key={JSON.stringify([r.variantId, r.warna, r.ukuran])} className="flex justify-between gap-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-sand-800">{r.namaVarian}</p>
-                    <p className="text-xs text-sand-500">
-                      {r.jumlah} × {formatRupiah(discountedPrice(r))}{r.warna ? ` · ${r.warna}` : ""}{r.ukuran ? ` · Ukuran ${r.ukuran}` : ""}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-bold text-sand-800">{formatRupiah(discountedPrice(r) * r.jumlah)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 rounded-xl bg-sand-50 px-3 py-4 text-center text-sm text-sand-500">Pilih varian dari katalog untuk memulai pesanan.</p>
-          )}
-          {originalTotal > total && (
-            <div className="mt-4 flex items-center justify-between text-sm text-sand-500"><span>Harga awal</span><span className="line-through">{formatRupiah(originalTotal)}</span></div>
-          )}
-          {originalTotal > total && (
-            <div className="mt-1 flex items-center justify-between text-sm font-semibold text-emerald-700"><span>Potongan promo</span><span>−{formatRupiah(originalTotal - total)}</span></div>
-          )}
-          <div className="mt-4 flex items-baseline justify-between gap-3">
-            <span className="text-sm font-bold text-sand-600">Total</span>
-            <span className="text-xl font-extrabold text-sand-900">{formatRupiah(total)}</span>
-          </div>
-          <Button type="button" variant="accent" className="mt-5 w-full" onClick={scrollToCheckout} disabled={orderingDisabled || !adaItem}>
-            {buyerAuthenticated ? "Konfirmasi & Bayar" : "Lanjutkan Pesanan"}
-          </Button>
-          {adaItem && <button type="button" onClick={() => { setQty({}); setColorQty({}); setSizeQty({}); localStorage.removeItem(`serahin:checkout:${formToken}`); }} className="mt-3 w-full text-sm font-bold text-sand-500 hover:text-rose-700">Batalkan pilihan</button>}
-        </div>
-      </section>
-
-      {adaItem && !reachedSummary && !orderingDisabled && (
-        <div className="fixed inset-x-0 bottom-0 z-40 !mb-0 border-t border-sand-200 bg-white/95 px-4 pt-3 shadow-lg backdrop-blur" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+      {adaItem && !orderingDisabled && (
+        <div className="fixed inset-x-0 bottom-0 z-40 !m-0 border-t border-sand-200 bg-white/95 px-4 pt-3 shadow-lg backdrop-blur" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 sm:px-2">
             <p className="text-xs font-semibold text-sand-600">{jumlahItem} item<strong className="block text-lg font-extrabold leading-tight text-sand-900">{formatRupiah(total)}</strong></p>
-            <Button type="button" onClick={() => jumpTo(summaryRef.current)}>Lanjut pesan</Button>
+            <Button type="button" onClick={openCheckout}>Konfirmasi &amp; Bayar</Button>
           </div>
         </div>
       )}
 
-      <section id={`${idPrefix}-checkout`} className="scroll-mt-24 rounded-2xl border border-sand-200 bg-white shadow-lg" aria-labelledby={`${idPrefix}-checkout-heading`}>
-        <div className="bg-serahin-ribbon h-1.5" aria-hidden="true" />
-        <div className="mx-auto max-w-2xl space-y-5 p-5 sm:p-7">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">Checkout</p>
-            <h2 id={`${idPrefix}-checkout-heading`} className="font-head mt-1 text-2xl font-extrabold tracking-tight text-sand-900">Konfirmasi dan bayar</h2>
-            <p className="mt-1 text-sm text-sand-500">Pilihan produk di atas langsung menjadi pesananmu. Tidak perlu mengisi form produk lagi.</p>
+      <CheckoutSheet
+        open={checkoutOpen}
+        paused={showAccessModal}
+        title="Konfirmasi dan bayar"
+        onClose={closeCheckout}
+        footer={!adaItem ? (
+          <Button type="button" variant="secondary" className="w-full" onClick={closeCheckout}>Pilih produk</Button>
+        ) : (
+          <>
+            {(state?.needsConfirm || state?.needsCartConfirm) && state.warning && (
+              <p role="alert" className="mb-3 rounded-xl bg-sun-50 px-3 py-2.5 text-sm font-semibold text-sun-900 ring-1 ring-inset ring-sun-200">{state.warning}</p>
+            )}
+            <div className="mb-2.5 flex items-baseline justify-between gap-4">
+              <span className="text-sm font-bold text-sand-600">{payNowLabel}</span>
+              <span className="text-xl font-extrabold text-brand-700">{formatRupiah(bankAmount)}</span>
+            </div>
+            {buyerAuthenticated ? (
+              <Button
+                type="submit"
+                className="w-full"
+                loading={pending}
+                disabled={
+                  orderingDisabled ||
+                  !adaItem ||
+                  paymentUnavailable ||
+                  (!gateway &&
+                    paymentScheme === "LUNAS" &&
+                    shopeeAvailable &&
+                    (!metode || (metode === "EKSPEDISI" && !alamat.trim())))
+                }
+              >
+                {state?.needsConfirm || state?.needsCartConfirm
+                  ? "Ya, lanjutkan"
+                  : gateway
+                    ? "Bayar Sekarang"
+                    : "Kirim Pesanan"}
+              </Button>
+            ) : (
+              <Button type="button" className="w-full" onClick={askToLogin} disabled={orderingDisabled}>Masuk untuk memesan</Button>
+            )}
+          </>
+        )}
+      >
+        {state?.error && <FormError message={state.error} />}
+
+        <section aria-labelledby="summary-heading">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 id="summary-heading" className="font-extrabold text-sand-900">Ringkasan pesanan</h3>
+            {adaItem && <button type="button" onClick={clearCart} className="min-h-10 text-sm font-bold text-sand-500 hover:text-rose-700">Kosongkan</button>}
           </div>
+          {adaItem ? (
+            <ul className="divide-y divide-sand-100 border-y border-sand-100">
+              {rows.map((r) => {
+                const label = [r.namaVarian, r.warna, r.ukuran && `ukuran ${r.ukuran}`].filter(Boolean).join(", ");
+                return (
+                  <li key={JSON.stringify([r.variantId, r.warna, r.ukuran])} className="flex items-center justify-between gap-3 py-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="line-clamp-2 font-bold text-sand-800">{r.namaVarian}</p>
+                      {(r.warna || r.ukuran) && <p className="text-xs text-sand-500">{[r.warna, r.ukuran && `Ukuran ${r.ukuran}`].filter(Boolean).join(" · ")}</p>}
+                      <p className="mt-0.5 font-bold text-brand-700">{formatRupiah(discountedPrice(r) * r.jumlah)}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button type="button" onClick={() => changeRow(r, r.jumlah - 1)} aria-label={`Kurangi ${label}`} className="h-10 w-10 rounded-lg bg-sand-100 text-lg font-bold text-sand-700 hover:bg-sand-200">−</button>
+                      <output className="w-8 text-center font-extrabold text-sand-900" aria-label={`Jumlah ${label}`}>{r.jumlah}</output>
+                      <button type="button" onClick={() => changeRow(r, r.jumlah + 1)} disabled={rowIsFull(r)} aria-label={`Tambah ${label}`} className="h-10 w-10 rounded-lg bg-brand-600 text-lg font-bold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">+</button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-3 rounded-xl bg-sand-50 px-3 py-6 text-center text-sm text-sand-500">Belum ada produk yang dipilih.</p>
+          )}
+          {adaItem && (
+            <dl className="mt-3 space-y-1 text-sm">
+              {originalTotal > total && (
+                <>
+                  <div className="flex justify-between text-sand-500"><dt>Harga awal</dt><dd className="line-through">{formatRupiah(originalTotal)}</dd></div>
+                  <div className="flex justify-between font-semibold text-emerald-700"><dt>Potongan promo</dt><dd>−{formatRupiah(originalTotal - total)}</dd></div>
+                </>
+              )}
+              <div className="flex justify-between font-extrabold text-sand-900"><dt>Total pesanan</dt><dd>{formatRupiah(total)}</dd></div>
+              <div className="pt-1 text-xs text-sand-500">{paymentRule}</div>
+            </dl>
+          )}
+        </section>
 
           {buyerAuthenticated && buyerProfile ? (
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800 ring-1 ring-inset ring-brand-200">
@@ -847,9 +882,10 @@ export function PublicOrderForm({
             </div>
           ) : (
             <div className="rounded-xl bg-sun-50 px-4 py-3 text-sm text-sun-900 ring-1 ring-inset ring-sun-200">
-              Pilihanmu disimpan selama 24 jam. Masuk hanya diperlukan saat kamu siap membuat pesanan.
+              Masuk sebagai Buyer untuk memilih cara bayar. Pilihan produkmu tetap tersimpan.
             </div>
           )}
+          {buyerAuthenticated && adaItem && <>
           {gatewayEnabled && (
             <Field label="Metode pembayaran" required>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -994,17 +1030,6 @@ export function PublicOrderForm({
               </Field>
             </>
           )}
-          <div className="rounded-xl bg-cream-soft px-4 py-3">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-sm font-bold text-sand-600">Total pesanan</span>
-              <span className="text-xl font-extrabold text-sand-900">{formatRupiah(total)}</span>
-            </div>
-            <div className="mt-2 flex items-center justify-between gap-4 border-t border-sand-200 pt-2">
-              <span className="text-sm font-bold text-brand-700">{paymentScheme === "DP_PELUNASAN" ? "DP yang dibayar sekarang" : "Dibayar sekarang"}</span>
-              <span className="text-lg font-extrabold text-brand-700">{formatRupiah(dpTarget)}</span>
-            </div>
-            <p className="mt-1 text-right text-xs text-sand-500">{paymentRule}</p>
-          </div>
           <div className="space-y-3 rounded-xl border border-sand-200 bg-white p-4 text-sm text-sand-600">
             <label className="flex cursor-pointer items-start gap-3">
               <input
@@ -1034,28 +1059,9 @@ export function PublicOrderForm({
               </span>
             </label>
           </div>
-          <Button
-            type="submit"
-            className="w-full"
-            loading={pending}
-            disabled={
-              orderingDisabled ||
-              !adaItem ||
-              paymentUnavailable ||
-              (!gateway &&
-                paymentScheme === "LUNAS" &&
-                shopeeAvailable &&
-                (!metode || (metode === "EKSPEDISI" && !alamat.trim())))
-            }
-          >
-            {state?.needsConfirm || state?.needsCartConfirm
-              ? "Ya, lanjutkan"
-              : gateway
-                ? "Bayar Sekarang"
-                : "Kirim Pesanan"}
-          </Button>
-        </div>
-      </section>
+          <p className="text-center text-xs text-sand-500">Setelah pesanan dibuat, kamu mendapat link untuk memantau statusnya.</p>
+          </>}
+      </CheckoutSheet>
 
       {preview && <ImagePreviewModal images={preview.images} startIndex={preview.start} title={preview.title} onClose={() => setPreview(null)} />}
       {showAccessModal && <BuyerAccessModal callbackUrl={`/po/${formToken}?checkout=1`} switchingAccount={switchingAccount} onClose={() => setShowAccessModal(false)} />}

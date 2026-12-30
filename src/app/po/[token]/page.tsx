@@ -156,7 +156,7 @@ export default async function PublicFormPage({
         </section>
       </div>
 
-      <main className="mx-auto max-w-6xl space-y-7 px-4 pb-10 pt-7 sm:px-6 sm:pt-10">
+      <main className="mx-auto max-w-6xl space-y-7 px-4 pb-32 pt-7 sm:px-6 sm:pt-10">
         {data.deskripsi && !isRichTextEmpty(data.deskripsi) && (
           <div className="mx-auto max-w-3xl rounded-2xl border border-sand-200 bg-white p-5 shadow-sm sm:p-6">
             <RichText html={data.deskripsi} />
@@ -183,11 +183,6 @@ export default async function PublicFormPage({
           buyerProfile={buyerProfile}
           resumeCheckout={checkout === "1"}
         />
-
-        <p className="mx-auto max-w-xl text-center text-xs text-sand-500">
-          Pesanan Anda akan diverifikasi Admin terlebih dahulu. Setelah kirim,
-          Anda akan mendapat link untuk memantau status pesanan.
-        </p>
 
         <PublicFaq campaignId={data.id} />
       </main>
