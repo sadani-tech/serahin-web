@@ -30,9 +30,31 @@ function refreshSeller(id: string) {
   revalidatePath("/dashboard");
 }
 
-export async function approveSeller(id: string) {
-  await api.post(`/sellers/${id}/approve`);
+export type SellerApprovalState = { error?: string } | undefined;
+
+export async function approveSeller(id: string, _prev: SellerApprovalState, formData: FormData): Promise<SellerApprovalState> {
+  try {
+    await api.post(`/sellers/${id}/approve`, {
+      identityChecked: formData.get("identityChecked") === "on",
+      businessChecked: formData.get("businessChecked") === "on",
+      whatsappChecked: formData.get("whatsappChecked") === "on",
+      note: String(formData.get("note") ?? "").trim() || undefined,
+    });
+  } catch (error) {
+    return { error: error instanceof ApiError ? error.message : "Gagal menyetujui Seller." };
+  }
   refreshSeller(id);
+  return undefined;
+}
+
+/** Tautan KTP hanya berlaku sebentar; Backend mencatat setiap pembukaan. */
+export async function openSellerIdentity(id: string): Promise<{ url?: string; error?: string }> {
+  try {
+    const { url } = await api.post<{ url: string }>(`/sellers/${id}/identity-document/view`);
+    return { url };
+  } catch (error) {
+    return { error: error instanceof ApiError ? error.message : "KTP tidak dapat dibuka." };
+  }
 }
 
 export async function resendSellerActivation(id: string) {

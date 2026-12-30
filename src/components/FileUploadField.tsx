@@ -99,7 +99,7 @@ export function FileUploadField({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={preview}
-              alt="Pratinjau bukti pembayaran"
+              alt={`Pratinjau ${label}`}
               className="max-h-48 rounded-lg border border-sand-200"
             />
           ) : (

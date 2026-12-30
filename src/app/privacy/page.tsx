@@ -28,6 +28,7 @@ export default function PrivacyPage() {
         <li>alamat serta pilihan pengiriman ketika diperlukan;</li>
         <li>kampanye, produk, varian, jumlah, catatan, dan status pesanan;</li>
         <li>bukti transfer manual atau referensi/status transaksi gateway;</li>
+        <li>KTP pemohon Seller, khusus untuk pengajuan akun Seller;</li>
         <li>persetujuan kebijakan dan preferensi komunikasi; serta</li>
         <li>log teknis terbatas untuk keamanan, pencegahan penyalahgunaan, dan keandalan layanan.</li>
       </ul>
@@ -62,6 +63,11 @@ export default function PrivacyPage() {
         pencegahan fraud, dan penyelesaian sengketa. Penyedia pihak ketiga dapat
         memproses data di lokasi lain sesuai kontrak serta perlindungan yang
         berlaku. Data yang tidak lagi diperlukan akan dihapus atau dianonimkan.
+      </p>
+      <p>
+        KTP pemohon Seller hanya digunakan untuk memeriksa identitas, hanya dapat
+        dibuka oleh Admin, dan setiap pembukaannya dicatat. KTP dihapus jika
+        pengajuan ditolak, dan disimpan selama akun Seller terdaftar jika disetujui.
       </p>
       <h2>7. Keamanan</h2>
       <p>
