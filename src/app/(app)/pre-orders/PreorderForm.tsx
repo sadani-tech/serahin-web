@@ -328,7 +328,7 @@ export function PreorderForm({
           )}
           <Field
             label="Deadline pelunasan"
-            hint="Tanggal dan jam (WIB). Pesanan yang mendekati/melewati deadline akan disorot."
+            hint="Tanggal dan jam (WIB). Buyer yang belum lunas menerima email pengingat 3 hari dan 1 hari sebelumnya. Kosongkan jika tidak ada batas."
           >
             <Input
               name="deadlinePelunasan"
