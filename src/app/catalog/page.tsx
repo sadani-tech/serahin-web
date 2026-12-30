@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { IconSprite, Icon } from "@/components/revamp/IconSprite";
 import { RevampHeader } from "@/components/revamp/RevampHeader";
-import { PublicFaq } from "@/components/PublicFaq";
+import { CatalogFilters } from "@/components/CatalogFilters";
 import { InfiniteCatalog } from "@/components/InfiniteCatalog";
-import { CATALOG_PAGE_SIZE, toCatalogCards } from "@/lib/catalog-cards";
-import { getPublicCatalog, getPublicTestimonials, type PublicCatalogFilter } from "@/lib/public-catalog";
+import { CATALOG_PAGE_SIZE, CATALOG_SORT_OPTIONS, toCatalogCards } from "@/lib/catalog-cards";
+import { getPublicCatalog, type PublicCatalogFilter } from "@/lib/public-catalog";
 import { getSession } from "@/lib/session";
 import { publicSite } from "@/lib/public-site";
 import { ToastFeedback } from "@/components/Toast";
@@ -93,13 +93,12 @@ export default async function CatalogPage({
     sort: params.sort as PublicCatalogFilter["sort"],
     archive: showClosed,
   };
-  const [session, catalogResult, testimonials] = await Promise.all([
+  const [session, catalogResult] = await Promise.all([
     getSession(),
     getPublicCatalog({ ...filter, page: 1, limit: CATALOG_PAGE_SIZE }).then(
       (data) => ({ data, error: null }),
       () => ({ data: null, error: "Katalog belum dapat dimuat. Silakan coba lagi." }),
     ),
-    getPublicTestimonials().catch(() => []),
   ]);
   const catalog = catalogResult.data;
   const hasFilter = Boolean(params.campaign || params.seller || params.category || params.q || (params.sort && params.sort !== "default"));
@@ -160,39 +159,18 @@ export default async function CatalogPage({
                 </div>
               </div>
 
-              <form action="/catalog" method="get" className="k-filterform">
-                <label>
-                  Seller
-                  <select name="seller" defaultValue={params.seller ?? ""}>
-                    <option value="">Semua Seller</option>
-                    {catalog?.filters.sellers.map((seller) => <option key={seller.slug} value={seller.slug}>{seller.label}</option>)}
-                  </select>
-                </label>
-                <label>
-                  Batch PO
-                  <select name="campaign" defaultValue={params.campaign ?? ""}>
-                    <option value="">Semua Batch PO</option>
-                    {catalog?.filters.campaigns.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.label}</option>)}
-                  </select>
-                </label>
-                <input type="hidden" name="category" value={params.category ?? ""} />
-                <input type="hidden" name="status" value={params.status ?? ""} />
-                <label>
-                  Urutkan
-                  <select name="sort" defaultValue={params.sort ?? "default"}>
-                    <option value="default">Rekomendasi</option>
-                    <option value="name">Nama (A-Z)</option>
-                    <option value="price_asc">Harga: Termurah</option>
-                    <option value="price_desc">Harga: Termahal</option>
-                  </select>
-                </label>
-                <label>
-                  Cari produk
-                  <input type="search" name="q" defaultValue={params.q ?? ""} maxLength={120} placeholder="Nama Batch PO atau produk" />
-                </label>
-                <button type="submit" className="btn btn--primary btn--sm"><span>Terapkan</span><span className="btn__icon"><Icon name="arrow" /></span></button>
-                {hasFilter && <Link href={resetHref} className="k-filterform__reset">Reset filter</Link>}
-              </form>
+              <CatalogFilters
+                action="/catalog"
+                q={params.q}
+                placeholder="Cari produk atau Batch PO"
+                keep={{ category: params.category, status: params.status }}
+                resetHref={hasFilter ? resetHref : undefined}
+                selects={[
+                  { name: "sort", label: "Urutkan", value: params.sort, options: CATALOG_SORT_OPTIONS },
+                  { name: "seller", label: "Seller", value: params.seller, options: [{ value: "", label: "Semua Seller" }, ...(catalog?.filters.sellers.map((seller) => ({ value: seller.slug, label: seller.label })) ?? [])] },
+                  { name: "campaign", label: "Batch PO", value: params.campaign, options: [{ value: "", label: "Semua Batch PO" }, ...(catalog?.filters.campaigns.map((campaign) => ({ value: campaign.id, label: campaign.label })) ?? [])] },
+                ]}
+              />
 
               <ToastFeedback error={catalogResult.error} />
 
@@ -222,57 +200,6 @@ export default async function CatalogPage({
             </div>
           </section>
         </div>
-
-        {testimonials.length > 0 && (
-          <section className="section" aria-labelledby="k-testi-title">
-            <header className="section-head">
-              <p className="eyebrow">Cerita Buyer</p>
-              <h2 className="h2" id="k-testi-title">Dipilih dari transaksi Serahin</h2>
-            </header>
-            <div className="k-grid" style={{ "--testi-cols": 3 } as React.CSSProperties}>
-              {testimonials.slice(0, 6).map((item) => (
-                <figure key={item.id} className="tcard is-focus">
-                  <div className="tcard__quote">
-                    <svg className="tcard__mark" aria-hidden="true"><use href="#i-quote" /></svg>
-                    <blockquote><p>{item.quote}</p></blockquote>
-                  </div>
-                  <figcaption className="tcard__foot">
-                    <span className="tcard__name">{item.customerName}</span>
-                    {item.verified && <span className="tcard__role"><Icon name="check-circle" />Terverifikasi</span>}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* ===== FAQ ===== */}
-        <section className="panel faq" id="faq" aria-labelledby="faq-title">
-          <p className="eyebrow">Bantuan</p>
-          <h2 className="h2" id="faq-title">Yang mungkin ingin<br /> kamu tanyakan</h2>
-          <PublicFaq />
-          <div className="k-help">
-            <span className="k-help__icon"><Icon name="info" /></span>
-            <div className="k-help__copy">
-              <p className="k-help__title">Butuh bantuan lebih lanjut?</p>
-              <p className="k-help__text">Jangan ragu untuk bertanya. Tim Serahin siap membantu memberikan informasi yang kamu butuhkan.</p>
-            </div>
-            <Link href="/contact" className="btn btn--ghost btn--sm"><span>Hubungi Kami</span><span className="btn__icon"><Icon name="arrow" /></span></Link>
-          </div>
-        </section>
-
-        {/* ===== CTA ===== */}
-        <section className="cta k-cta" aria-labelledby="k-cta-title">
-          <div>
-            <h2 className="h2 h2--left cta__title" id="k-cta-title">Giliranmu membuka PO</h2>
-            <p className="lead">Punya produk atau ide koleksi? Buka kampanye PO-mu sendiri dan tampil di katalog ini, lengkap dengan kuota, pembayaran, dan progres produksi yang rapi.</p>
-          </div>
-          <div className="btn-row">
-            <Link href="/seller/login" className="btn btn--primary"><span>Mulai Jualan</span><span className="btn__icon"><Icon name="arrow" /></span></Link>
-            <Link href="/#cara-kerja" className="btn btn--ghost"><span><span className="hide-sm">Lihat </span>Cara Kerja<span className="hide-sm">nya</span></span><span className="btn__icon"><Icon name="arrow" /></span></Link>
-          </div>
-        </section>
-
       </main>
 
     </div>

@@ -17,7 +17,7 @@ async function body(res: Response) {
   return { data, message };
 }
 
-async function setSession(token: string, maxAgeSeconds = 60 * 60 * 24) {
+async function setSession(token: string, maxAgeSeconds = 60 * 60 * 24 * 30) {
   (await cookies()).set(TOKEN_COOKIE, token, {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production",
     path: "/", maxAge: maxAgeSeconds,
@@ -28,7 +28,7 @@ export async function buyerLoginAction(_prev: BuyerActionState, form: FormData):
   const callbackUrl = safePath(String(form.get("callbackUrl") ?? "/account"));
   const res = await fetch(`${PUBLIC_API_URL}/auth/buyer/login`, {
     method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
-    body: JSON.stringify({ email: form.get("email"), password: form.get("password"), rememberMe: form.get("rememberMe") === "on" }),
+    body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
   });
   const { data, message } = await body(res);
   if (!res.ok || !data.accessToken) return { error: message ?? "Email atau kata sandi salah, atau akun belum aktif." };

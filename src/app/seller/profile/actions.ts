@@ -48,7 +48,7 @@ export async function changePasswordSellerAction(
     });
     (await cookies()).set(TOKEN_COOKIE, result.accessToken, {
       httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production",
-      path: "/", maxAge: result.maxAgeSeconds ?? 86400,
+      path: "/", maxAge: result.maxAgeSeconds ?? 60 * 60 * 24 * 30,
     });
     return { success: "Kata sandi berhasil diperbarui dan sesi lain telah dicabut." };
   } catch (error) {
