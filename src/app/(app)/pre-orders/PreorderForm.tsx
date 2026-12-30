@@ -369,7 +369,7 @@ export function PreorderForm({
           </Field>
           <Field
             label="Nominal checkout Shopee per barang"
-            hint="Nominal yang diharapkan dari checkout Shopee. Setelah Seller memverifikasi, nominal ini mengurangi pelunasan/pembayaran Buyer."
+            hint="Bagian harga yang dibayar pembeli di Shopee (split payment, bukan potongan harga). Sisanya ditagih di Serahin, tanpa unggah bukti."
           >
             <CurrencyInput
               name="nominalCheckoutShopee"
