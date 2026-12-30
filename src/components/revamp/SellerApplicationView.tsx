@@ -18,7 +18,7 @@ const NAV_LINKS = [
 ];
 
 const KETENTUAN = [
-  "Memiliki identitas dan kontak bisnis yang dapat diverifikasi.",
+  "Memiliki KTP dan kontak bisnis yang dapat diverifikasi.",
   "Menjelaskan produk, varian, harga, kuota, dan estimasi dengan jujur.",
   "Memahami karakter pre-order dan siap memenuhi pesanan sesuai Batch PO.",
   "Menunjuk kontak resmi untuk komunikasi dengan Admin dan buyer.",
