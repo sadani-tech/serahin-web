@@ -26,9 +26,8 @@ export default function GlobalError({
     <html lang="id">
       <body className="bg-cream-soft text-sand-900 antialiased">
         <StatusPage
-          code="Sebentar"
-          title="Serahin sedang dalam penyegaran singkat"
-          description="Muat ulang halaman ini untuk melanjutkan. Kalau masih belum bisa diakses, tim support Serahin siap membantu."
+          title="Serahin gagal dimuat"
+          description="Coba muat ulang. Jika masih gagal, hubungi kami dan kami bantu."
           actions={
             <>
               <button
@@ -36,19 +35,17 @@ export default function GlobalError({
                 onClick={reset}
                 className="inline-flex min-h-[2.25rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-brand-600 px-4 py-2 text-sm font-bold text-white shadow-brand transition-all duration-150 hover:bg-brand-700 active:translate-y-px active:bg-brand-800"
               >
-                Muat Ulang
+                Muat ulang
               </button>
               <LinkButton href="/contact" variant="secondary">
-                Hubungi Kami
+                Hubungi kami
               </LinkButton>
             </>
           }
           footnote={
             error.digest ? (
               <>Kode referensi: <span className="font-mono">{error.digest}</span></>
-            ) : (
-              "Serahin — Pesan hari ini, terima dengan hati."
-            )
+            ) : undefined
           }
         />
       </body>

@@ -23,23 +23,20 @@ export default function GlobalErrorBoundary({
 
   return (
     <StatusPage
-      code="Sebentar"
-      title="Halaman ini sedang kami siapkan ulang"
-      description="Muat ulang halaman ini untuk melanjutkan. Kalau masih belum bisa diakses, tim support Serahin siap membantu."
+      title="Halaman ini gagal dimuat"
+      description="Coba muat ulang. Jika masih gagal, hubungi kami dan kami bantu."
       actions={
         <>
-          <Button onClick={reset}>Muat Ulang</Button>
+          <Button onClick={reset}>Muat ulang</Button>
           <LinkButton href="/contact" variant="secondary">
-            Hubungi Kami
+            Hubungi kami
           </LinkButton>
         </>
       }
       footnote={
         error.digest ? (
           <>Kode referensi: <span className="font-mono">{error.digest}</span></>
-        ) : (
-          "Serahin — Pesan hari ini, terima dengan hati."
-        )
+        ) : undefined
       }
     />
   );
