@@ -9,6 +9,8 @@ export type PickerVariant = {
   namaVarian: string;
   sisa: number;
   harga: number;
+  /** Diisi bila pembelinya reseller toko ini. */
+  hargaReseller?: number | null;
 };
 
 // Modal pemilih varian untuk keranjang pesanan: cari, lihat harga & sisa kuota,
@@ -106,7 +108,7 @@ export function VariantPickerModal({
                       {v.namaVarian}
                     </p>
                     <p className="text-xs text-sand-500">
-                      {formatRupiah(v.harga)} · sisa {Math.max(0, v.sisa)}
+                      {v.hargaReseller != null ? `${formatRupiah(v.hargaReseller)} (harga reseller)` : formatRupiah(v.harga)} · sisa {Math.max(0, v.sisa)}
                     </p>
                   </div>
                   {added ? (

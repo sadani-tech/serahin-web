@@ -19,6 +19,7 @@ function parseCart(formData: FormData) {
     variantId: string;
     jumlah: number;
     expectedHarga?: number;
+    expectedHargaReseller?: number;
     warna?: string;
     ukuran?: string;
   }[] = [];
@@ -34,12 +35,11 @@ function parseCart(formData: FormData) {
         String((it as { warna?: unknown })?.warna ?? "").trim() || undefined;
       const ukuran =
         String((it as { ukuran?: unknown })?.ukuran ?? "").trim() || undefined;
-      const hargaRaw = (it as { expectedHarga?: unknown })?.expectedHarga;
-      const expectedHarga = Number(hargaRaw);
-      const validExpectedHarga =
-        hargaRaw !== undefined && Number.isFinite(expectedHarga) && expectedHarga >= 0
-          ? expectedHarga
-          : undefined;
+      const expectedPrice = (key: "expectedHarga" | "expectedHargaReseller") => {
+        const value = (it as Record<string, unknown> | null)?.[key];
+        const price = Number(value);
+        return value != null && Number.isFinite(price) && price >= 0 ? price : undefined;
+      };
       const ex = items.find(
         (x) => x.variantId === vid && (x.warna ?? "") === (warna ?? "") && (x.ukuran ?? "") === (ukuran ?? ""),
       );
@@ -48,7 +48,8 @@ function parseCart(formData: FormData) {
         items.push({
           variantId: vid,
           jumlah: j,
-          expectedHarga: validExpectedHarga,
+          expectedHarga: expectedPrice("expectedHarga"),
+          expectedHargaReseller: expectedPrice("expectedHargaReseller"),
           warna,
           ukuran,
         });

@@ -6,6 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import type { Billing } from "@/lib/billing";
 import { buyerProgress } from "@/lib/buyer-order";
 import { formatRupiah } from "@/lib/format";
+import { appliedDiscountName } from "@/lib/quantity-promo";
 import { METODE_PENGIRIMAN_LABEL, ORDER_PAYMENT_LABEL, orderPaymentTone } from "@/lib/domain";
 import type { OrderStatus, OrderPaymentStatus, OrderProgressStatus, PaymentScheme, MetodePengiriman } from "@/lib/types";
 import { BuyerHeader } from "@/components/buyer/BuyerHeader";
@@ -386,7 +387,7 @@ export default async function PortalPage({
                 ))}
               </ul>
               <dl className="space-y-2 border-t border-sand-100 px-4 py-4 text-sm sm:px-5">
-                {order.promotion && <SummaryRow label={`Promo ${order.promotion.name}`} value={`−${formatRupiah(order.promotion.discountTotal)}`} />}
+                {order.promotion && <SummaryRow label={appliedDiscountName(order.promotion.name)} value={`−${formatRupiah(order.promotion.discountTotal)}`} />}
                 <SummaryRow label="Total pesanan" value={formatRupiah(billing.total)} />
                 {paidHere > 0 && <SummaryRow label="Sudah dibayar" value={`−${formatRupiah(paidHere)}`} />}
                 {shopeeTotal > 0 && <SummaryRow label="Dibayar di Shopee" value={`−${formatRupiah(shopeeTotal)}`} />}

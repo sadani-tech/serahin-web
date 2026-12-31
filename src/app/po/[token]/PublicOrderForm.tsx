@@ -7,6 +7,7 @@ import { Notice } from "@/components/page";
 import { OptionCard } from "@/components/buyer/OptionCard";
 import { PolicyConsent } from "@/components/buyer/PolicyConsent";
 import { QuantityStepper } from "@/components/buyer/QuantityStepper";
+import { UnitPrice } from "@/components/buyer/UnitPrice";
 import { SHOP_SEARCH_INPUT, SHOP_SELECT, ShopFilterRow } from "@/components/buyer/ShopFilterRow";
 import { FileUploadField } from "@/components/FileUploadField";
 import { withUploadGuard } from "@/lib/upload";
@@ -22,7 +23,7 @@ import { GatewayMethodSelect } from "@/components/GatewayMethodSelect";
 import { CheckoutSheet } from "./CheckoutSheet";
 import { CATALOG_PAGE_SIZE, CATALOG_SORT_OPTIONS } from "@/lib/catalog-cards";
 import { computeDownPaymentTarget } from "@/lib/billing";
-import { pickPromo, promoPricer, promoText, type PromoRule } from "@/lib/quantity-promo";
+import { discountLabel, pickPricing, promoCanWin, promoPricer, promoText, type PromoRule } from "@/lib/quantity-promo";
 import { METODE_PENGIRIMAN_LABEL } from "@/lib/domain";
 import type { MetodePengiriman } from "@/lib/types";
 
@@ -32,6 +33,8 @@ export type PublicVariantOption = {
   namaVarian: string;
   sisa: number;
   harga: number;
+  /** Harga khusus bila Buyer yang masuk adalah reseller aktif toko ini. */
+  hargaReseller?: number | null;
   promoMinQuantity?: number | null;
   promoRules?: PromoRule[] | null;
   promoDiscountPerUnit?: number | null;
@@ -290,26 +293,27 @@ export function PublicOrderForm({
         .filter(([, q]) => q > 0)
         .map(([key, q]) => {
           const [warna, ukuran] = JSON.parse(key) as [string, string];
-          return { variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, ...pickPromo(v), jumlah: q, warna: warna || undefined, ukuran, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal };
+          return { variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, ...pickPricing(v), jumlah: q, warna: warna || undefined, ukuran, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal };
         });
     }
     if (v.warna?.length) {
       return Object.entries(colorQty[v.id] ?? {})
         .filter(([, q]) => q > 0)
-        .map(([warna, q]) => ({ variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, ...pickPromo(v), jumlah: q, warna: warna as string | undefined, ukuran: undefined as string | undefined, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal }));
+        .map(([warna, q]) => ({ variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, ...pickPricing(v), jumlah: q, warna: warna as string | undefined, ukuran: undefined as string | undefined, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal }));
     }
     const q = qty[v.id] ?? 0;
-    return q > 0 ? [{ variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, ...pickPromo(v), jumlah: q, warna: undefined as string | undefined, ukuran: undefined as string | undefined, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal }] : [];
+    return q > 0 ? [{ variantId: v.id, namaVarian: v.namaVarian, harga: v.harga, ...pickPricing(v), jumlah: q, warna: undefined as string | undefined, ukuran: undefined as string | undefined, dpTipe: v.dpTipe, dpPercent: v.dpPercent, dpNominal: v.dpNominal }] : [];
   });
   const items = rows.map((r) => ({
     variantId: r.variantId,
     jumlah: r.jumlah,
     expectedHarga: r.harga,
+    expectedHargaReseller: r.resellerPrice ?? undefined,
     warna: r.warna,
     ukuran: r.ukuran,
   }));
   const { priceOf } = promoPricer(rows[0], rows.map((row) => ({ price: row.harga, quantity: row.jumlah })));
-  const discountedPrice = (row: typeof rows[number]) => priceOf(row.harga);
+  const discountedPrice = (row: typeof rows[number]) => priceOf(row.harga, row.resellerPrice);
   const total = rows.reduce((sum, r) => sum + discountedPrice(r) * r.jumlah, 0);
   const originalTotal = rows.reduce((sum, r) => sum + r.harga * r.jumlah, 0);
   const dpTarget = paymentScheme === "DP_PELUNASAN"
@@ -388,8 +392,8 @@ export function PublicOrderForm({
     if (catalogSort === "default") return filteredVariants;
     const copy = [...filteredVariants];
     if (catalogSort === "name") copy.sort((a, b) => a.namaVarian.localeCompare(b.namaVarian, "id-ID"));
-    else if (catalogSort === "price_asc") copy.sort((a, b) => a.harga - b.harga);
-    else if (catalogSort === "price_desc") copy.sort((a, b) => b.harga - a.harga);
+    else if (catalogSort === "price_asc") copy.sort((a, b) => (a.hargaReseller ?? a.harga) - (b.hargaReseller ?? b.harga));
+    else if (catalogSort === "price_desc") copy.sort((a, b) => (b.hargaReseller ?? b.harga) - (a.hargaReseller ?? a.harga));
     return copy;
   }, [filteredVariants, catalogSort]);
   const totalCatalogPages = Math.max(1, Math.ceil(sortedVariants.length / CATALOG_PAGE_SIZE));
@@ -496,7 +500,8 @@ export function PublicOrderForm({
     return !variant || variantTotalQty(variant) >= variant.sisa;
   };
 
-  const promo = variants.map((variant) => promoText(variant)).find(Boolean);
+  const promo = variants.filter((variant) => promoCanWin({ price: variant.harga, ...pickPricing(variant) })).map((variant) => promoText(variant)).find(Boolean);
+  const hasResellerPrice = variants.some((variant) => variant.hargaReseller != null);
   const filterActive = (catalogCategory !== "Semua" ? 1 : 0) + (catalogSort !== "default" ? 1 : 0);
   const needsShipping = !gateway && paymentScheme === "LUNAS" && shopeeAvailable && (!metode || (metode === "EKSPEDISI" && !alamat.trim()));
 
@@ -522,7 +527,7 @@ export function PublicOrderForm({
           <h2 id="catalog-heading" className="text-lg font-extrabold tracking-tight text-sand-900">Pilih produk</h2>
           <p className="text-sm text-sand-500" aria-live="polite">{filteredVariants.length === variants.length ? `${variants.length} produk` : `${filteredVariants.length} dari ${variants.length} produk`}</p>
         </div>
-        {promo && !orderingDisabled && <p className="rounded-xl bg-sun-100 px-4 py-2.5 text-sm font-semibold leading-6 text-sand-900">Promo Batch PO ini: {promo}.</p>}
+        {promo && !orderingDisabled && <p className="rounded-xl bg-sun-100 px-4 py-2.5 text-sm font-semibold leading-6 text-sand-900">Promo Batch PO ini: {promo}.{hasResellerPrice && " Tidak digabung dengan harga reseller: tiap produk memakai harga yang paling murah."}</p>}
 
         {variants.length > 4 && (
           <ShopFilterRow
@@ -576,7 +581,7 @@ export function PublicOrderForm({
 
                   <div className="flex flex-1 flex-col p-3 sm:p-4">
                     <h3 className="line-clamp-2 text-sm font-bold leading-snug text-sand-900 sm:text-base">{v.namaVarian}</h3>
-                    <p className="mt-1.5 text-base font-extrabold text-brand-700 sm:text-lg">{formatRupiah(v.harga)}</p>
+                    <UnitPrice price={v.harga} resellerPrice={v.hargaReseller} />
                     {paymentScheme === "DP_PELUNASAN" && v.dpTipe != null && <p className="mt-0.5 text-xs font-semibold text-sand-600">DP {v.dpTipe === "NOMINAL" ? formatRupiah(v.dpNominal ?? 0) : `${v.dpPercent ?? 50}%`}</p>}
                     <p className={`mt-1 text-xs ${habis ? "font-bold text-rose-700" : v.sisa <= 10 ? "font-bold text-accent-700" : "text-sand-500"}`}>{habis ? "Kuota habis" : `Sisa ${v.sisa}`}</p>
                     {meta && <p className="mt-1.5 break-words text-xs leading-5 text-sand-500">{meta}</p>}
@@ -676,7 +681,7 @@ export function PublicOrderForm({
               {originalTotal > total && (
                 <>
                   <div className="flex justify-between text-sand-600"><dt>Harga {jumlahItem} barang</dt><dd className="tabular-nums">{formatRupiah(originalTotal)}</dd></div>
-                  <div className="flex justify-between text-brand-700"><dt>Potongan promo</dt><dd className="tabular-nums">−{formatRupiah(originalTotal - total)}</dd></div>
+                  <div className="flex justify-between text-brand-700"><dt>{discountLabel(rows.map((r) => ({ price: r.harga, unitPrice: discountedPrice(r), resellerPrice: r.resellerPrice })))}</dt><dd className="tabular-nums">−{formatRupiah(originalTotal - total)}</dd></div>
                 </>
               )}
               <div className="flex justify-between text-base font-extrabold text-sand-900"><dt>Total</dt><dd className="tabular-nums">{formatRupiah(total)}</dd></div>
@@ -780,7 +785,7 @@ export function PublicOrderForm({
             <div className="flex items-start justify-between gap-3 border-b border-sand-100 px-5 py-4">
               <div className="min-w-0">
                 <h2 id="color-modal-heading" className="text-lg font-extrabold text-sand-900">{colorModalVariant.namaVarian}</h2>
-                <p className="mt-0.5 text-sm text-sand-500">{formatRupiah(colorModalVariant.harga)} · Sisa {colorModalVariant.sisa}</p>
+                <p className="mt-0.5 text-sm text-sand-500">{formatRupiah(colorModalVariant.hargaReseller ?? colorModalVariant.harga)}{colorModalVariant.hargaReseller != null && " (harga reseller)"} · Sisa {colorModalVariant.sisa}</p>
               </div>
               <button type="button" autoFocus onClick={() => setColorModalFor(null)} aria-label="Tutup" className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sand-500 hover:bg-sand-100 hover:text-sand-900">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>

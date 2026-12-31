@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { StoreReseller } from "@/lib/reseller";
 import type { PaymentScheme } from "@/lib/types";
 import type { PublicVariantOption } from "@/app/po/[token]/PublicOrderForm";
 
@@ -57,6 +58,9 @@ export type PublicStoreProfile = {
   completedOrderCount: number;
   ratingAverage: number | null;
   ratingCount: number;
+  acceptsResellers: boolean;
+  /** Terisi bila yang membuka adalah Buyer yang pernah menjadi atau mengajukan reseller. */
+  reseller: StoreReseller | null;
 };
 
 export function getPublicStoreProfile(sellerSlug: string) {

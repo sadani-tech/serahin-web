@@ -52,6 +52,7 @@ type FormInfo = {
     namaVarian: string;
     sisa: number;
     harga: number;
+    hargaReseller?: number | null;
     promoMinQuantity?: number | null;
     promoRules?: PromoRule[] | null;
     promoDiscountPerUnit?: number | null;
@@ -96,7 +97,7 @@ export default async function PublicFormPage({
   }
 
   const adaSisa = data.variants.some((v) => v.sisa > 0);
-  const hargaVarian = data.variants.map((v) => v.harga);
+  const hargaVarian = data.variants.map((v) => v.hargaReseller ?? v.harga);
   const hargaTerendah = Math.min(...hargaVarian);
   const hargaTertinggi = Math.max(...hargaVarian);
   const labelHarga =

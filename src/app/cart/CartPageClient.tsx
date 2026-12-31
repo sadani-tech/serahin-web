@@ -14,7 +14,7 @@ import { QuantityStepper } from "@/components/buyer/QuantityStepper";
 import { PageHeader } from "@/components/page";
 import { Button, Card, EmptyState, LinkButton, Select } from "@/components/ui";
 import { formatRupiah, formatTanggal } from "@/lib/format";
-import { cartTotal, promoPricer, promoText } from "@/lib/quantity-promo";
+import { cartTotal, discountLabel, promoPricer, promoText } from "@/lib/quantity-promo";
 
 export function CartPageClient({ resumeCheckout = false, switchingAccount = false, buyerProfile }: {
   resumeCheckout?: boolean;
@@ -230,7 +230,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
             </div>
             <ul className="divide-y divide-sand-100">
               {cart.items.map((item) => {
-                const price = promoPricer(item, cart.items).priceOf(item.price);
+                const price = promoPricer(item, cart.items).priceOf(item.price, item.resellerPrice);
                 const promo = promoText(item);
                 return (
                   <li key={JSON.stringify([item.variantId, item.selectedColor, item.selectedSize])} className="flex gap-3.5 px-4 py-4 sm:gap-4 sm:px-5">
@@ -244,6 +244,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
                           <span className="font-extrabold text-brand-700">{formatRupiah(price)}</span>
                           {price < item.price && <span className="ml-1.5 text-sand-400 line-through">{formatRupiah(item.price)}</span>}
                           <span className="text-sand-500"> /unit</span>
+                          {price === item.resellerPrice && <span className="block text-xs font-bold text-brand-700">Harga reseller</span>}
                         </p>
                       </div>
                       {(item.colors?.length || item.sizes?.length) ? (
@@ -287,7 +288,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
               <h2 id="checkout-title" className="text-lg font-extrabold text-sand-900">Ringkasan pesanan</h2>
               <dl className="space-y-2 text-sm text-sand-600">
                 <div className="flex justify-between gap-4"><dt>Harga {units} barang</dt><dd className="tabular-nums">{formatRupiah(originalTotal)}</dd></div>
-                {originalTotal > total && <div className="flex justify-between gap-4 text-brand-700"><dt>Potongan promo</dt><dd className="tabular-nums">−{formatRupiah(originalTotal - total)}</dd></div>}
+                {originalTotal > total && <div className="flex justify-between gap-4 text-brand-700"><dt>{discountLabel(cart.items.map((item) => ({ ...item, unitPrice: promoPricer(item, cart.items).priceOf(item.price, item.resellerPrice) })))}</dt><dd className="tabular-nums">−{formatRupiah(originalTotal - total)}</dd></div>}
                 <div className="flex justify-between gap-4 border-t border-sand-100 pt-2 text-base font-extrabold text-sand-900"><dt>Total</dt><dd className="tabular-nums">{formatRupiah(total)}</dd></div>
               </dl>
 
