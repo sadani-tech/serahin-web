@@ -7,6 +7,7 @@ import { AvatarForm, ProfileForms } from "./ProfileForms";
 
 const ACCOUNT_LINKS = [
   { href: "/account/checkout-groups", label: "Checkout gabungan" },
+  { href: "/account/reseller", label: "Reseller" },
   { href: "/contact", label: "Bantuan dan kontak" },
   { href: "/refund-policy", label: "Kebijakan pengembalian dana" },
 ];
