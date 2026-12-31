@@ -20,7 +20,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
       <PageHeader title="Akun saya" />
-      <div className="grid gap-5 lg:grid-cols-[21rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[21rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start">
       <AvatarForm name={profile.name} email={profile.email} avatarUrl={profile.avatarUrl} />
       <div className="min-w-0 space-y-5 lg:row-span-2"><ProfileForms profile={profile} callbackUrl={callbackUrl} /></div>
       <div className="space-y-5">
