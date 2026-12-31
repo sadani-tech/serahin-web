@@ -3,6 +3,8 @@
 import { useActionState, useEffect, useRef } from "react";
 import { Button, Field, FormError, Input, Select, Textarea } from "@/components/ui";
 import { CurrencyInput } from "@/components/CurrencyInput";
+import { FileUploadField } from "@/components/FileUploadField";
+import { withUploadGuard } from "@/lib/upload";
 import { createVendorPayment, type VendorPaymentFormState } from "../actions";
 
 export function VendorPaymentForm({
@@ -12,7 +14,7 @@ export function VendorPaymentForm({
   vendorId: string;
   campaigns: { id: string; namaProduk: string }[];
 }) {
-  const action = createVendorPayment.bind(null, vendorId);
+  const action = withUploadGuard(createVendorPayment.bind(null, vendorId));
   const [state, formAction, pending] = useActionState<VendorPaymentFormState, FormData>(action, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -41,13 +43,7 @@ export function VendorPaymentForm({
         <Field label="Tanggal bayar" required>
           <Input name="tanggal" type="date" required />
         </Field>
-        <Field label="Bukti transfer (opsional)" hint="JPG, PNG, WEBP, atau PDF, maksimal 5 MB">
-          <Input
-            name="bukti"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
-          />
-        </Field>
+        <FileUploadField name="bukti" label="Bukti transfer (opsional)" />
       </div>
       <Field label="Catatan (opsional)">
         <Textarea name="catatan" rows={2} placeholder="Contoh: transfer tahap 1 dari 2" />

@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import { Button, Card, CardHeader, Input } from "@/components/ui";
 import { ToastFeedback } from "@/components/Toast";
+import { prepareUpload, setInputFile, withUploadGuard } from "@/lib/upload";
 import { uploadSellerLogoAction } from "./actions";
 
-const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 const LOGO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 function initials(name: string): string {
@@ -13,26 +13,23 @@ function initials(name: string): string {
 }
 
 export function LogoForm({ businessName, logoUrl }: { businessName: string; logoUrl: string | null }) {
-  const [state, action, pending] = useActionState(uploadSellerLogoAction, undefined);
+  const [state, action, pending] = useActionState(withUploadGuard(uploadSellerLogoAction), undefined);
   const [preview, setPreview] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  function handleFile(file: File | undefined) {
+  async function handleFile(input: HTMLInputElement) {
+    const picked = input.files?.[0];
     setLocalError(null);
-    if (!file) return;
-    if (!LOGO_TYPES.includes(file.type)) {
-      setPreview(null);
-      setLocalError("Format harus JPG, PNG, atau WEBP.");
-      if (inputRef.current) inputRef.current.value = "";
+    setPreview(null);
+    if (!picked) return;
+    const { file, error } = LOGO_TYPES.includes(picked.type) ? await prepareUpload(picked) : { error: "Format harus JPG, PNG, atau WEBP." };
+    if (input.files?.[0] !== picked) return;
+    if (!file) {
+      setLocalError(error);
+      input.value = "";
       return;
     }
-    if (file.size > LOGO_MAX_BYTES) {
-      setPreview(null);
-      setLocalError("Ukuran file maksimal 2 MB.");
-      if (inputRef.current) inputRef.current.value = "";
-      return;
-    }
+    setInputFile(input, file);
     setPreview(URL.createObjectURL(file));
   }
 
@@ -52,9 +49,9 @@ export function LogoForm({ businessName, logoUrl }: { businessName: string; logo
               {initials(businessName)}
             </div>
           )}
-          <p className="text-sm leading-6 text-sand-500">JPG, PNG, atau WEBP, maksimal 2 MB.</p>
+          <p className="text-sm leading-6 text-sand-500">JPG, PNG, atau WEBP. Foto otomatis dikompres.</p>
         </div>
-        <Input ref={inputRef} type="file" name="file" aria-label="Pilih logo" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleFile(e.target.files?.[0])} />
+        <Input type="file" name="file" aria-label="Pilih logo" accept="image/jpeg,image/png,image/webp" onChange={(e) => void handleFile(e.target)} />
         {localError && <p role="alert" className="text-sm font-bold text-rose-600">{localError}</p>}
         <Button disabled={!preview || !!localError} loading={pending} className="w-full">{pending ? "Mengunggah…" : "Simpan logo"}</Button>
       </form>
