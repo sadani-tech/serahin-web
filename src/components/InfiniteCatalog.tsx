@@ -130,9 +130,9 @@ function ProductCard({ card: { campaign, variant }, role, closed, storefront }: 
           {!closed && !soldOut && (
             <CatalogQuickAdd
               role={role}
-              detailHref={detailHref}
+              picked={picked}
               event={{ salesEventId: campaign.id, eventTitle: campaign.namaProduk, formToken: campaign.formToken, sellerId: campaign.seller.id, sellerName: campaign.seller.businessName, endsAt: campaign.tanggalTutup }}
-              item={{ variantId: variant.id, name: variant.namaVarian, ...pricing, image: variant.gambarUrl, colors: variant.warna, sizes: variant.ukuranPilihan, quotaRemaining: variant.sisa }}
+              item={{ variantId: variant.id, name: variant.namaVarian, ...pricing, image: variant.gambarUrl, colors: variant.warna, colorImages: variant.gambarWarna, sizes: variant.ukuranPilihan, quotaRemaining: variant.sisa }}
             />
           )}
         </div>
