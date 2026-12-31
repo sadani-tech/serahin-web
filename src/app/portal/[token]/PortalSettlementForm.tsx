@@ -5,7 +5,8 @@ import { Button, Field, FormError, Textarea } from "@/components/ui";
 import { FileUploadField } from "@/components/FileUploadField";
 import { withUploadGuard } from "@/lib/upload";
 import { ToastFeedback } from "@/components/Toast";
-import { TransferAccountList } from "@/components/TransferAccountList";
+import type { TransferAccount } from "@/components/TransferAccountList";
+import { Pill } from "@/components/page";
 import { GatewayMethodSelect } from "@/components/GatewayMethodSelect";
 import { formatRupiah } from "@/lib/format";
 import { METODE_PENGIRIMAN_LABEL } from "@/lib/domain";
@@ -16,6 +17,8 @@ import {
   submitPortalSettlement,
   type PortalPaymentState,
 } from "../actions";
+import { OptionCard } from "@/components/buyer/OptionCard";
+import { ChannelOptions, TransferBox, transferAccounts, type LegacyTransfer, type PortalChannel } from "./PaymentChannelFields";
 
 type SettlementItem = {
   id: string;
@@ -27,10 +30,8 @@ type SettlementItem = {
   variant: { namaVarian: string; gambarUrl: string | null };
 };
 
-// Form pelunasan per produk (v2.3.7) — Buyer checklist item mana yang mau
-// dilunasi dulu; nominal transfer/gateway/split Shopee mengikuti pilihan itu,
-// bukan selalu seluruh sisa tagihan order. DP tidak lewat form ini — lihat
-// PortalPaymentForm untuk tahap DP.
+// Pelunasan per produk (v2.3.7): nominal mengikuti produk yang dicentang.
+// Tahap DP memakai PortalPaymentForm.
 export function PortalSettlementForm({
   token,
   items,
@@ -45,62 +46,26 @@ export function PortalSettlementForm({
   token: string;
   items: SettlementItem[];
   unsettledItemIds: string[];
-  /** Item yang sedang punya pengajuan pelunasan menunggu verifikasi Admin —
-   * ditampilkan dengan badge "Menunggu verifikasi" (tidak bisa dicentang
-   * lagi), BEDA dari item lain yang belum pernah diajukan sama sekali
-   * (tetap bisa dicentang langsung). */
+  /** Produk yang pelunasannya sedang diperiksa Seller; tidak bisa dipilih lagi. */
   pendingItemIds: string[];
   gatewayAvailable?: boolean;
-  manualTransfer?: {
-    bankName: string | null;
-    accountNumber: string | null;
-    accountHolderName: string | null;
-  } | null;
-  manualTransfers?: {
-    id: string;
-    accountType: "BANK" | "EWALLET";
-    bankName: string;
-    accountNumber: string;
-    accountHolderName: string;
-    isPrimary: boolean;
-  }[];
+  manualTransfer?: LegacyTransfer;
+  manualTransfers?: TransferAccount[];
   shopeeEnabled: boolean;
   linkCheckoutShopee?: string | null;
 }) {
-  const manualAction = withUploadGuard(submitPortalSettlement.bind(null, token));
-  const [state, formAction, manualPending] = useActionState<PortalPaymentState, FormData>(
-    manualAction,
-    undefined,
-  );
-  const gatewayAction = withUploadGuard(startPortalGatewayPayment.bind(null, token));
-  const [gwState, gwFormAction, gwPending] = useActionState<PortalPaymentState, FormData>(
-    gatewayAction,
-    undefined,
-  );
+  const [state, formAction, manualPending] = useActionState<PortalPaymentState, FormData>(withUploadGuard(submitPortalSettlement.bind(null, token)), undefined);
+  const [gwState, gwFormAction, gwPending] = useActionState<PortalPaymentState, FormData>(withUploadGuard(startPortalGatewayPayment.bind(null, token)), undefined);
   const pending = manualPending || gwPending;
-  const [channel, setChannel] = useState<"GATEWAY" | "MANUAL_TRANSFER">(
-    gatewayAvailable ? "GATEWAY" : "MANUAL_TRANSFER",
-  );
+  const [channel, setChannel] = useState<PortalChannel>(gatewayAvailable ? "GATEWAY" : "MANUAL_TRANSFER");
   const gateway = channel === "GATEWAY";
+  const accounts = transferAccounts(manualTransfers, manualTransfer);
+  const manualReady = accounts.length > 0;
+  const payable = items.filter((item) => unsettledItemIds.includes(item.id) && !pendingItemIds.includes(item.id));
 
-  const manualAccountReady = Boolean(
-    manualTransfer?.bankName && manualTransfer.accountNumber && manualTransfer.accountHolderName,
-  );
-  const displayedAccounts = manualTransfers?.length
-    ? manualTransfers
-    : manualTransfer?.bankName && manualTransfer.accountNumber && manualTransfer.accountHolderName
-      ? [{
-          id: manualTransfer.accountNumber,
-          accountType: "BANK" as const,
-          bankName: manualTransfer.bankName,
-          accountNumber: manualTransfer.accountNumber,
-          accountHolderName: manualTransfer.accountHolderName,
-          isPrimary: true,
-        }]
-      : [];
-
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [metode, setMetode] = useState<MetodePengiriman | "">("");
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(payable.map((item) => item.id)));
+  const shippingOptions = (Object.keys(METODE_PENGIRIMAN_LABEL) as MetodePengiriman[]).filter((option) => option !== "SHOPEE" || shopeeEnabled);
+  const [metode, setMetode] = useState<MetodePengiriman | "">(shippingOptions.length === 1 ? shippingOptions[0] : "");
   const [alamat, setAlamat] = useState("");
   const [preview, setPreview] = useState<{ key: string; dueTotal: number; shopeeCredited: number; shopeeMaxAmount: number; bankAmountIfShopee: number; error?: string }>({
     key: "",
@@ -169,19 +134,20 @@ export function PortalSettlementForm({
       return;
     }
     if (!previewReady) {
-      setLocalError("Nominal pelunasan belum siap. Tunggu pratinjau tagihan diperbarui.");
+      setLocalError("Tagihan masih dihitung. Coba lagi sebentar.");
       return;
     }
     if (!metode) {
-      setLocalError("Pilih metode pengiriman terlebih dahulu.");
+      setLocalError("Pilih cara pengiriman dulu.");
       return;
     }
     if (metode === "EKSPEDISI" && !alamat.trim()) {
-      setLocalError("Alamat pengiriman lengkap wajib diisi untuk Manual by Ekspedisi.");
+      setLocalError("Isi alamat pengiriman lengkap.");
       return;
     }
     setLocalError(undefined);
     const fd = new FormData(e.currentTarget);
+    fd.set("paymentChannel", channel);
     for (const id of selected) fd.append("itemIds", id);
     fd.set("metodePengiriman", metode);
     fd.set("alamatPengiriman", metode === "EKSPEDISI" ? alamat.trim() : "");
@@ -197,226 +163,114 @@ export function PortalSettlementForm({
 
   if (state?.ok) {
     return (
-      <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-inset ring-emerald-200">
-        <ToastFeedback success="Pelunasan terkirim dan sedang menunggu verifikasi Admin." />
-        Pelunasan untuk produk yang dipilih terkirim dan sedang menunggu verifikasi Admin.
-      </div>
+      <p className="text-sm leading-6 text-brand-800">
+        <ToastFeedback success="Bukti pelunasan terkirim." />
+        Bukti pelunasan terkirim. Statusnya berubah setelah Seller memeriksanya.
+      </p>
     );
   }
 
+  const shopeePart = shopeeAmount + shopeeCredited;
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-6">
       {errorMessage && <FormError message={errorMessage} />}
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-bold text-sand-900">Cara pelunasan</legend>
-        {gatewayAvailable && (
-          <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${gateway ? "border-brand-500 bg-brand-50" : "border-sand-200"}`}>
-            <input type="radio" name="paymentChannel" value="GATEWAY" checked={gateway} onChange={() => setChannel("GATEWAY")} className="mt-0.5 accent-brand-600" />
-            <span><strong className="block">Bayar otomatis</strong><span className="text-xs text-sand-600">QRIS atau Virtual Account. Terverifikasi otomatis.</span></span>
-          </label>
-        )}
-        {manualAccountReady && (
-          <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${!gateway ? "border-brand-500 bg-brand-50" : "border-sand-200"}`}>
-            <input type="radio" name="paymentChannel" value="MANUAL_TRANSFER" checked={!gateway} onChange={() => setChannel("MANUAL_TRANSFER")} className="mt-0.5 accent-brand-600" />
-            <span><strong className="block">Transfer manual</strong><span className="text-xs text-sand-600">Alternatif bila gateway bermasalah; bukti diverifikasi Admin.</span></span>
-          </label>
-        )}
-      </fieldset>
-      {gwState?.error && manualAccountReady && <p className="text-xs text-amber-800">Perbarui status dahulu. Transfer manual tersedia setelah tagihan gateway dipastikan gagal atau kedaluwarsa.</p>}
-
-      <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-sand-500">
-          Pilih produk yang sudah siap untuk dilunasi
-        </p>
+      <fieldset>
+        <legend className="mb-2 text-sm font-bold text-sand-900">Produk yang dilunasi</legend>
         <div className="divide-y divide-sand-100 rounded-xl border border-sand-200">
           {items.map((item) => {
             const isPending = pendingItemIds.includes(item.id);
-            // Selectable hanya item yang belum lunas DAN tidak sedang
-            // menunggu verifikasi — item lain yang kebetulan sedang pending
-            // tidak boleh memblokir item ini dari daftar pilihan.
-            const unsettled = unsettledItemIds.includes(item.id) && !isPending;
-            const lunas = !unsettledItemIds.includes(item.id);
-            const checked = selected.has(item.id);
+            const settled = !unsettledItemIds.includes(item.id);
+            const selectable = !settled && !isPending;
             return (
               <label
                 key={item.id}
-                // iOS: beberapa in-app browser (mis. WebView WhatsApp) tidak
-                // meneruskan tap pada <label> ke <input> anaknya, sehingga
-                // checklist terasa tidak merespons sama sekali. onClick di
-                // label ini menangani toggle secara eksplisit (preventDefault
-                // mencegah toggle native ganda di browser yang forwarding-nya
-                // normal); input dibuat pointer-events-none supaya tidak
-                // pernah jadi sumber event kedua.
+                // Beberapa browser di dalam aplikasi (mis. WhatsApp di iPhone) tidak
+                // meneruskan ketukan pada label ke input, jadi pilihan ditangani di sini.
                 onClick={(e) => {
-                  if (!unsettled) return;
+                  if (!selectable) return;
                   e.preventDefault();
                   toggleItem(item.id);
                 }}
-                className={`flex items-center gap-3 px-3 py-2.5 text-sm ${unsettled ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`}
+                className={`flex items-center gap-3 px-3.5 py-3 text-sm ${selectable ? "cursor-pointer" : ""}`}
               >
-                <input
-                  type="checkbox"
-                  checked={unsettled ? checked : true}
-                  disabled={!unsettled}
-                  readOnly
-                  className="h-4 w-4 pointer-events-none accent-brand-600"
-                />
+                {selectable
+                  ? <input type="checkbox" checked={selected.has(item.id)} readOnly className="pointer-events-none h-4 w-4 shrink-0 accent-brand-600" />
+                  : <span className="w-4 shrink-0" />}
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium text-sand-800">
-                    {item.variant.namaVarian}
-                    {item.warna && <span className="ml-2 text-xs text-sand-500">({item.warna})</span>}
-                    {item.ukuran && <span className="ml-2 text-xs text-sand-500">Ukuran {item.ukuran}</span>}
-                  </span>
-                  <span className="text-xs text-sand-500">
-                    {item.jumlah} × {formatRupiah(item.hargaSaatPesan)}
-                  </span>
+                  <span className={`block break-words font-bold ${selectable ? "text-sand-900" : "text-sand-500"}`}>{item.variant.namaVarian}</span>
+                  <span className="text-sand-500">{[item.warna, item.ukuran].filter(Boolean).join(", ")}{(item.warna || item.ukuran) && " · "}{item.jumlah} × {formatRupiah(item.hargaSaatPesan)}</span>
                 </span>
-                {isPending && (
-                  <span className="shrink-0 rounded-full bg-sun-100 px-2 py-0.5 text-[10px] font-extrabold text-sun-800">
-                    Menunggu verifikasi
-                  </span>
-                )}
-                {lunas && (
-                  <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                    Lunas
-                  </span>
-                )}
+                {isPending ? <Pill tone="warn">Diperiksa Seller</Pill> : settled && <Pill tone="good">Lunas</Pill>}
               </label>
             );
           })}
         </div>
-      </div>
-
-      <GatewayMethodSelect amount={bankAmount} enabled={gateway && gatewayAvailable && previewReady} />
+      </fieldset>
 
       {selected.size > 0 && (
-        <div className={`rounded-xl px-3 py-2.5 ring-1 ring-inset ${gateway ? "bg-brand-50 text-brand-900 ring-brand-200" : "bg-sun-50 text-sun-950 ring-sun-200"}`}>
-          <p className="text-[11px] font-extrabold uppercase tracking-wider">
-            {gateway ? "Pembayaran otomatis" : "Rekening tujuan Seller"}
-          </p>
-          {gateway ? (
-            <p className={`mt-1 text-sm ${gatewayAvailable ? "" : "font-bold text-rose-700"}`}>
-              {gatewayAvailable
-                ? "Nominal mengikuti produk yang dipilih. Instruksi QRIS atau Virtual Account GDC akan tampil di portal ini."
-                : "Payment gateway sedang tidak tersedia. Coba lagi beberapa saat atau hubungi Seller."}
-            </p>
-          ) : manualAccountReady ? (
-            <TransferAccountList accounts={displayedAccounts} />
-          ) : (
-            <p className="mt-1 text-sm font-bold text-rose-700">Rekening Seller belum tersedia. Hubungi Seller sebelum melakukan transfer.</p>
-          )}
-        </div>
-      )}
-
-      {selected.size > 0 && (
-        <Field label="Metode pengiriman" required hint="Pilih salah satu opsi pengiriman untuk produk yang dilunasi.">
+        <fieldset>
+          <legend className="mb-2 text-sm font-bold text-sand-900">Cara pengiriman</legend>
           <div className="space-y-2">
-            {(Object.keys(METODE_PENGIRIMAN_LABEL) as MetodePengiriman[])
-              .filter((opt) => opt !== "SHOPEE" || shopeeEnabled)
-              .map((opt) => (
-                <label
-                  key={opt}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setMetode(opt);
-                  }}
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm ${
-                    metode === opt ? "border-brand-500 bg-sand-50 ring-1 ring-brand-500" : "border-sand-200 hover:border-sand-300"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="metodePengirimanRadio"
-                    value={opt}
-                    checked={metode === opt}
-                    readOnly
-                    className="h-4 w-4 pointer-events-none accent-brand-600"
-                  />
-                  <span className="font-medium text-sand-800">{METODE_PENGIRIMAN_LABEL[opt]}</span>
-                </label>
-              ))}
+            {shippingOptions.map((option) => (
+              <OptionCard
+                key={option}
+                name="metodePengirimanRadio"
+                value={option}
+                checked={metode === option}
+                onSelect={() => setMetode(option)}
+                title={METODE_PENGIRIMAN_LABEL[option]}
+                description={option === "SHOPEE" ? "Sebagian dibayar di Shopee, sisanya di sini. Alamat ikut Shopee." : "Seller mengirim ke alamat yang Anda tulis."}
+              />
+            ))}
           </div>
-        </Field>
+          {metode === "EKSPEDISI" && (
+            <div className="mt-3">
+              <Field label="Alamat lengkap" required>
+                <Textarea value={alamat} onChange={(e) => setAlamat(e.target.value)} rows={4} placeholder="Nama, nomor HP, jalan, kecamatan, kota, dan kode pos" required />
+              </Field>
+            </div>
+          )}
+          {metode === "SHOPEE" && (
+            <p className="mt-3 text-sm leading-6 text-sand-600">
+              Checkout juga di Shopee supaya pesanan bisa dikirim. Tidak perlu unggah buktinya.{" "}
+              {linkCheckoutShopee && <a href={linkCheckoutShopee} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-700 hover:text-brand-900">Buka Shopee</a>}
+            </p>
+          )}
+        </fieldset>
       )}
 
-      {metode === "EKSPEDISI" && (
-        <Field label="Alamat pengiriman lengkap" required hint="Tulis Nama, Nomor HP, dan alamat lengkap untuk pengiriman ekspedisi.">
-          <Textarea
-            value={alamat}
-            onChange={(e) => setAlamat(e.target.value)}
-            rows={4}
-            placeholder="Nama · No HP · Alamat lengkap (jalan, kecamatan, kota, kode pos)"
-            required
-          />
-        </Field>
+      <ChannelOptions channel={channel} onChange={setChannel} gatewayAvailable={gatewayAvailable} manualReady={manualReady} />
+      {gwState?.error && manualReady && <p className="text-sm text-sand-600">QRIS gagal dibuat? Perbarui halaman ini dulu. Transfer manual bisa dipakai setelah tagihan QRIS dipastikan gagal atau kedaluwarsa.</p>}
+      <GatewayMethodSelect amount={bankAmount} enabled={gateway && gatewayAvailable && previewReady} />
+      {!gateway && manualReady && (
+        <>
+          <TransferBox accounts={accounts} />
+          {bankAmount > 0 && <FileUploadField name="bukti" label="Bukti transfer" required />}
+        </>
       )}
 
-      {metode === "SHOPEE" && (
-        <div className="space-y-3 rounded-lg bg-orange-50 px-4 py-3 text-sm ring-1 ring-inset ring-orange-200">
-          <div>
-            {shopeeAmount + shopeeCredited > 0 && (
-              <p className="font-semibold text-orange-900">{formatRupiah(shopeeAmount + shopeeCredited)} dibayar di Shopee, sisanya dibayar di sini.</p>
-            )}
-            <p className="mt-1 text-orange-800">Ini bukan potongan harga: sebagian pembayaran dialihkan ke Shopee. Checkout di Shopee juga agar pesanan bisa dikirim. Tidak perlu unggah bukti.</p>
-            {linkCheckoutShopee && (
-              <a href={linkCheckoutShopee} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 font-semibold text-orange-700 underline">
-                Checkout di Shopee →
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-
-      {selected.size > 0 && !previewReady && (preview.key !== selectionKey || !preview.error) && (
-        <p className="rounded-xl bg-cream-soft px-4 py-3 text-sm text-sand-600">Menghitung tagihan produk dipilih...</p>
-      )}
+      {selected.size > 0 && !previewReady && !preview.error && <p role="status" className="text-sm text-sand-500">Menghitung tagihan…</p>}
       {previewReady && (
-        <div className="space-y-1.5 rounded-xl bg-cream-soft px-4 py-3 text-sm">
-          <div className="flex items-center justify-between gap-4 text-sand-600">
-            <span>{promoDiscount > 0 ? "Harga produk sebelum promo" : "Harga produk dipilih"}</span>
-            <span>{formatRupiah(priceBeforePromo)}</span>
+        <dl className="space-y-2 border-t border-sand-200 pt-4 text-sm">
+          <Row label="Harga produk" value={formatRupiah(priceBeforePromo)} />
+          {promoDiscount > 0 && <Row label="Promo" value={`−${formatRupiah(promoDiscount)}`} />}
+          {dpCovered > 0 && <Row label="DP yang sudah dibayar" value={`−${formatRupiah(dpCovered)}`} />}
+          {shopeePart > 0 && <Row label="Dibayar di Shopee" value={`−${formatRupiah(shopeePart)}`} />}
+          <div className="flex items-baseline justify-between gap-4 pt-1">
+            <dt className="font-bold text-sand-900">Bayar sekarang</dt>
+            <dd className="text-2xl font-extrabold tracking-tight tabular-nums text-sand-900">{formatRupiah(bankAmount)}</dd>
           </div>
-          {promoDiscount > 0 && (
-            <div className="flex items-center justify-between gap-4 text-emerald-700">
-              <span>Promo produk dipilih</span>
-              <span>−{formatRupiah(promoDiscount)}</span>
-            </div>
-          )}
-          <div className="flex items-center justify-between gap-4 text-sand-600">
-            <span>DP diperhitungkan</span>
-            <span>−{formatRupiah(dpCovered)}</span>
-          </div>
-          {shopeeAmount + shopeeCredited > 0 && (
-            <div className="flex items-center justify-between gap-4 text-orange-800">
-              <span>Dibayar di Shopee</span>
-              <span>−{formatRupiah(shopeeAmount + shopeeCredited)}</span>
-            </div>
-          )}
-          <div className="flex items-center justify-between gap-4 border-t border-sand-200 pt-2">
-            <span className="font-bold text-sand-800">{gateway ? "Tagihan QRIS / Virtual Account" : "Nominal transfer manual"}</span>
-            <span className="text-lg font-extrabold text-sand-900">{formatRupiah(bankAmount)}</span>
-          </div>
-          {gateway && <p className="text-xs text-sand-500">Biaya layanan metode pembayaran, jika ada, ditampilkan saat tagihan dibuat.</p>}
-        </div>
+        </dl>
       )}
 
-      {!gateway && bankAmount > 0 && (
-        <FileUploadField name="bukti" label="Bukti transfer" hint="JPG, PNG, WEBP, atau PDF (maks 4MB)." required />
-      )}
-      {gateway && (
-        <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800 ring-1 ring-inset ring-brand-200">
-          Instruksi QRIS atau Virtual Account akan ditampilkan setelah tagihan dibuat.
-        </p>
-      )}
-
-      <Button
-        type="submit"
-        className="w-full"
-        disabled={pending || !previewReady || (gateway ? !gatewayAvailable : !manualAccountReady)}
-      >
-        {pending ? "Mengirim…" : "Kirim pelunasan"}
+      <Button type="submit" loading={pending} className="min-h-12 w-full text-base" disabled={!previewReady || (gateway ? !gatewayAvailable : !manualReady)}>
+        {gateway ? (previewReady ? `Bayar ${formatRupiah(bankAmount)}` : "Bayar") : bankAmount > 0 || !previewReady ? "Kirim bukti transfer" : "Kirim"}
       </Button>
     </form>
   );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return <div className="flex items-baseline justify-between gap-4"><dt className="text-sand-600">{label}</dt><dd className="tabular-nums text-sand-900">{value}</dd></div>;
 }

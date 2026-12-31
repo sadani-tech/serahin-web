@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { CHECKOUT_GROUP_STATUS, COMMERCE_ORDER_STATUS } from "@/lib/domain";
 import { formatRupiah, formatTanggal } from "@/lib/format";
+import { Notice, PageHeader, Pill } from "@/components/page";
+import { Card } from "@/components/ui";
 import { ProofViewerButton } from "@/components/ProofViewerButton";
 import { CheckoutGroupUploadForm, type ManualTransferAccount } from "./CheckoutGroupUploadForm";
 
@@ -21,27 +24,6 @@ type CheckoutGroupDetail = {
   manualTransfers: ManualTransferAccount[];
 };
 
-const STATUS_LABEL: Record<CheckoutGroupDetail["status"], string> = {
-  AWAITING_PAYMENT: "Belum bayar",
-  PENDING_VERIFICATION: "Menunggu verifikasi",
-  PAID: "Lunas",
-  REJECTED: "Ditolak",
-  CANCELLED: "Dibatalkan",
-};
-
-const ORDER_STATUS_LABEL: Record<string, string> = {
-  SUBMITTED: "Menunggu konfirmasi",
-  AWAITING_DOWN_PAYMENT: "Belum bayar",
-  DOWN_PAYMENT_RECEIVED: "DP diterima",
-  PAID: "Lunas",
-  IN_PRODUCTION: "Diproses",
-  READY_TO_SHIP: "Siap dikirim",
-  SHIPPED: "Dikirim",
-  COMPLETED: "Selesai",
-  CANCELLED: "Dibatalkan",
-  REJECTED: "Ditolak",
-};
-
 export default async function CheckoutGroupDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   let group: CheckoutGroupDetail;
@@ -52,63 +34,37 @@ export default async function CheckoutGroupDetailPage({ params }: { params: Prom
     throw error;
   }
 
-  return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
-      <Link href="/account/checkout-groups" className="text-sm font-bold text-sand-500 hover:text-brand-700">← Checkout Gabungan</Link>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Checkout Gabungan</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-sand-900 sm:text-3xl">{group.orders.length} Batch PO</h1>
-        </div>
-        <span className="rounded-full bg-brand-100 px-3 py-1 text-xs font-extrabold text-brand-800">{STATUS_LABEL[group.status]}</span>
-      </div>
-      <p className="mt-1 text-sm text-sand-500">Dibuat {formatTanggal(group.createdAt)}</p>
+  const status = CHECKOUT_GROUP_STATUS[group.status];
+  const payable = group.status === "AWAITING_PAYMENT" || group.status === "REJECTED";
 
-      <section className="mt-6 overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-sm">
-        <div className="border-b border-sand-100 bg-sand-50/70 px-5 py-3"><p className="text-xs font-bold uppercase tracking-wide text-sand-500">Rincian per Batch PO</p></div>
+  return (
+    <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
+      <PageHeader back={{ href: "/account/checkout-groups", label: "Checkout gabungan" }} title={`${group.orders.length} pesanan, satu transfer`} description={`Dibuat ${formatTanggal(group.createdAt)}`} badge={<Pill tone={status.tone}>{status.label}</Pill>} />
+
+      {group.status === "REJECTED" && <Notice tone="danger">Bukti transfer ditolak{group.rejectionReason ? `: ${group.rejectionReason}` : "."} Kirim ulang bukti yang benar di bawah.</Notice>}
+      {group.status === "PENDING_VERIFICATION" && <Notice>Seller sedang memeriksa bukti transfer Anda. {group.paymentProofFile && <ProofViewerButton url={group.paymentProofFile} className="font-bold text-brand-700 hover:text-brand-900" />}</Notice>}
+
+      <div className={payable ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start" : ""}>
+      <Card className={payable ? "lg:order-2" : ""}>
         <ul className="divide-y divide-sand-100">
           {group.orders.map((o) => (
-            <li key={o.orderId} className="flex items-center justify-between gap-3 px-5 py-3">
-              <div>
-                <Link href={`/account/orders/${o.orderId}`} className="font-bold text-sand-900 hover:text-brand-700">{o.campaignTitle}</Link>
-                <p className="text-xs text-sand-500">{ORDER_STATUS_LABEL[o.status] ?? o.status}</p>
-              </div>
-              <p className="font-extrabold text-brand-700">{formatRupiah(o.allocatedAmount)}</p>
+            <li key={o.orderId}>
+              <Link href={`/account/orders/${o.orderId}`} className="flex items-start justify-between gap-4 px-4 py-4 text-sm hover:bg-sand-50 sm:px-5">
+                <span className="min-w-0"><span className="block break-words font-bold text-sand-900">{o.campaignTitle}</span><span className="mt-0.5 block text-sand-500">{COMMERCE_ORDER_STATUS[o.status] ?? o.status}</span></span>
+                <strong className="shrink-0 tabular-nums text-sand-900">{formatRupiah(o.allocatedAmount)}</strong>
+              </Link>
             </li>
           ))}
         </ul>
-        <div className="flex items-center justify-between gap-3 border-t border-sand-100 bg-sand-50/70 px-5 py-3">
-          <p className="text-sm font-bold text-sand-700">Total dibayarkan</p>
-          <p className="text-lg font-extrabold text-brand-700">{formatRupiah(group.totalAmountTarget)}</p>
+        <div className="flex items-baseline justify-between gap-3 border-t border-sand-200 bg-sand-50 px-4 py-4 sm:px-5">
+          <p className="text-sm font-bold text-sand-900">{payable ? "Total transfer" : "Total"}</p>
+          <p className="text-lg font-extrabold tabular-nums text-sand-900">{formatRupiah(group.totalAmountTarget)}</p>
         </div>
-      </section>
+      </Card>
 
-      {group.status === "AWAITING_PAYMENT" && (
-        <div className="mt-6"><CheckoutGroupUploadForm checkoutGroupId={group.id} manualTransfers={group.manualTransfers} /></div>
-      )}
-
-      {group.status === "PENDING_VERIFICATION" && (
-        <div className="mt-6 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4">
-          <p className="font-bold text-brand-800">Bukti transfer sudah diterima.</p>
-          <p className="mt-1 text-sm text-brand-700">Menunggu verifikasi dari Seller. Status seluruh Batch PO di atas akan otomatis diperbarui setelah diverifikasi.</p>
-          {group.paymentProofFile && <ProofViewerButton url={group.paymentProofFile} className="mt-2 font-bold text-brand-700 hover:underline" />}
-        </div>
-      )}
-
-      {group.status === "REJECTED" && (
-        <div className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4">
-          <p className="font-bold text-rose-800">Bukti transfer ditolak.</p>
-          {group.rejectionReason && <p className="mt-1 text-sm text-rose-700">Alasan: {group.rejectionReason}</p>}
-          <div className="mt-3"><CheckoutGroupUploadForm checkoutGroupId={group.id} manualTransfers={group.manualTransfers} /></div>
-        </div>
-      )}
-
-      {group.status === "PAID" && (
-        <div className="mt-6 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4">
-          <p className="font-bold text-brand-800">Checkout gabungan selesai dibayar.</p>
-          <p className="mt-1 text-sm text-brand-700">Terverifikasi {group.verifiedAt ? formatTanggal(group.verifiedAt) : ""}. Lihat detail tiap Batch PO untuk status pengiriman.</p>
-        </div>
-      )}
+      {payable && <CheckoutGroupUploadForm checkoutGroupId={group.id} manualTransfers={group.manualTransfers} total={group.totalAmountTarget} />}
+      </div>
+      {group.status === "PAID" && <p className="text-sm text-sand-500">Pembayaran diterima{group.verifiedAt ? ` pada ${formatTanggal(group.verifiedAt)}` : ""}. Buka tiap pesanan untuk melihat pengirimannya.</p>}
     </main>
   );
 }

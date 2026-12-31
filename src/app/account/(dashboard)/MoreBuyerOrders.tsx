@@ -3,13 +3,16 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LinkButton } from "@/components/ui";
+import { PageIcon, Pill } from "@/components/page";
+import { buyerProgress, buyerStep } from "@/lib/buyer-order";
+import { ORDER_PROGRESS_LABEL, orderProgressTone } from "@/lib/domain";
 import { formatRupiah, formatTanggal } from "@/lib/format";
+import type { OrderProgressStatus } from "@/lib/types";
 import { loadBuyerOrders } from "./orders-actions";
 import type { Dashboard } from "./page";
 
 type Order = Dashboard["orders"][number];
-const actions: Record<string, string> = { PAY_DOWN_PAYMENT: "Bayar DP", WAIT_VERIFICATION: "Menunggu verifikasi", REUPLOAD_PAYMENT: "Unggah ulang bukti", PAY_SETTLEMENT: "Bayar pelunasan", COMPLETE_SHIPPING: "Lengkapi pengiriman", TRACK_SHIPMENT: "Lacak pesanan", NONE: "Lihat detail" };
-const progressLabels: Record<string, string> = { OPEN: "Open", CLOSED: "Closed", PRODUCTION: "Produksi", SHIPMENT: "Pengiriman", PACKING: "Siap kirim", DELIVERED: "Terkirim", COMPLETED: "Selesai", SUPPLIER_PROCESSING: "Diproses supplier", INTERNATIONAL_TRANSIT: "Transit internasional", ARRIVED_INDONESIA: "Tiba di Indonesia", QUALITY_CHECK: "Pemeriksaan kualitas", READY_TO_SHIP: "Siap dikirim", SHIPPED: "Dikirim", CANCELLED: "Dibatalkan", REJECTED: "Ditolak" };
 
 export function MoreBuyerOrders({ status, initialPage, totalPages, initialCount, total }: { status: string; initialPage: number; totalPages: number; initialCount: number; total: number }) {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -34,18 +37,52 @@ export function MoreBuyerOrders({ status, initialPage, totalPages, initialCount,
     observer.observe(trigger.current);
     return () => observer.disconnect();
   }, [error, page, totalPages, load]);
-  return <div className="mt-4 space-y-4" aria-live="polite">
-    {orders.map((order) => <OrderCard key={order.id} order={order}/>)}
-    {page < totalPages && <div ref={trigger} className="flex flex-col items-center gap-2 py-4"><p className="text-xs text-sand-500">Menampilkan {initialCount + orders.length} dari {total} pesanan</p><button type="button" disabled={busy} onClick={() => void load()} className="min-h-11 rounded-xl border border-brand-300 bg-white px-6 text-sm font-bold text-brand-700 disabled:opacity-60">{busy ? "Memuat pesanan..." : "Muat pesanan berikutnya"}</button>{error && <p role="alert" className="text-sm text-rose-700">{error}</p>}</div>}
+  return <div className="space-y-3" aria-live="polite">
+    {orders.length > 0 && <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">{orders.map((order) => <OrderCard key={order.id} order={order} />)}</div>}
+    {page < totalPages && <div ref={trigger} className="flex flex-col items-center gap-2 py-4"><p className="text-xs text-sand-500">Menampilkan {initialCount + orders.length} dari {total} pesanan</p><button type="button" disabled={busy} onClick={() => void load()} className="min-h-11 rounded-full border border-sand-300 bg-white px-6 text-sm font-bold text-sand-800 hover:bg-sand-50 disabled:opacity-60">{busy ? "Memuat…" : "Tampilkan lebih banyak"}</button>{error && <p role="alert" className="text-sm text-rose-700">{error}</p>}</div>}
     {page >= totalPages && total > initialCount && <p className="py-4 text-center text-xs text-sand-500">Semua {total} pesanan sudah ditampilkan.</p>}
   </div>;
 }
 
 export function OrderCard({ order }: { order: Order }) {
-  const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
-  const thumb = order.items[0]?.salesEventItem?.displayImages[0] ?? order.items[0]?.salesEventItem?.productVariant.images[0] ?? null;
-  return <article className="overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-sm">
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sand-100 bg-sand-50 px-4 py-3 text-xs"><span className="font-bold text-sand-500">Dipesan {formatTanggal(order.createdAt)}</span><div className="flex flex-wrap gap-1.5"><span className="rounded-full bg-sun-100 px-2.5 py-1 font-bold text-sun-900">{order.paymentStatus === "PAID" ? "Lunas" : order.paymentStatus === "DOWN_PAYMENT" ? "DP diterima" : "Belum bayar"}</span><span className="rounded-full bg-brand-100 px-2.5 py-1 font-bold text-brand-800">{progressLabels[order.orderProgressStatus] ?? order.orderProgressStatus}</span></div></div>
-    <div className="flex gap-3 p-4 sm:p-5">{thumb ? <Image unoptimized src={thumb} alt="" width={64} height={64} className="h-16 w-16 shrink-0 rounded-xl object-cover"/> : <div className="h-16 w-16 shrink-0 rounded-xl bg-sand-100"/>}<div className="min-w-0 flex-1"><Link href={`/account/orders/${order.id}`} className="block font-extrabold text-sand-900">{order.salesEvent.title}</Link><p className="mt-1 text-sm text-sand-500">{itemCount} item{order.items[0]?.variantNameSnapshot ? ` · ${order.items[0].variantNameSnapshot}` : ""}</p>{order.rejectionReason && <p className="mt-2 rounded-lg bg-rose-50 p-2 text-sm text-rose-800">Pembayaran ditolak: {order.rejectionReason}</p>}<div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-sand-100 pt-3"><div><p className="text-xs text-sand-500">Total pesanan</p><p className="text-lg font-extrabold text-brand-700">{formatRupiah(order.billing.total)}</p>{order.billing.remaining > 0 && <p className="text-xs text-sun-800">Sisa {formatRupiah(order.billing.remaining)}</p>}</div><Link href={`/account/orders/${order.id}`} className="inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-4 text-sm font-bold text-white">{actions[order.nextAction] ?? "Lihat detail"}</Link></div></div></div>
-  </article>;
+  const step = buyerStep(order);
+  const progress = buyerProgress(order);
+  const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const first = order.items[0];
+  const thumb = first?.salesEventItem?.displayImages[0] ?? first?.salesEventItem?.productVariant.images[0] ?? null;
+  const more = order.items.length - 1;
+  const href = `/account/orders/${order.id}`;
+  return (
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-sm transition hover:border-brand-300">
+      <Link href={href} className="flex flex-1 gap-3.5 p-4 sm:gap-4 sm:p-5">
+        {thumb ? <Image unoptimized src={thumb} alt="" width={72} height={72} className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-xl bg-sand-100 object-cover" /> : <span className="grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-xl bg-sand-100 text-sand-400"><PageIcon name="bag" /></span>}
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+            <span className="min-w-0 break-words font-extrabold leading-6 text-sand-900">{order.salesEvent.title}</span>
+            <Pill tone={orderProgressTone(progress)}>{ORDER_PROGRESS_LABEL[progress as OrderProgressStatus] ?? progress}</Pill>
+          </span>
+          {first?.variantNameSnapshot && <span className="mt-0.5 block text-sm text-sand-600">{first.variantNameSnapshot}{more > 0 && ` dan ${more} produk lain`}</span>}
+          <span className="mt-0.5 block text-xs text-sand-500">{units} barang · dipesan {formatTanggal(order.createdAt)}</span>
+        </span>
+      </Link>
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-t border-sand-100 px-4 py-3 sm:px-5">
+        {step.kind === "pay" ? (
+          <>
+            <p className="min-w-0"><span className="block text-xs text-sand-500">{step.amountLabel}</span><strong className="tabular-nums text-sand-900">{formatRupiah(step.amount)}</strong></p>
+            <LinkButton href={`/portal/${order.publicToken}#bayar`} className="min-h-10">{step.cta}</LinkButton>
+            {step.tone === "danger" && <p className="w-full text-sm text-rose-700">{step.title}. {step.description}</p>}
+          </>
+        ) : (
+          <>
+            <p className="min-w-0"><span className="block text-xs text-sand-500">Total pesanan</span><strong className="tabular-nums text-sand-900">{formatRupiah(order.billing.total)}</strong></p>
+            {step.kind === "track"
+              ? <LinkButton href={`${href}#pengiriman`} variant="secondary" className="min-h-10">{step.cta}</LinkButton>
+              : step.kind === "wait"
+                ? <span className="flex items-center gap-1.5 text-sm font-bold text-sand-600"><PageIcon name="clock" className="h-4 w-4 shrink-0" />{order.nextAction === "WAIT_VERIFICATION" ? "Pembayaran diperiksa" : "Alamat belum ada"}</span>
+                : order.paymentStatus === "PAID" && <span className="flex items-center gap-1.5 text-sm font-bold text-brand-700"><PageIcon name="check" className="h-4 w-4 shrink-0" />Lunas</span>}
+          </>
+        )}
+      </div>
+    </article>
+  );
 }
