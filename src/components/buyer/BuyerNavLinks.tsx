@@ -8,6 +8,7 @@ const BUYER_LINKS = [
   SHOP,
   { href: "/account", label: "Pesanan", active: (path: string) => path === "/account" || path.startsWith("/account/orders") || path.startsWith("/portal") },
   { href: "/account/checkout-groups", label: "Checkout gabungan", active: (path: string) => path.startsWith("/account/checkout-groups") },
+  { href: "/account/reseller", label: "Reseller", active: (path: string) => path.startsWith("/account/reseller") },
 ];
 const GUEST_LINKS = [SHOP, { href: "/contact", label: "Bantuan", active: () => false }];
 

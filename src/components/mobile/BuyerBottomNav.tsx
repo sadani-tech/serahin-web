@@ -37,7 +37,8 @@ export function BuyerBottomNav({ role }: { role?: UserRole }) {
   if (hasOwnFlow(pathname)) return null;
   if (!isBuyer && !isShopping(pathname) && pathname !== "/cart") return null;
 
-  const onProfile = under(pathname, "/account/profile");
+  // Halaman reseller dibuka dari menu Akun.
+  const onProfile = under(pathname, "/account/profile") || under(pathname, "/account/reseller");
   const items = [
     { href: "/catalog", label: "Belanja", active: isShopping(pathname), icon: <path d="M4 9h16l-1 11H5L4 9Zm4 0V7a4 4 0 0 1 8 0v2" /> },
     { href: "/cart", label: "Keranjang", active: pathname === "/cart", badge: count, icon: <><path d="M3 4h2l2.4 11h10.2L20 7H6" /><circle cx="9" cy="19.5" r="1.3" /><circle cx="16" cy="19.5" r="1.3" /></> },
