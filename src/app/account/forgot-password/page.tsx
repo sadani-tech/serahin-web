@@ -4,5 +4,5 @@ import { forgotPasswordAction } from "@/lib/buyer-auth-actions";
 
 export default async function ForgotPasswordPage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
   const { email = "" } = await searchParams;
-  return <AuthShell title="Buat atau reset kata sandi" copy="Kami akan mengirim tautan aman jika email terdaftar."><AuthForm action={forgotPasswordAction} submit="Kirim tautan reset" fields={[{ name: "email", label: "Email", type: "email", autoComplete: "email", defaultValue: email }]} footer={{ href: "/account/login", label: "Kembali ke halaman masuk" }} /></AuthShell>;
+  return <AuthShell title="Lupa kata sandi" copy="Tulis email akun Anda. Jika terdaftar, kami kirim tautan untuk membuat kata sandi baru."><AuthForm action={forgotPasswordAction} submit="Kirim tautan" fields={[{ name: "email", label: "Email", type: "email", autoComplete: "email", defaultValue: email }]} footer={{ href: "/account/login", label: "Kembali ke halaman masuk" }} /></AuthShell>;
 }

@@ -41,7 +41,7 @@ export async function submitPortalPayment(
       if (!alamat) {
         return {
           error:
-            "Alamat pengiriman lengkap wajib diisi untuk Manual by Ekspedisi.",
+            "Alamat pengiriman lengkap wajib diisi untuk pengiriman lewat ekspedisi.",
         };
       }
       fd.set("alamatPengiriman", alamat);
@@ -120,7 +120,7 @@ export async function submitPortalSettlement(
     const alamat = String(formData.get("alamatPengiriman") ?? "").trim();
     if (metode === "EKSPEDISI") {
       if (!alamat) {
-        return { error: "Alamat pengiriman lengkap wajib diisi untuk Manual by Ekspedisi." };
+        return { error: "Alamat pengiriman lengkap wajib diisi untuk pengiriman lewat ekspedisi." };
       }
       fd.set("alamatPengiriman", alamat);
     }
@@ -181,7 +181,7 @@ export async function startPortalGatewayPayment(
       if (!alamat) {
         return {
           error:
-            "Alamat pengiriman lengkap wajib diisi untuk Manual by Ekspedisi.",
+            "Alamat pengiriman lengkap wajib diisi untuk pengiriman lewat ekspedisi.",
         };
       }
       body.alamatPengiriman = alamat;

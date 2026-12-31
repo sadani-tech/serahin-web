@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import { api, ApiError } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
 import { PublicFooter } from "@/components/PublicFooter";
-import { SerahinLogo } from "@/components/brand";
-import { PortalLinkBox } from "./PortalLinkBox";
+import { BuyerHeader } from "@/components/buyer/BuyerHeader";
+import { PageIcon } from "@/components/page";
+import { LinkButton } from "@/components/ui";
 import { ClearDraft } from "./ClearDraft";
 import { ConversionEvent } from "@/components/ConversionEvent";
-import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 type SuccessOrder = {
   namaPembeli: string;
   tokenAkses: string;
-  namaProduk: string;
+  campaign: { namaProduk: string };
   items: {
     id: string;
     jumlah: number;
@@ -53,71 +53,35 @@ export default async function PublicOrderSuccessPage({
   const totalQty = order.items.reduce((s, it) => s + it.jumlah, 0);
 
   return (
-    <div className="bg-serahin-dots relative min-h-full py-10">
+    <div className="flex min-h-full flex-1 flex-col bg-cream-soft">
       <ConversionEvent name="order_submitted" value={total} itemCount={totalQty} />
       <ClearDraft campaign={campaign} />
-      <div
-        aria-hidden="true"
-        className="bg-serahin-sunburst pointer-events-none absolute inset-x-0 top-0 h-72"
-      />
-      <div className="relative mx-auto max-w-lg space-y-6 px-4">
-        <div className="flex flex-col items-center text-center">
-          <SerahinLogo size="md" layout="stacked" />
-          <div className="mx-auto mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-2xl ring-4 ring-brand-50">
-            ✓
+      <BuyerHeader />
+      <main className="dashboard-main mx-auto w-full max-w-xl flex-1 space-y-5 px-4 py-6 sm:py-10">
+        <section className="rounded-3xl border border-sand-200 bg-gradient-to-br from-brand-50 via-white to-sun-50 p-6 text-center shadow-sm sm:p-8">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-brand-700"><PageIcon name="check" className="h-7 w-7" /></span>
+          <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-sand-900">Pesanan terkirim</h1>
+          <p className="mt-2 text-sm leading-6 text-sand-600">Terima kasih, {order.namaPembeli}. Seller akan memeriksa pembayaran Anda. Perkembangannya bisa dilihat di Pesanan saya.</p>
+          <div className="mt-6 grid gap-2 sm:grid-cols-2">
+            <LinkButton href={`/portal/${order.tokenAkses}`} className="min-h-12 text-base">Lihat pesanan</LinkButton>
+            <LinkButton href="/catalog" variant="secondary" className="min-h-12 text-base">Belanja lagi</LinkButton>
           </div>
-          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-sand-900">
-            Pesanan terkirim!
-          </h1>
-          <p className="mt-1 text-sm text-sand-500">
-            Terima kasih. Pesanan Anda sedang menunggu verifikasi Admin.
-          </p>
-        </div>
+        </section>
 
-        <div className="overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-lg">
-          <div className="border-b border-sand-100 px-5 py-3">
-            <h2 className="text-sm font-semibold text-sand-900">
-              Ringkasan pesanan
-            </h2>
-          </div>
-          <dl className="divide-y divide-sand-100 text-sm">
-            <Row label="Produk" value={order.namaProduk} />
-            {order.items.map((it, i) => (
-              <Row
-                key={`${it.id}-${i}`}
-                label={it.variant.namaVarian}
-                value={`${it.jumlah} × ${formatRupiah(Number(it.hargaSaatPesan))}`}
-              />
+        <section className="rounded-2xl border border-sand-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="text-base font-extrabold text-sand-900">{order.campaign.namaProduk}</h2>
+          <ul className="mt-3 divide-y divide-sand-100 text-sm">
+            {order.items.map((item) => (
+              <li key={item.id} className="flex items-baseline justify-between gap-3 py-2.5">
+                <span className="text-sand-700">{item.variant.namaVarian} <span className="text-sand-500">× {item.jumlah}</span></span>
+                <strong className="whitespace-nowrap text-sand-900">{formatRupiah(Number(item.hargaSaatPesan) * item.jumlah)}</strong>
+              </li>
             ))}
-            <Row label="Total unit" value={`${totalQty} unit`} />
-            <Row label="Perkiraan total" value={formatRupiah(total)} />
-            <Row label="Atas nama" value={order.namaPembeli} />
-          </dl>
-        </div>
-
-        <div className="rounded-2xl border border-sand-200 bg-white p-5 shadow-lg">
-          <p className="mb-1 text-sm font-semibold text-sand-900">
-            Pesanan sudah tersimpan di akunmu
-          </p>
-          <p className="mb-3 text-xs text-sand-500">
-            Buka Pesanan untuk melihat pembayaran dan status terbaru tanpa mencari link lagi.
-          </p>
-          <Link href="/account" className="mb-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-600 px-4 text-sm font-extrabold text-white">Lihat Pesanan</Link>
-          <p className="mb-2 text-xs font-bold text-sand-500">Tautan cadangan pesanan</p>
-          <PortalLinkBox token={order.tokenAkses} />
-        </div>
-
-        <PublicFooter />
-      </div>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between px-5 py-3">
-      <dt className="text-sand-500">{label}</dt>
-      <dd className="font-medium text-sand-900">{value}</dd>
+          </ul>
+          <p className="flex items-baseline justify-between gap-3 border-t border-sand-200 pt-3 text-sm font-extrabold text-sand-900"><span>Harga barang ({totalQty})</span><span>{formatRupiah(total)}</span></p>
+        </section>
+      </main>
+      <PublicFooter />
     </div>
   );
 }
