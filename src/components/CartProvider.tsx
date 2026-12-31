@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/components/Toast";
-import { pickPromo, type PromoRule } from "@/lib/quantity-promo";
+import { pickPricing, type PromoRule } from "@/lib/quantity-promo";
 
 export type CartItem = {
   variantId: string;
@@ -11,6 +11,8 @@ export type CartItem = {
   promoMinQuantity?: number | null;
   promoRules?: PromoRule[] | null;
   promoDiscountPerUnit?: number | string | null;
+  /** Harga khusus akun ini di toko tersebut; null bila bukan reseller. */
+  resellerPrice?: number | null;
   quantity: number;
   selectedColor?: string;
   selectedSize?: string;
@@ -66,6 +68,7 @@ type RemoteCart = {
     promoMinQuantity?: number | null;
     promoRules?: PromoRule[] | null;
     promoDiscountPerUnit?: number | string | null;
+    resellerPrice?: number | null;
     quantity: number;
     selectedColor: string | null;
     selectedSize: string | null;
@@ -104,7 +107,7 @@ function remoteToDraft(remote: RemoteCart): CartDraft {
     endsAt: remote.salesEvent.endsAt,
     items: remote.items.filter((item) => item.price !== null).map((item) => ({
       variantId: item.variantId, name: item.name, price: item.price!, quantity: item.quantity,
-      ...pickPromo(item),
+      ...pickPricing(item),
       selectedColor: item.selectedColor ?? undefined, selectedSize: item.selectedSize ?? undefined, image: item.image, colors: item.colors, sizes: item.sizes,
       eligible: item.eligible, invalidReason: item.invalidReason,
     })),
@@ -169,12 +172,12 @@ export function CartProvider({ authenticated, children }: { authenticated: boole
             const items = cart.items.map((item) => {
               const remote = data.items.find((candidate) => candidate.variantId === item.variantId && (candidate.selectedColor ?? "") === (item.selectedColor ?? "") && (candidate.selectedSize ?? "") === (item.selectedSize ?? ""));
               if (!remote || remote.price == null) return item;
-              const promo = pickPromo(remote);
+              const pricing = pickPricing(remote);
               const colors = remote.colors ?? [];
               const sizes = remote.sizes ?? [];
-              if (item.price === remote.price && JSON.stringify(pickPromo(item)) === JSON.stringify(promo) && JSON.stringify(item.colors ?? []) === JSON.stringify(colors) && JSON.stringify(item.sizes ?? []) === JSON.stringify(sizes) && item.eligible === remote.eligible && item.invalidReason === remote.invalidReason) return item;
+              if (item.price === remote.price && JSON.stringify(pickPricing(item)) === JSON.stringify(pricing) && JSON.stringify(item.colors ?? []) === JSON.stringify(colors) && JSON.stringify(item.sizes ?? []) === JSON.stringify(sizes) && item.eligible === remote.eligible && item.invalidReason === remote.invalidReason) return item;
               changed = true;
-              return { ...item, price: remote.price, ...promo, colors, sizes, eligible: remote.eligible, invalidReason: remote.invalidReason };
+              return { ...item, price: remote.price, ...pricing, colors, sizes, eligible: remote.eligible, invalidReason: remote.invalidReason };
             });
             return changed ? { ...cart, items } : cart;
           });
@@ -228,7 +231,7 @@ export function CartProvider({ authenticated, children }: { authenticated: boole
       const existingItem = existingCart?.items.find((candidate) => sameItem(candidate, item));
       const items = existingItem
         ? existingCart!.items.map((candidate) => sameItem(candidate, item)
-          ? { ...candidate, price: item.price, ...pickPromo(item), quantity: candidate.quantity + item.quantity }
+          ? { ...candidate, price: item.price, ...pickPricing(item), quantity: candidate.quantity + item.quantity }
           : candidate)
         : [...(existingCart?.items ?? []), item];
       draftForEvent = { ...event, items };
@@ -315,8 +318,13 @@ export function CartProvider({ authenticated, children }: { authenticated: boole
 
   const setActiveEvent = useCallback((salesEventId: string) => setActiveEventId(salesEventId), []);
 
+  // Keranjang di perangkat ini bisa berasal dari sesi reseller yang sudah keluar.
+  const shownCarts = useMemo(() => authenticated ? carts : carts.map((cart) => ({
+    ...cart, items: cart.items.map((item) => ({ ...item, resellerPrice: null })),
+  })), [authenticated, carts]);
+
   const value = useMemo(() => ({
-    carts,
+    carts: shownCarts,
     activeEventId: activeEventId && carts.some((c) => c.salesEventId === activeEventId) ? activeEventId : (carts[0]?.salesEventId ?? null),
     setActiveEvent,
     count: carts.reduce((sum, c) => sum + c.items.reduce((s, item) => s + item.quantity, 0), 0),
@@ -330,7 +338,7 @@ export function CartProvider({ authenticated, children }: { authenticated: boole
     removeItem,
     clearOne,
     clearAll,
-  }), [activeEventId, addItem, authenticated, carts, clearAll, clearOne, ready, removeItem, setActiveEvent, setColor, setSize, setQuantity, syncCart]);
+  }), [activeEventId, addItem, authenticated, carts, clearAll, clearOne, ready, removeItem, setActiveEvent, setColor, setSize, setQuantity, shownCarts, syncCart]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

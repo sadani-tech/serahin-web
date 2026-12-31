@@ -254,7 +254,7 @@ export function PortalSettlementForm({
       {previewReady && (
         <dl className="space-y-2 border-t border-sand-200 pt-4 text-sm">
           <Row label="Harga produk" value={formatRupiah(priceBeforePromo)} />
-          {promoDiscount > 0 && <Row label="Promo" value={`−${formatRupiah(promoDiscount)}`} />}
+          {promoDiscount > 0 && <Row label="Potongan harga" value={`−${formatRupiah(promoDiscount)}`} />}
           {dpCovered > 0 && <Row label="DP yang sudah dibayar" value={`−${formatRupiah(dpCovered)}`} />}
           {shopeePart > 0 && <Row label="Dibayar di Shopee" value={`−${formatRupiah(shopeePart)}`} />}
           <div className="flex items-baseline justify-between gap-4 pt-1">
