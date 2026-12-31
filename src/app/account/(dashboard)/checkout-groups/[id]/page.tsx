@@ -6,7 +6,8 @@ import { formatRupiah, formatTanggal } from "@/lib/format";
 import { Notice, PageHeader, Pill } from "@/components/page";
 import { Card } from "@/components/ui";
 import { ProofViewerButton } from "@/components/ProofViewerButton";
-import { CheckoutGroupUploadForm, type ManualTransferAccount } from "./CheckoutGroupUploadForm";
+import type { TransferAccount } from "@/components/TransferAccountList";
+import { CheckoutGroupUploadForm } from "./CheckoutGroupUploadForm";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ type CheckoutGroupDetail = {
   rejectionReason: string | null;
   createdAt: string;
   orders: { orderId: string; publicToken: string; campaignTitle: string; status: string; allocatedAmount: number }[];
-  manualTransfers: ManualTransferAccount[];
+  manualTransfers: TransferAccount[];
 };
 
 export default async function CheckoutGroupDetailPage({ params }: { params: Promise<{ id: string }> }) {

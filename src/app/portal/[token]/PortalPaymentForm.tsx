@@ -84,13 +84,13 @@ export function PortalPaymentForm({
         <p className="text-2xl font-extrabold tracking-tight tabular-nums text-sand-900">{formatRupiah(amountDue)}</p>
       </div>
 
-      {!lockInitialChannel && <ChannelOptions channel={channel} onChange={setChannel} gatewayAvailable={gatewayAvailable} manualReady={manualReady} />}
+      {!lockInitialChannel && <ChannelOptions channel={channel} onChange={setChannel} gatewayAvailable={gatewayAvailable} accounts={accounts} />}
       {gwState?.error && manualReady && <p className="text-sm text-sand-600">QRIS gagal dibuat? Perbarui halaman ini dulu. Transfer manual bisa dipakai setelah tagihan QRIS dipastikan gagal atau kedaluwarsa.</p>}
       <GatewayMethodSelect amount={amountDue} enabled={gateway && gatewayAvailable} />
 
       {!gateway && manualReady && (
         <>
-          <TransferBox accounts={accounts} />
+          <TransferBox accounts={accounts} amount={amountDue} />
           <FileUploadField name="bukti" label="Bukti transfer" required />
         </>
       )}

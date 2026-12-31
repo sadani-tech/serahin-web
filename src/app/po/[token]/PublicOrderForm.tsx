@@ -20,7 +20,7 @@ import { createPublicOrder } from "../actions";
 import type { PublicOrderState } from "../constants";
 import { publicSite } from "@/lib/public-site";
 import { BuyerAccessModal } from "@/components/BuyerAccessModal";
-import { TransferAccountList } from "@/components/TransferAccountList";
+import { TransferAccountList, transferHint, type TransferAccount } from "@/components/TransferAccountList";
 import { GatewayMethodSelect } from "@/components/GatewayMethodSelect";
 import { CheckoutSheet } from "./CheckoutSheet";
 import { CATALOG_PAGE_SIZE, CATALOG_SORT_OPTIONS } from "@/lib/catalog-cards";
@@ -102,14 +102,7 @@ export function PublicOrderForm({
     accountNumber: string;
     accountHolderName: string;
   } | null;
-  manualTransfers?: {
-    id: string;
-    accountType: "BANK" | "EWALLET";
-    bankName: string;
-    accountNumber: string;
-    accountHolderName: string;
-    isPrimary: boolean;
-  }[];
+  manualTransfers?: TransferAccount[];
   linkCheckoutShopee?: string | null;
   nominalCheckoutShopee?: number | null;
   paymentScheme?: "DP_PELUNASAN" | "LUNAS";
@@ -145,12 +138,12 @@ export function PublicOrderForm({
   const [metode, setMetode] = useState<MetodePengiriman | "">("");
   const [alamat, setAlamat] = useState("");
   const includeShopee = paymentScheme === "LUNAS" && metode === "SHOPEE";
-  const displayedAccounts = manualTransfers?.length
+  const displayedAccounts: TransferAccount[] = manualTransfers?.length
     ? manualTransfers
     : manualTransfer
       ? [{
           id: manualTransfer.accountNumber,
-          accountType: "BANK" as const,
+          accountType: "BANK",
           bankName: manualTransfer.bankName,
           accountNumber: manualTransfer.accountNumber,
           accountHolderName: manualTransfer.accountHolderName,
@@ -731,7 +724,7 @@ export function PublicOrderForm({
                   <OptionCard name="metodeBayarRadio" value="GATEWAY" checked={metodeBayar === "GATEWAY"} disabled={orderingDisabled} onSelect={() => setMetodeBayar("GATEWAY")} title="QRIS atau Virtual Account" description="Langsung terkonfirmasi, tanpa unggah bukti.">
                     <GatewayMethodSelect amount={bankAmount} enabled={buyerAuthenticated} />
                   </OptionCard>
-                  <OptionCard name="metodeBayarRadio" value="MANUAL" checked={metodeBayar === "MANUAL"} disabled={orderingDisabled || !manualTransferEnabled} onSelect={() => setMetodeBayar("MANUAL")} title="Transfer manual" description="Unggah bukti, lalu tunggu Seller memeriksanya." warning={manualTransferEnabled ? undefined : "Seller belum menyediakan rekening."} />
+                  <OptionCard name="metodeBayarRadio" value="MANUAL" checked={metodeBayar === "MANUAL"} disabled={orderingDisabled || !manualTransferEnabled} onSelect={() => setMetodeBayar("MANUAL")} title="Transfer manual" description={transferHint(displayedAccounts)} warning={manualTransferEnabled ? undefined : "Seller belum menyediakan rekening."} />
                 </div>
               </fieldset>
             )}
@@ -771,8 +764,8 @@ export function PublicOrderForm({
 
                 {displayedAccounts.length > 0 ? (
                   <div>
-                    <p className="mb-2 text-sm font-bold text-sand-900">Transfer ke rekening Seller</p>
-                    <div className="rounded-xl border border-sand-200 bg-cream-soft p-4"><TransferAccountList accounts={displayedAccounts} /></div>
+                    <p className="mb-2 text-sm font-bold text-sand-900">Transfer ke Seller</p>
+                    <TransferAccountList accounts={displayedAccounts} amount={bankAmount} />
                   </div>
                 ) : (
                   <p className="text-sm font-bold text-rose-700">Seller belum menyediakan rekening. {gatewayEnabled ? "Pilih QRIS atau Virtual Account." : "Hubungi Seller sebelum mengirim uang."}</p>

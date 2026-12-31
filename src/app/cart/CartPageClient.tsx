@@ -6,6 +6,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { MobileActionBar } from "@/components/mobile/MobileActionBar";
 import { useCart, type CartDraft } from "@/components/CartProvider";
 import { ToastFeedback } from "@/components/Toast";
+import { transferHint, type TransferAccount } from "@/components/TransferAccountList";
 import { BuyerAccessModal } from "@/components/BuyerAccessModal";
 import { OptionCard } from "@/components/buyer/OptionCard";
 import { PolicyConsent } from "@/components/buyer/PolicyConsent";
@@ -38,6 +39,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
     downPaymentPercentage: number | null;
     downPaymentAmount: number | null;
     totalQuantity: number;
+    manualTransfers?: TransferAccount[];
   } | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [consentMissing, setConsentMissing] = useState(false);
@@ -79,6 +81,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
           downPaymentPercentage: number | null;
           downPaymentAmount: number | null;
           totalQuantity: number;
+          manualTransfers?: TransferAccount[];
         };
         if (cancelled) return;
         setPaymentAmount(data.amount);
@@ -316,7 +319,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
                           </Select>
                         )}
                       </OptionCard>
-                      <OptionCard name="cartPayment" value="MANUAL" checked={paymentMethod === "MANUAL"} disabled={manualDisabled} onSelect={() => setPaymentMethod("MANUAL")} title="Transfer manual" description="Transfer ke rekening Seller, lalu unggah bukti." warning={manualDisabled ? "Seller belum menyediakan rekening." : undefined} />
+                      <OptionCard name="cartPayment" value="MANUAL" checked={paymentMethod === "MANUAL"} disabled={manualDisabled} onSelect={() => setPaymentMethod("MANUAL")} title="Transfer manual" description={transferHint(paymentBilling?.manualTransfers)} warning={manualDisabled ? "Seller belum menyediakan rekening." : undefined} />
                     </div>
                   </fieldset>
 

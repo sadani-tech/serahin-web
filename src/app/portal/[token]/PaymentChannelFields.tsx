@@ -1,7 +1,7 @@
 "use client";
 
 import { OptionCard } from "@/components/buyer/OptionCard";
-import { TransferAccountList, type TransferAccount } from "@/components/TransferAccountList";
+import { TransferAccountList, transferHint, type TransferAccount } from "@/components/TransferAccountList";
 
 export type PortalChannel = "GATEWAY" | "MANUAL_TRANSFER";
 export type LegacyTransfer = { bankName: string | null; accountNumber: string | null; accountHolderName: string | null } | null;
@@ -14,7 +14,8 @@ export function transferAccounts(accounts: TransferAccount[] | undefined, legacy
 }
 
 /** Pilihan QRIS/VA atau transfer manual, sama untuk DP dan pelunasan. */
-export function ChannelOptions({ channel, onChange, gatewayAvailable, manualReady }: { channel: PortalChannel; onChange: (channel: PortalChannel) => void; gatewayAvailable: boolean; manualReady: boolean }) {
+export function ChannelOptions({ channel, onChange, gatewayAvailable, accounts }: { channel: PortalChannel; onChange: (channel: PortalChannel) => void; gatewayAvailable: boolean; accounts: TransferAccount[] }) {
+  const manualReady = accounts.length > 0;
   if (!gatewayAvailable && !manualReady) {
     return <p className="text-sm font-bold text-rose-700">Belum ada cara bayar yang aktif. Hubungi Seller sebelum mengirim uang.</p>;
   }
@@ -22,16 +23,16 @@ export function ChannelOptions({ channel, onChange, gatewayAvailable, manualRead
     <fieldset className="space-y-2">
       <legend className="mb-2 text-sm font-bold text-sand-900">Cara bayar</legend>
       {gatewayAvailable && <OptionCard name="paymentChannel" value="GATEWAY" checked={channel === "GATEWAY"} onSelect={() => onChange("GATEWAY")} title="QRIS atau Virtual Account" description="Langsung terkonfirmasi, tanpa unggah bukti." />}
-      {manualReady && <OptionCard name="paymentChannel" value="MANUAL_TRANSFER" checked={channel === "MANUAL_TRANSFER"} onSelect={() => onChange("MANUAL_TRANSFER")} title="Transfer manual" description="Unggah bukti, lalu tunggu Seller memeriksanya." />}
+      {manualReady && <OptionCard name="paymentChannel" value="MANUAL_TRANSFER" checked={channel === "MANUAL_TRANSFER"} onSelect={() => onChange("MANUAL_TRANSFER")} title="Transfer manual" description={transferHint(accounts)} />}
     </fieldset>
   );
 }
 
-export function TransferBox({ accounts }: { accounts: TransferAccount[] }) {
+export function TransferBox({ accounts, amount }: { accounts: TransferAccount[]; amount?: number }) {
   return (
     <div>
-      <p className="mb-2 text-sm font-bold text-sand-900">Transfer ke rekening Seller</p>
-      <div className="rounded-xl border border-sand-200 bg-cream-soft p-4"><TransferAccountList accounts={accounts} /></div>
+      <p className="mb-2 text-sm font-bold text-sand-900">Transfer ke Seller</p>
+      <TransferAccountList accounts={accounts} amount={amount} />
     </div>
   );
 }

@@ -240,12 +240,12 @@ export function PortalSettlementForm({
         </fieldset>
       )}
 
-      <ChannelOptions channel={channel} onChange={setChannel} gatewayAvailable={gatewayAvailable} manualReady={manualReady} />
+      <ChannelOptions channel={channel} onChange={setChannel} gatewayAvailable={gatewayAvailable} accounts={accounts} />
       {gwState?.error && manualReady && <p className="text-sm text-sand-600">QRIS gagal dibuat? Perbarui halaman ini dulu. Transfer manual bisa dipakai setelah tagihan QRIS dipastikan gagal atau kedaluwarsa.</p>}
       <GatewayMethodSelect amount={bankAmount} enabled={gateway && gatewayAvailable && previewReady} />
       {!gateway && manualReady && (
         <>
-          <TransferBox accounts={accounts} />
+          <TransferBox accounts={accounts} amount={bankAmount} />
           {bankAmount > 0 && <FileUploadField name="bukti" label="Bukti transfer" required />}
         </>
       )}
