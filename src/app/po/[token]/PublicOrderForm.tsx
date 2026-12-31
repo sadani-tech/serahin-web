@@ -12,6 +12,8 @@ import { SHOP_SEARCH_INPUT, SHOP_SELECT, ShopFilterRow } from "@/components/buye
 import { FileUploadField } from "@/components/FileUploadField";
 import { withUploadGuard } from "@/lib/upload";
 import { ProductImage } from "@/components/ProductImage";
+import { ProductThumb } from "@/components/ProductThumb";
+import { VariantThumbs } from "@/components/buyer/VariantThumbs";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
 import { formatRupiah } from "@/lib/format";
 import { createPublicOrder } from "../actions";
@@ -25,6 +27,7 @@ import { CATALOG_PAGE_SIZE, CATALOG_SORT_OPTIONS } from "@/lib/catalog-cards";
 import { computeDownPaymentTarget } from "@/lib/billing";
 import { discountLabel, pickPricing, promoCanWin, promoPricer, promoText, type PromoRule } from "@/lib/quantity-promo";
 import { METODE_PENGIRIMAN_LABEL } from "@/lib/domain";
+import { galleryOf, imagesOf, type VariantImages } from "@/lib/variant-images";
 import type { MetodePengiriman } from "@/lib/types";
 
 export type PublicVariantOption = {
@@ -40,7 +43,9 @@ export type PublicVariantOption = {
   promoDiscountPerUnit?: number | null;
   gambarUrl?: string | null;
   images?: string[];
+  /** Pilihan varian: warna, motif, atau model. */
   warna?: string[];
+  gambarWarna?: VariantImages;
   ukuranPilihan?: string[];
   kategori?: string | null;
   label?: string | null;
@@ -158,6 +163,7 @@ export function PublicOrderForm({
   // mis. Merah 2 + Kuning 1. Varian tanpa opsi warna tetap memakai `qty`.
   const [colorQty, setColorQty] = useState<Record<string, Record<string, number>>>({});
   const [sizeQty, setSizeQty] = useState<Record<string, Record<string, number>>>({});
+  const [pickedOption, setPickedOption] = useState<Record<string, string>>({});
   const [variantImageIndex, setVariantImageIndex] = useState<Record<string, number>>({});
   const [catalogSearch, setCatalogSearch] = useState("");
   const [catalogCategory, setCatalogCategory] = useState("Semua");
@@ -174,7 +180,7 @@ export function PublicOrderForm({
   const closeCheckout = useCallback(() => setCheckoutOpen(false), []);
   // Produk berwarna dipilih lewat modal (bukan inline di card) supaya
   // steppernya lega di layar mobile yang sempit — card cuma tampilkan
-  // ringkasan + tombol "Pilih warna".
+  // ringkasan + tombol "Pilih varian".
   const [colorModalFor, setColorModalFor] = useState<string | null>(null);
   const colorModalVariant = variants.find((v) => v.id === colorModalFor) ?? null;
 
@@ -240,7 +246,7 @@ export function PublicOrderForm({
     const colors = v.warna?.length ? v.warna : [""];
     return <div className="space-y-4">
       {colors.map((warna) => <div key={warna || "no-color"}>
-        {warna && <p className="mb-2 text-sm font-bold text-sand-900">{warna}</p>}
+        {warna && <div className="mb-2 flex items-center gap-3">{optionPhoto(v, warna)}<p className="min-w-0 break-words text-sm font-bold text-sand-900">{warna}</p></div>}
         <div className="grid grid-cols-2 gap-2">
           {v.ukuranPilihan!.map((ukuran) => {
             const key = JSON.stringify([warna, ukuran]);
@@ -265,7 +271,17 @@ export function PublicOrderForm({
       forVariant[warna] = Math.max(0, Math.min(value, max));
       return { ...current, [v.id]: forVariant };
     });
-  /** Daftar stepper per warna — dipakai di dalam modal "Pilih warna". */
+  /** Foto varian di modal pilihan; ditekan untuk memperbesar. */
+  function optionPhoto(v: PublicVariantOption, warna: string) {
+    const own = imagesOf(v.gambarWarna, warna);
+    if (!own.length) return null;
+    return (
+      <button type="button" onClick={() => setPreview({ images: own, title: `${v.namaVarian}, ${warna}`, start: 0 })} aria-label={`Perbesar foto ${warna}`} className="shrink-0">
+        <ProductThumb src={own[0]} size={56} className="h-14 w-14 rounded-xl object-cover" />
+      </button>
+    );
+  }
+  /** Daftar stepper per varian — dipakai di dalam modal "Pilih varian". */
   function renderColorRows(v: PublicVariantOption, disabled: boolean) {
     if (!v.warna?.length) return null;
     return (
@@ -276,8 +292,8 @@ export function PublicOrderForm({
           const maxForColor = Math.max(0, v.sisa - othersTotal);
           return (
             <div key={warna} className="flex items-center justify-between gap-3 py-1">
-              <span className="truncate text-sm font-bold text-sand-800">{warna}</span>
-              <QuantityStepper value={warnaJumlah} label={`${v.namaVarian} warna ${warna}`} disabled={disabled} max={maxForColor} onChange={(next) => setColorQ(v, warna, next)} />
+              <span className="flex min-w-0 items-center gap-3">{optionPhoto(v, warna)}<span className="min-w-0 break-words text-sm font-bold text-sand-800">{warna}</span></span>
+              <QuantityStepper value={warnaJumlah} label={`${v.namaVarian} ${warna}`} disabled={disabled} max={maxForColor} onChange={(next) => setColorQ(v, warna, next)} />
             </div>
           );
         })}
@@ -553,18 +569,19 @@ export function PublicOrderForm({
               const habis = v.sisa <= 0;
               const disabled = orderingDisabled || habis;
               const jumlah = variantTotalQty(v);
-              const images = v.images?.length ? v.images : v.gambarUrl ? [v.gambarUrl] : [];
+              const picked = pickedOption[v.id];
+              const images = galleryOf(v.images, v.gambarWarna, picked);
               const activeImageIndex = images.length ? Math.min(variantImageIndex[v.id] ?? 0, images.length - 1) : 0;
               const gambarUtama = images[activeImageIndex] ?? v.gambarUrl;
               const meta = [!v.ukuranPilihan?.length && v.ukuran && `Ukuran ${v.ukuran}`, v.material, v.sku && `SKU ${v.sku}`].filter(Boolean).join(" · ");
-              const optionLabel = [v.warna?.length && "warna", v.ukuranPilihan?.length && "ukuran"].filter(Boolean).join(" & ");
+              const optionLabel = [v.warna?.length && "varian", v.ukuranPilihan?.length && "ukuran"].filter(Boolean).join(" & ");
 
               return (
                 <article key={v.id} className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition ${jumlah > 0 ? "border-brand-600 ring-1 ring-brand-600" : "border-sand-200"}`}>
                   <div className={`relative aspect-square bg-sand-100 ${habis ? "opacity-60" : ""}`}>
                     {images.length ? (
                       <button type="button" onClick={() => setPreview({ images, title: v.namaVarian, start: activeImageIndex })} className="block h-full w-full" aria-label={`Perbesar gambar ${activeImageIndex + 1} ${v.namaVarian}`}>
-                        <ProductImage src={gambarUtama} alt={`${v.namaVarian} gambar ${activeImageIndex + 1}`} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
+                        <ProductImage key={gambarUtama} src={gambarUtama} alt={`${v.namaVarian} gambar ${activeImageIndex + 1}`} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
                       </button>
                     ) : (
                       <ProductImage src={gambarUtama} alt={v.namaVarian} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
@@ -574,12 +591,15 @@ export function PublicOrderForm({
                       <>
                         <ImageArrow direction="prev" label={`Gambar sebelumnya ${v.namaVarian}`} onClick={() => slideVariantImage(v.id, images.length, -1)} />
                         <ImageArrow direction="next" label={`Gambar berikutnya ${v.namaVarian}`} onClick={() => slideVariantImage(v.id, images.length, 1)} />
-                        <span role="status" aria-label={`Gambar ${activeImageIndex + 1} dari ${images.length}`} className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-sand-900/60 px-2 py-0.5 text-xs font-bold tabular-nums text-white">{activeImageIndex + 1}/{images.length}</span>
                       </>
+                    )}
+                    {(picked || images.length > 1) && (
+                      <span role="status" aria-label={[picked, images.length > 1 && `gambar ${activeImageIndex + 1} dari ${images.length}`].filter(Boolean).join(", ")} className="pointer-events-none absolute bottom-2 left-1/2 max-w-[calc(100%-1rem)] -translate-x-1/2 truncate rounded-full bg-sand-900/60 px-2 py-0.5 text-xs font-bold tabular-nums text-white">{[picked, images.length > 1 && `${activeImageIndex + 1}/${images.length}`].filter(Boolean).join(" · ")}</span>
                     )}
                   </div>
 
                   <div className="flex flex-1 flex-col p-3 sm:p-4">
+                    <VariantThumbs product={v.namaVarian} names={v.warna} images={v.gambarWarna} selected={picked} onSelect={(name) => { setPickedOption((current) => ({ ...current, [v.id]: name })); setVariantImageIndex((current) => ({ ...current, [v.id]: 0 })); }} />
                     <h3 className="line-clamp-2 text-sm font-bold leading-snug text-sand-900 sm:text-base">{v.namaVarian}</h3>
                     <UnitPrice price={v.harga} resellerPrice={v.hargaReseller} />
                     {paymentScheme === "DP_PELUNASAN" && v.dpTipe != null && <p className="mt-0.5 text-xs font-semibold text-sand-600">DP {v.dpTipe === "NOMINAL" ? formatRupiah(v.dpNominal ?? 0) : `${v.dpPercent ?? 50}%`}</p>}
@@ -779,7 +799,7 @@ export function PublicOrderForm({
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setColorModalFor(null);
           }}
-          onKeyDown={(event) => { if (event.key === "Escape") setColorModalFor(null); }}
+          onKeyDown={(event) => { if (event.key === "Escape" && !preview) setColorModalFor(null); }}
         >
           <div className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-lg sm:max-w-md sm:rounded-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-sand-100 px-5 py-4">

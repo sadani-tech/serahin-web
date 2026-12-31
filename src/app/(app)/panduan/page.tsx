@@ -18,7 +18,7 @@ const sections: Section[] = [
   { id: "batch-po", title: "Membuat Batch PO", body: <>
     <ol>
       <li>Buka <Link href="/pre-orders/baru">Pre-Order, Buat Batch PO</Link>. Isi nama, jadwal, dan cara bayar: lunas langsung, atau DP lalu pelunasan.</li>
-      <li>Setelah disimpan, tambahkan produknya: harga, kuota, foto, ukuran, dan warna. Produk yang pernah dibuat bisa dipilih dari daftar Produk.</li>
+      <li>Setelah disimpan, tambahkan produknya: harga, kuota, foto, varian, dan ukuran. Tiap varian (warna, motif, atau model) bisa diberi foto sendiri. Produk yang pernah dibuat bisa dipilih dari daftar Produk.</li>
       <li>Isi <b>harga modal</b> jika sudah tahu. Tanpa harga modal, pesanan produk itu belum masuk hitungan laba.</li>
       <li>Di tab Ringkasan, ubah tahapnya menjadi <b>Dibuka</b>. Batch PO langsung tampil di katalog dan bisa dipesan.</li>
     </ol>

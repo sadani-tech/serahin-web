@@ -7,6 +7,7 @@ import { QuotaBar } from "@/components/QuotaBar";
 import { SALES_EVENT_STATUS } from "@/lib/domain";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { ProdukForm } from "../ProdukForm";
+import type { VariantImages } from "@/lib/variant-images";
 import { updateProduk } from "../actions";
 import { ProdukActiveToggle } from "./ProdukActiveToggle";
 
@@ -22,6 +23,7 @@ type ProdukDetail = {
   material: string | null;
   images: string[];
   warna: string[];
+  gambarWarna: VariantImages;
   deskripsi: string | null;
   isActive: boolean;
   jumlahBatchPO: number;
@@ -76,6 +78,7 @@ export default async function ProdukDetailPage({
               deskripsi: produk.deskripsi ?? undefined,
               images: produk.images,
               warna: produk.warna,
+              gambarWarna: produk.gambarWarna,
             }}
             submitLabel="Simpan perubahan"
           />

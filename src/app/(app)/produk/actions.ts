@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { api, ApiError } from "@/lib/api";
+import { parseVariantImages } from "@/lib/variant-images";
 
 export type ProdukFormState = { error?: string } | undefined;
 
@@ -41,6 +42,7 @@ function parseProduk(formData: FormData) {
       ...parsed.data,
       images: parseJsonArray(formData, "imagesJson"),
       warna: parseJsonArray(formData, "warnaJson"),
+      gambarWarna: parseVariantImages(formData.get("gambarWarnaJson")),
       ukuranPilihan: parseJsonArray(formData, "ukuranPilihanJson"),
     },
   };

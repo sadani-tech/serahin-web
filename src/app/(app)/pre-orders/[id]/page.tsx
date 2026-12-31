@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { CampaignBadge } from "@/components/badges";
@@ -43,9 +42,11 @@ import { getSession } from "@/lib/session";
 import { removeOrder } from "../../management-actions";
 import { ProductDeleteButton } from "./ProductDeleteButton";
 import { TimelineDeleteButton } from "./TimelineDeleteButton";
+import { ProductThumb } from "@/components/ProductThumb";
 import { ProductModal } from "./ProductModal";
 import { createPreorderProduct, updatePreorderProduct } from "../actions";
 import { promoText, type PromoRule } from "@/lib/quantity-promo";
+import type { VariantImages } from "@/lib/variant-images";
 
 export const dynamic = "force-dynamic";
 
@@ -149,6 +150,8 @@ type ProductRow = {
   isActive: boolean;
   images?: string[];
   warna?: string[];
+  gambarWarna?: VariantImages;
+  dipakaiBatchLain?: number;
   ukuran?: string | null;
   ukuranPilihan?: string[];
   material?: string | null;
@@ -416,7 +419,7 @@ export default async function CampaignDetailPage({
                 columns={[
                   { key: "produk", header: "Produk", mobile: "title", cell: (product) => (
                     <div className="flex items-center gap-3">
-                      {product.gambarUrl ? <Image src={product.gambarUrl} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-xl object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-sand-100 text-sand-400"><PageIcon name="box" /></span>}
+                      {product.gambarUrl ? <ProductThumb src={product.gambarUrl} size={48} className="h-12 w-12 shrink-0 rounded-xl object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-sand-100 text-sand-400"><PageIcon name="box" /></span>}
                       <div className="min-w-0"><p className="font-bold text-sand-900">{product.namaVarian}</p><p className="text-xs text-sand-500">{[product.kategori, product.label, product.vendor?.nama].filter(Boolean).join(" · ")}</p></div>
                     </div>
                   ) },

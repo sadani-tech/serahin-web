@@ -8,6 +8,7 @@ import { QuantityStepper } from "@/components/buyer/QuantityStepper";
 import { UnitPrice } from "@/components/buyer/UnitPrice";
 import { PageIcon } from "@/components/page";
 import { ProductImage } from "@/components/ProductImage";
+import { ProductThumb } from "@/components/ProductThumb";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
 import { useCart } from "@/components/CartProvider";
 import { useToast } from "@/components/Toast";
@@ -15,6 +16,7 @@ import { Button, Select } from "@/components/ui";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import type { PublicProduct } from "@/lib/public-product";
 import { pickPricing, promoCanWin, promoText } from "@/lib/quantity-promo";
+import { galleryOf, imagesOf } from "@/lib/variant-images";
 
 /** Pilihan sedikit ditampilkan langsung; selebihnya memakai daftar. */
 const MAX_CHIPS = 8;
@@ -22,11 +24,14 @@ const MAX_CHIPS = 8;
 export function ProductDetailClient({
   product,
   initialVariantId,
+  initialColor,
   role,
   description,
 }: {
   product: PublicProduct;
   initialVariantId?: string;
+  /** Pilihan yang sudah ditekan di kartu katalog. */
+  initialColor?: string;
   /** Seller tidak berbelanja sebagai Buyer (v2.3.9 FR-42.11). */
   role?: string;
   description?: ReactNode;
@@ -39,7 +44,7 @@ export function ProductDetailClient({
   );
   const [salesEventId, setSalesEventId] = useState("");
   const variant = useMemo(() => product.variants.find((item) => item.id === variantId) ?? product.variants[0], [product.variants, variantId]);
-  const [color, setColor] = useState("");
+  const [color, setColor] = useState(initialColor && variant?.colors.includes(initialColor) ? initialColor : "");
   const [size, setSize] = useState("");
   const [imageIndex, setImageIndex] = useState(0);
   const [preview, setPreview] = useState(false);
@@ -49,12 +54,12 @@ export function ProductDetailClient({
   const options = useRef<HTMLDivElement>(null);
   const offerings = variant?.offerings?.length ? variant.offerings : variant?.offering ? [variant.offering] : [];
   const offering = offerings.find((item) => item.salesEventId === salesEventId) ?? offerings[0];
-  const images = variant?.images ?? [];
+  const images = galleryOf(variant?.images, variant?.colorImages, color);
   const image = images[imageIndex] ?? images[0] ?? null;
   const isSeller = role === "SELLER";
   const maxQuantity = Math.max(1, offering?.quotaRemaining ?? 1);
   const canOrder = !isSeller && Boolean(offering?.orderable && offering.quotaRemaining > 0);
-  const missingOptions = [variant?.colors.length && !color ? "warna" : "", variant?.sizes?.length && !size ? "ukuran" : ""].filter(Boolean).join(" dan ");
+  const missingOptions = [variant?.colors.length && !color ? "varian" : "", variant?.sizes?.length && !size ? "ukuran" : ""].filter(Boolean).join(" dan ");
   const unavailable = !offering?.orderable ? "Batch PO sudah ditutup" : offering.quotaRemaining <= 0 ? "Kuota habis" : null;
   const promo = offering && promoCanWin(offering) ? promoText(offering) : null;
 
@@ -89,8 +94,9 @@ export function ProductDetailClient({
       quantity,
       selectedColor: color || undefined,
       selectedSize: size || undefined,
-      image,
+      image: galleryOf(variant.images, variant.colorImages)[0] ?? null,
       colors: variant.colors,
+      colorImages: variant.colorImages,
       sizes: variant.sizes,
     });
     if (!ok) return;
@@ -138,10 +144,10 @@ export function ProductDetailClient({
         <div ref={options} className="space-y-4 border-t border-sand-100 pt-5">
           {product.variants.length > 1 && (
             product.variants.length <= MAX_CHIPS ? (
-              <ChoiceGroup label="Pilihan" name="variant" value={variantId} onChange={changeVariant} options={product.variants.map((item) => ({ value: item.id, label: item.name, muted: !item.offering }))} />
+              <ChoiceGroup label="Produk" name="variant" value={variantId} onChange={changeVariant} options={product.variants.map((item) => ({ value: item.id, label: item.name, muted: !item.offering }))} />
             ) : (
               <label className="block">
-                <span className="mb-2 block text-sm font-bold text-sand-900">Pilihan</span>
+                <span className="mb-2 block text-sm font-bold text-sand-900">Produk</span>
                 <Select value={variantId} onChange={(e) => changeVariant(e.target.value)} className="min-h-11 w-full">
                   {product.variants.map((item) => <option key={item.id} value={item.id}>{item.name}{item.offering ? ` · ${formatRupiah(item.offering.resellerPrice ?? item.offering.price)}` : " · sudah ditutup"}</option>)}
                 </Select>
@@ -156,7 +162,7 @@ export function ProductDetailClient({
               </Select>
             </label>
           )}
-          {variant?.colors.length ? <ChoiceGroup label="Warna" name="color" value={color} onChange={setColor} options={variant.colors.map((item) => ({ value: item, label: item }))} /> : null}
+          {variant?.colors.length ? <ChoiceGroup label="Varian" name="color" value={color} onChange={(value) => { setColor(value); setImageIndex(0); }} options={variant.colors.map((item) => ({ value: item, label: item, image: imagesOf(variant.colorImages, item)[0] }))} /> : null}
           {variant?.sizes?.length ? (
             <ChoiceGroup label="Ukuran" name="size" value={size} onChange={setSize} options={variant.sizes.map((item) => ({ value: item, label: item }))} />
           ) : variant?.size ? <p className="text-sm text-sand-600">Ukuran {variant.size}</p> : null}
@@ -201,7 +207,9 @@ export function ProductDetailClient({
   );
 }
 
-function ChoiceGroup({ label, name, value, onChange, options }: { label: string; name: string; value: string; onChange: (value: string) => void; options: { value: string; label: string; muted?: boolean }[] }) {
+function ChoiceGroup({ label, name, value, onChange, options }: { label: string; name: string; value: string; onChange: (value: string) => void; options: { value: string; label: string; muted?: boolean; image?: string }[] }) {
+  // Satu bentuk untuk semua pilihan, walau hanya sebagian yang punya foto.
+  const withPhotos = options.some((option) => option.image);
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-bold text-sand-900">{label}{!value && <span className="font-semibold text-accent-700"> · pilih satu</span>}</legend>
@@ -209,8 +217,9 @@ function ChoiceGroup({ label, name, value, onChange, options }: { label: string;
         {options.map((option) => {
           const active = value === option.value;
           return (
-            <label key={option.value} onClick={(event) => { event.preventDefault(); onChange(option.value); }} className={`inline-flex min-h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-bold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${active ? "border-brand-600 bg-brand-50 text-brand-800 ring-1 ring-brand-600" : `border-sand-300 bg-white hover:border-sand-400 ${option.muted ? "text-sand-400" : "text-sand-700"}`}`}>
+            <label key={option.value} onClick={(event) => { event.preventDefault(); onChange(option.value); }} className={`inline-flex cursor-pointer items-center border text-sm font-bold transition ${!withPhotos ? "min-h-10 rounded-full px-4" : `gap-2 rounded-xl py-1 pr-3.5 ${option.image ? "pl-1" : "min-h-[3.125rem] pl-3.5"}`} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${active ? "border-brand-600 bg-brand-50 text-brand-800 ring-1 ring-brand-600" : `border-sand-300 bg-white hover:border-sand-400 ${option.muted ? "text-sand-400" : "text-sand-700"}`}`}>
               <input type="radio" name={name} value={option.value} checked={active} onChange={() => onChange(option.value)} className="sr-only" />
+              {option.image && <ProductThumb src={option.image} size={40} className="h-10 w-10 rounded-lg object-cover" />}
               {option.label}
             </label>
           );
