@@ -58,7 +58,7 @@ export function PembeliHistoryModal({ buyerId, onClose }: { buyerId: string; onC
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-sand-950/25 px-4 py-8 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="pembeli-history-title">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-sand-900/25 px-4 py-8 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="pembeli-history-title">
       <button type="button" className="absolute inset-0 cursor-default" aria-label="Tutup riwayat pembeli" onClick={onClose} />
       <section className="relative max-h-[85vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-2xl">
         <button ref={closeButton} type="button" onClick={onClose} aria-label="Tutup" className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-sand-500 shadow-sm ring-1 ring-sand-200 hover:text-sand-900">

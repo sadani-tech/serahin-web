@@ -47,6 +47,8 @@ export function RevampHeader({
 
   const accountHref = !loggedIn ? "/account/login" : role === "BUYER" ? "/account" : role === "SELLER" ? "/seller/dashboard" : "/dashboard";
 
+  const accountLabel = !loggedIn ? "Masuk" : role === "BUYER" ? "Pesanan saya" : "Buka dashboard";
+
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`} data-header>
       <div className="site-header__inner">
@@ -62,7 +64,7 @@ export function RevampHeader({
         </nav>
         <div className="header-actions">
           <Link href={accountHref} className="pill pill--primary">
-            {loggedIn ? "Dashboard" : "Masuk"}
+            {accountLabel}
           </Link>
           {cartVisible && (
             <Link href="/cart" className="cart__btn" aria-label={`Keranjang, ${count} item`} title="Keranjang">
@@ -93,7 +95,7 @@ export function RevampHeader({
           </ul>
           <div className="mobile-menu__cta">
             <Link href={accountHref} className="pill pill--primary" onClick={() => setMenuOpen(false)}>
-              {loggedIn ? "Dashboard" : "Masuk"}
+              {accountLabel}
             </Link>
             {cartVisible && (
               <Link href="/cart" className="pill pill--katalog" onClick={() => setMenuOpen(false)}>

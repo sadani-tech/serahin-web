@@ -77,7 +77,7 @@ export function VariantImagesInput({
     const oversized = files.filter((f) => f.size > MAX_MB * 1024 * 1024);
     const accepted = files.filter((f) => f.size <= MAX_MB * 1024 * 1024);
     if (oversized.length > 0) {
-      setError(`${oversized.length} berkas dilewati — ukuran melebihi ${MAX_MB}MB.`);
+      setError(`${oversized.length} foto dilewati karena lebih besar dari ${MAX_MB} MB.`);
     }
     const items: QueueItem[] = accepted.map((file) => ({
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -127,7 +127,7 @@ export function VariantImagesInput({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-sand-700">Gambar varian</span>
+        <span className="text-sm font-semibold text-sand-700">Foto produk</span>
         <div className="flex gap-1" aria-label="Metode penambahan gambar">
           {(["upload", "library", "link"] as const)
             .filter((m) => m !== "library" || !!campaignId)
@@ -141,13 +141,13 @@ export function VariantImagesInput({
                   else setMode(m);
                 }}
                 aria-pressed={mode === m}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                   mode === m
                     ? "bg-brand-600 text-white"
                     : "bg-sand-100 text-sand-600 hover:bg-sand-200"
                 }`}
               >
-                {m === "upload" ? "Unggah" : m === "library" ? "Pustaka" : "Tautan"}
+                {m === "upload" ? "Unggah" : m === "library" ? "Pernah diunggah" : "Tautan"}
               </button>
             ))}
         </div>
@@ -161,18 +161,18 @@ export function VariantImagesInput({
               <img
                 src={url}
                 alt={`Gambar ${i + 1}`}
-                className="h-16 w-16 rounded object-cover ring-1 ring-sand-200"
+                className="h-20 w-20 rounded-xl object-cover ring-1 ring-sand-200"
               />
               <button
                 type="button"
                 onClick={() => remove(i)}
                 aria-label="Hapus gambar"
-                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white shadow"
+                className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-sand-900 text-sm font-bold text-white shadow"
               >
                 ×
               </button>
               {i === 0 && (
-                <span className="absolute inset-x-0 bottom-0 rounded-b bg-sand-900/70 py-0.5 text-center text-[9px] font-medium text-white">
+                <span className="absolute inset-x-0 bottom-0 rounded-b-xl bg-sand-900/70 py-0.5 text-center text-[11px] font-bold text-white">
                   Utama
                 </span>
               )}
@@ -185,7 +185,7 @@ export function VariantImagesInput({
         <div className="flex gap-2">
           <Input
             value={link}
-            aria-label="Tautan gambar varian"
+            aria-label="Tautan foto produk"
             onChange={(e) => setLink(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -194,7 +194,7 @@ export function VariantImagesInput({
                 setLink("");
               }
             }}
-            placeholder="https://… lalu Enter / Tambah"
+            placeholder="https://"
           />
           <button
             type="button"
@@ -202,7 +202,7 @@ export function VariantImagesInput({
               add(link);
               setLink("");
             }}
-            className="shrink-0 rounded-lg bg-brand-600 px-3 text-sm font-medium text-white hover:bg-brand-700"
+            className="shrink-0 rounded-full border border-sand-300 bg-white px-4 text-sm font-bold text-sand-800 hover:bg-sand-50"
           >
             Tambah
           </button>
@@ -214,19 +214,18 @@ export function VariantImagesInput({
           <Input
             type="file"
             multiple
-            aria-label="Unggah gambar varian"
+            aria-label="Unggah foto produk"
             accept="image/jpeg,image/png,image/webp"
             onChange={handleFiles}
-            className="file:mr-3 file:rounded-md file:border-0 file:bg-sand-100 file:px-3 file:py-1 file:text-sm"
           />
           {queue.length > 0 && (
-            <ul className="space-y-1 rounded-lg border border-sand-200 bg-sand-50 p-2 text-xs">
+            <ul className="space-y-1 rounded-xl border border-sand-200 bg-sand-50 p-2 text-xs">
               {queue.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-2">
                   <span className="truncate text-sand-700" title={item.name}>{item.name}</span>
                   <span className="flex shrink-0 items-center gap-2">
                     {item.status === "uploading" && <span className="text-sand-500">Mengunggah…</span>}
-                    {item.status === "done" && <span className="font-medium text-emerald-600">Berhasil</span>}
+                    {item.status === "done" && <span className="font-medium text-brand-700">Berhasil</span>}
                     {item.status === "error" && (
                       <>
                         <span className="font-medium text-rose-600">{item.error ?? "Gagal"}</span>
@@ -249,7 +248,7 @@ export function VariantImagesInput({
       )}
 
       {mode === "library" && (
-        <div className="space-y-2 rounded-lg border border-sand-200 bg-sand-50 p-2">
+        <div className="space-y-2 rounded-xl border border-sand-200 bg-sand-50 p-2">
           {libraryLoading ? (
             <p className="text-xs text-sand-500">Memuat pustaka…</p>
           ) : !library || library.length === 0 ? (
@@ -267,7 +266,7 @@ export function VariantImagesInput({
                       className={`relative rounded ring-2 transition ${selected ? "ring-brand-600" : "ring-transparent hover:ring-sand-300"}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={item.url} alt="" className="h-16 w-16 rounded object-cover" />
+                      <img src={item.url} alt="" className="h-20 w-20 rounded-xl object-cover" />
                       {selected && (
                         <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white">
                           ✓
@@ -283,7 +282,7 @@ export function VariantImagesInput({
                   type="button"
                   disabled={librarySelected.size === 0}
                   onClick={addSelectedFromLibrary}
-                  className="rounded-md bg-brand-600 px-3 py-1 text-xs font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Tambahkan {librarySelected.size || ""} gambar
                 </button>

@@ -51,8 +51,8 @@ const toneStyles: Record<ToastTone, { bar: string; icon: string; label: string }
     label: "Perhatian",
   },
   info: {
-    bar: "bg-sky-500",
-    icon: "bg-sky-100 text-sky-700",
+    bar: "bg-sand-500",
+    icon: "bg-sand-100 text-sand-700",
     label: "Informasi",
   },
 };

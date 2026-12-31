@@ -56,15 +56,15 @@ export function GatewayMethodSelect({
   if (!enabled) return null;
   const current = result?.amount === amount ? result : null;
   const methods = current?.methods ?? [];
-  const error = amount < 100 ? "Nominal pembayaran belum memenuhi minimum." : current?.error ?? "";
+  const error = amount < 100 ? "Jumlahnya di bawah batas minimum pembayaran otomatis." : current?.error ?? "";
   const loading = amount >= 100 && !current;
   const value = methods.some((method) => method.code === selected)
     ? selected
     : methods[0]?.code ?? "";
   return (
     <div className="min-w-0 space-y-1.5">
-      <label htmlFor={selectId} className="block text-sm font-bold">
-        Pilih QRIS atau bank Virtual Account
+      <label htmlFor={selectId} className="block text-sm font-bold text-sand-900">
+        QRIS atau bank
       </label>
       <Select
         id={selectId}
@@ -75,10 +75,10 @@ export function GatewayMethodSelect({
         className="min-h-11 w-full text-sm"
         aria-describedby={error ? `${selectId}-error` : undefined}
       >
-        <option value="">{loading ? "Memuat pilihan..." : "Pilih metode pembayaran"}</option>
+        <option value="">{loading ? "Memuat pilihan…" : "Pilih QRIS atau bank"}</option>
         {methods.map((method) => (
           <option key={method.code} value={method.code}>
-            {method.name}{method.fee ? ` (+${formatRupiah(method.fee)})` : ""}
+            {method.name}{method.fee ? ` (biaya ${formatRupiah(method.fee)})` : ""}
           </option>
         ))}
       </Select>

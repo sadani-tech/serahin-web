@@ -13,16 +13,16 @@ export type TransferAccount = {
  * mencocokkannya dengan nama yang muncul di aplikasi bank. */
 export function TransferAccountList({ accounts }: { accounts: TransferAccount[] }) {
   return (
-    <ul className="mt-1.5 divide-y divide-sun-200">
+    <ul className="divide-y divide-sand-200">
       {accounts.map((account) => (
-        <li key={account.id} className="flex items-center gap-3 py-2">
+        <li key={account.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold">
+            <p className="text-sm text-sand-600">
               {account.accountType === "EWALLET" ? "E-wallet" : "Bank"} {account.bankName}
-              {account.isPrimary && <span className="ml-1.5 font-normal opacity-70">utama</span>}
+              {account.isPrimary && accounts.length > 1 && " (utama)"}
             </p>
-            <p className="break-all font-mono text-base font-bold tracking-tight">{account.accountNumber}</p>
-            <p className="break-words text-xs">a.n. {account.accountHolderName}</p>
+            <p className="break-all text-lg font-extrabold tabular-nums text-sand-900">{account.accountNumber}</p>
+            <p className="break-words text-sm text-sand-600">a.n. {account.accountHolderName}</p>
           </div>
           <CopyButton text={account.accountNumber} className="min-h-11 shrink-0 px-4 font-bold" />
         </li>

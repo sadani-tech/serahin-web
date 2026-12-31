@@ -31,14 +31,14 @@ export function VariantColorsInput({
           {value.map((c, i) => (
             <span
               key={`${c}-${i}`}
-              className="inline-flex items-center gap-1 rounded-full bg-sand-100 py-1 pl-3 pr-1.5 text-xs font-medium text-sand-700"
+              className="inline-flex items-center gap-1 rounded-full bg-sand-100 py-1 pl-3 pr-1 text-sm font-semibold text-sand-800"
             >
               {c}
               <button
                 type="button"
                 onClick={() => remove(i)}
                 aria-label={`Hapus ${c}`}
-                className="flex h-4 w-4 items-center justify-center rounded-full text-sand-400 hover:bg-sand-300 hover:text-sand-700"
+                className="flex h-6 w-6 items-center justify-center rounded-full text-sand-400 hover:bg-sand-300 hover:text-sand-700"
               >
                 ×
               </button>
@@ -56,12 +56,12 @@ export function VariantColorsInput({
               add();
             }
           }}
-          placeholder={kind === "ukuran" ? "mis. 39 atau XL, lalu Enter" : "mis. Merah, lalu Enter"}
+          placeholder={kind === "ukuran" ? "Contoh: 39 atau XL" : "Contoh: Merah"}
         />
         <button
           type="button"
           onClick={add}
-          className="shrink-0 rounded-lg bg-brand-600 px-3 text-sm font-medium text-white hover:bg-brand-700"
+          className="shrink-0 rounded-full border border-sand-300 bg-white px-4 text-sm font-bold text-sand-800 hover:bg-sand-50"
         >
           Tambah
         </button>

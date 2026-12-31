@@ -20,7 +20,7 @@ export const publicSite = {
 
 export const requiredLegalLinks = [
   { href: "/about", label: "Tentang" },
-  { href: "/contact", label: "Kontak" },
+  { href: "/contact", label: "Bantuan" },
   { href: "/terms", label: "Syarat & Ketentuan" },
   { href: "/refund-policy", label: "Kebijakan Refund" },
   { href: "/privacy", label: "Kebijakan Privasi" },

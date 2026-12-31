@@ -20,9 +20,12 @@ export function Card({
   className = "",
   tone = "default",
   ribbon = false,
+  id,
 }: {
   children: ReactNode;
   className?: string;
+  /** Tujuan tautan di halaman yang sama, mis. "#refund". */
+  id?: string;
   /** Nuansa latar kartu. */
   tone?: CardTone;
   /** Pita gradien brand tipis di puncak kartu (untuk kartu penting). */
@@ -30,6 +33,7 @@ export function Card({
 }) {
   return (
     <div
+      id={id}
       className={`relative overflow-hidden rounded-2xl border shadow-sm ${cardTones[tone]} ${className}`}
     >
       {ribbon && (
@@ -56,7 +60,7 @@ export function CardHeader({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-sand-200 px-5 py-4">
+    <div className="flex items-start justify-between gap-4 border-b border-sand-100 px-4 py-4 sm:px-5">
       <div className="flex min-w-0 items-start gap-3">
         {icon && (
           <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
@@ -270,7 +274,7 @@ export function Field({
   error,
   children,
 }: {
-  label: string;
+  label: ReactNode;
   hint?: string;
   required?: boolean;
   /** Pesan galat di bawah input; menggantikan hint bila terisi. */
@@ -301,6 +305,9 @@ export function Field({
 const inputBase =
   "block w-full rounded-xl border border-sand-300 bg-white px-3.5 py-2.5 text-sm text-sand-900 transition placeholder:text-sand-400 hover:border-sand-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25";
 
+const fileBase =
+  "block w-full cursor-pointer rounded-xl border border-dashed border-sand-300 bg-cream-soft p-1.5 text-sm text-sand-600 transition hover:border-brand-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25 file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-brand-100 file:px-4 file:py-2 file:text-sm file:font-bold file:text-brand-800";
+
 /**
  * `type="date"`/`type="datetime-local"` didelegasikan ke `DatePicker`
  * (kalender bertema Serahin, v2.3.7) — popup native tidak bisa diberi warna
@@ -324,7 +331,7 @@ export function Input(props: ComponentProps<"input">) {
       />
     );
   }
-  return <input type={type} className={`${inputBase} ${className}`} {...rest} />;
+  return <input type={type} className={`${type === "file" ? fileBase : inputBase} ${className}`} {...rest} />;
 }
 
 export function Textarea(props: ComponentProps<"textarea">) {
@@ -378,7 +385,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
       <span
         aria-hidden="true"
         className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-400 ring-1 ring-brand-100"
@@ -421,7 +428,7 @@ export function StatItem({
 }) {
   return (
     <div className="px-5 py-4">
-      <p className="text-xs font-bold uppercase tracking-wider text-sand-500">
+      <p className="text-xs font-bold text-sand-500">
         {label}
       </p>
       <p className={`mt-1 text-2xl font-extrabold tracking-tight ${accent}`}>

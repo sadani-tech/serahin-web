@@ -2,19 +2,18 @@ import { getPublicFaq } from "@/lib/cms";
 
 /**
  * Tampilan FAQ pada halaman publik (v1.6 3.3). Menggabungkan FAQ global dan
- * FAQ khusus kampanye (bila campaignId diberikan).
+ * FAQ khusus Batch PO (bila campaignId diberikan).
  */
 export async function PublicFaq({ campaignId }: { campaignId?: string }) {
   const cmsFaqs = await getPublicFaq(campaignId).catch(() => []);
   const staticFaqs = [
-    { id: "static-cara-kerja", pertanyaan: "Bagaimana cara kerja Serahin?", jawaban: "Pilih produk dari katalog, buka kampanye yang sesuai, pilih varian dan jumlah, lalu masuk atau buat akun Buyer untuk menyelesaikan checkout. Setelah itu Anda dapat memantau pembayaran, produksi, dan pengiriman dari portal pesanan." },
-    { id: "static-po", pertanyaan: "Apa itu kampanye pre-order?", jawaban: "Kampanye pre-order adalah periode pemesanan terbatas. Produk diproses setelah kampanye ditutup sesuai jadwal produksi dan estimasi pengiriman yang tercantum di halaman kampanye." },
-    { id: "static-account", pertanyaan: "Mengapa saya perlu membuat akun Buyer?", jawaban: "Akun Buyer menjaga pesanan tetap terhubung dengan Anda, memungkinkan checkout yang aman, serta menyediakan dashboard untuk melihat seluruh riwayat dan status pesanan." },
-    { id: "static-payment", pertanyaan: "Bagaimana pembayaran DP dan pelunasan dilakukan?", jawaban: "Skema pembayaran mengikuti kampanye. Anda dapat membayar DP terlebih dahulu lalu melunasi sesuai instruksi, atau membayar lunas bila kampanye menggunakan skema tersebut. Pembayaran manual menunggu verifikasi Admin." },
-    { id: "static-status", pertanyaan: "Di mana saya dapat melihat status pesanan?", jawaban: "Gunakan tombol Lihat Pesanan setelah checkout atau buka tautan portal yang dikirimkan. Buyer yang sudah login juga dapat melihat semua pesanan dari menu Pesanan." },
-    { id: "static-quota", pertanyaan: "Apa arti kuota pada kartu produk?", jawaban: "Kuota menunjukkan jumlah unit yang masih dapat dipesan pada kampanye tersebut. Kuota dapat berubah ketika pesanan lain masuk dan akan divalidasi kembali saat checkout." },
-    { id: "static-multiple", pertanyaan: "Apakah saya bisa membeli dari beberapa kampanye?", jawaban: "Bisa. Setiap kampanye memiliki checkout dan pesanan terpisah agar pembayaran, kuota, dan pengiriman tetap jelas. Semua pesanan Anda tetap dirangkum dalam satu dashboard Buyer." },
-    { id: "static-support", pertanyaan: "Bagaimana cara menghubungi Serahin?", jawaban: "Gunakan halaman Hubungi Kami untuk pertanyaan tentang kampanye, pembayaran, atau pesanan. Jangan pernah membagikan PIN, OTP, atau kata sandi kepada siapa pun." },
+    { id: "static-cara-kerja", pertanyaan: "Bagaimana cara kerja Serahin?", jawaban: "Pilih produk dan jumlahnya, lalu masuk atau daftar untuk membayar. Setelah itu pembayaran, produksi, dan pengiriman bisa dipantau dari menu Pesanan saya." },
+    { id: "static-po", pertanyaan: "Apa itu Batch PO?", jawaban: "Batch PO adalah periode pemesanan dengan batas waktu dan kuota. Barang mulai dibuat setelah Batch PO ditutup, sesuai perkiraan jadwal di halamannya." },
+    { id: "static-account", pertanyaan: "Mengapa saya perlu membuat akun Buyer?", jawaban: "Agar semua pesanan, tagihan, dan statusnya terkumpul di satu tempat dan hanya bisa dibuka oleh Anda." },
+    { id: "static-payment", pertanyaan: "Bagaimana pembayaran DP dan pelunasan dilakukan?", jawaban: "Tergantung Batch PO: ada yang memakai DP lalu pelunasan, ada yang langsung lunas. Pembayaran online seperti QRIS tercatat otomatis. Transfer manual diperiksa dulu oleh Seller." },
+    { id: "static-status", pertanyaan: "Di mana saya dapat melihat status pesanan?", jawaban: "Masuk ke akun Anda lalu buka Pesanan saya. Tagihan, status pembayaran, dan nomor resi ada di setiap pesanan." },
+    { id: "static-quota", pertanyaan: "Apa arti tulisan “Sisa” pada produk?", jawaban: "Jumlah barang yang masih bisa dipesan di Batch PO itu. Angkanya berkurang saat ada pesanan lain dan diperiksa lagi saat Anda membayar." },
+    { id: "static-multiple", pertanyaan: "Apakah saya bisa memesan dari beberapa Batch PO?", jawaban: "Bisa. Setiap Batch PO menjadi pesanan tersendiri, dan semuanya terlihat di Pesanan saya. Batch PO dari toko yang sama bisa dibayar sekaligus lewat keranjang." },
   ];
   const faqs = campaignId
     ? cmsFaqs
@@ -22,22 +21,16 @@ export async function PublicFaq({ campaignId }: { campaignId?: string }) {
   if (faqs.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-sand-200 bg-white shadow-sm">
-      <div className="divide-y divide-sand-100">
-        {faqs.map((f) => (
-          <details key={f.id} className="group px-5 py-3">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-sand-800">
-              {f.pertanyaan}
-              <span className="text-sand-400 transition group-open:rotate-180">
-                ⌄
-              </span>
-            </summary>
-            <p className="mt-2 whitespace-pre-wrap text-sm text-sand-600">
-              {f.jawaban}
-            </p>
-          </details>
-        ))}
-      </div>
+    <div className="divide-y divide-sand-100 rounded-2xl border border-sand-200 bg-white shadow-sm">
+      {faqs.map((faq) => (
+        <details key={faq.id} className="group px-4 sm:px-5">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-bold text-sand-900 [&::-webkit-details-marker]:hidden">
+            {faq.pertanyaan}
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-sand-400 transition group-open:rotate-180" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg>
+          </summary>
+          <p className="whitespace-pre-wrap pb-4 text-sm leading-6 text-sand-600">{faq.jawaban}</p>
+        </details>
+      ))}
     </div>
   );
 }

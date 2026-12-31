@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
+import { CartIcon } from "@/components/brand";
 import { useCart } from "@/components/CartProvider";
 import { pickPromo, type PromoFields } from "@/lib/quantity-promo";
 
-/**
- * Tombol keranjang di kartu katalog — ikon saja (tanpa teks), lingkaran kecil
- * di sisi kanan `.pcard__actions` (lihat .pcard__cart di revamp.css).
- */
+const BUTTON = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun-200 text-sand-900 transition hover:bg-sun-300 disabled:cursor-not-allowed disabled:opacity-40";
+
+/** Tombol keranjang di kartu katalog. Produk dengan pilihan warna atau ukuran dibuka dulu detailnya. */
 export function CatalogQuickAdd({ detailHref, event, item, role }: {
   detailHref: string;
   event: { salesEventId: string; eventTitle: string; formToken: string; sellerId?: string | null; sellerName: string; endsAt: string };
@@ -16,26 +16,18 @@ export function CatalogQuickAdd({ detailHref, event, item, role }: {
   const { addItem } = useCart();
   if (role === "SELLER") return null;
   if (item.colors?.length || item.sizes?.length) {
-    return (
-      <Link href={detailHref} className="pcard__cart" aria-label={`Pilih opsi ${item.name}`} title="Pilih opsi">
-        <CartIcon />
-      </Link>
-    );
+    return <Link href={detailHref} className={BUTTON} aria-label={`Pilih opsi ${item.name}`} title="Pilih opsi"><CartIcon className="h-5 w-5" /></Link>;
   }
   return (
     <button
       type="button"
       onClick={async () => { await addItem(event, { variantId: item.variantId, name: item.name, price: item.price, ...pickPromo(item), quantity: 1, image: item.image, colors: item.colors }); }}
       disabled={item.quotaRemaining <= 0}
-      className="pcard__cart"
-      aria-label={item.quotaRemaining > 0 ? `Tambah ${item.name} ke keranjang` : `${item.name} — kuota habis`}
+      className={BUTTON}
+      aria-label={item.quotaRemaining > 0 ? `Tambah ${item.name} ke keranjang` : `${item.name}, kuota habis`}
       title={item.quotaRemaining > 0 ? "Tambah ke keranjang" : "Kuota habis"}
     >
-      <CartIcon />
+      <CartIcon className="h-5 w-5" />
     </button>
   );
-}
-
-function CartIcon() {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2.5 3h2l2.4 12.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 8H6"/></svg>;
 }

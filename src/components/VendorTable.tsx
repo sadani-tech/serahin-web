@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Card, DeleteIconButton, EmptyState, LinkButton } from "@/components/ui";
+import { DeleteIconButton } from "@/components/ui";
 import { computeVendorStats, ratingStars } from "@/lib/vendor";
 import { deleteVendor } from "@/app/(app)/vendor/actions";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { useNavLoading } from "@/hooks/useNavLoading";
 import { useSort } from "@/hooks/useSort";
-import { SortableTh } from "@/components/SortableTh";
+import { DataTable } from "@/components/page";
 
-type VendorRow = {
+export type VendorRow = {
   id: string;
   nama: string;
   kontak: string | null;
@@ -29,8 +29,6 @@ interface Props {
 }
 
 export default function VendorTable({ vendors }: Props) {
-  const PAGE_SIZE = 10;
-  const [page, setPage] = useState(1);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const { confirm } = useConfirm();
   const toast = useToast();
@@ -47,11 +45,6 @@ export default function VendorTable({ vendors }: Props) {
       default: return null;
     }
   });
-  const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
-  const start = (page - 1) * PAGE_SIZE;
-  const end = start + PAGE_SIZE;
-  const pageVendors = sorted.slice(start, end);
-
   async function handleDelete(id: string, nama: string) {
     const ok = await confirm({
       title: `Hapus vendor "${nama}"?`,
@@ -80,81 +73,18 @@ export default function VendorTable({ vendors }: Props) {
   }
 
   return (
-    <Card>
-      {vendors.length === 0 ? (
-        <EmptyState
-          title="Belum ada vendor"
-          description="Tambahkan profil vendor pertama Anda."
-          action={<LinkButton href="/vendor/baru">+ Vendor Baru</LinkButton>}
+        <DataTable
+          rows={sorted}
+          rowKey={(v) => v.id}
+          sort={{ active: sortKey, direction, onSort: toggleSort }}
+          columns={[
+            { key: "vendor", header: "Vendor", sortKey: "vendor", mobile: "title", cell: (v) => <><Link href={`/vendor/${v.id}`} className="font-bold text-sand-900 hover:text-brand-700 hover:underline">{v.nama}</Link>{v.kontak && <p className="text-xs text-sand-500">{v.kontak}</p>}</> },
+            { key: "spesialisasi", header: "Spesialisasi", sortKey: "spesialisasi", cell: (v) => v.spesialisasi ?? "—" },
+            { key: "batchPo", header: "Batch PO", sortKey: "batchPo", align: "right", cell: (v) => v._count.campaigns },
+            { key: "rating", header: "Rating", sortKey: "rating", mobile: "aside", cell: (v) => v.evaluations.length ? <span className="whitespace-nowrap text-accent-600">{ratingStars(computeVendorStats(v.evaluations).avgRating)}</span> : <span className="text-xs text-sand-500">Belum dinilai</span> },
+            { key: "telat", header: "Keterlambatan", sortKey: "telat", cell: (v) => { const stats = computeVendorStats(v.evaluations); return stats.jumlahTelat > 0 ? <span className="font-bold text-rose-700">{stats.jumlahTelat}×, total {stats.totalHariTelat} hari</span> : <span className="text-sand-500">Tidak ada</span>; } },
+            { key: "aksi", header: "Aksi", align: "right", mobile: "actions", cell: (v) => <DeleteIconButton onClick={() => handleDelete(v.id, v.nama)} loading={deletingId === v.id} title={`Hapus vendor ${v.nama}`} /> },
+          ]}
         />
-      ) : (
-        <div className="overflow-x-auto max-h-96">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-sand-200 text-left text-xs uppercase tracking-wide text-sand-500">
-                <SortableTh label="Vendor" sortKey="vendor" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <SortableTh label="Spesialisasi" sortKey="spesialisasi" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <SortableTh label="Batch PO" sortKey="batchPo" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <SortableTh label="Rating" sortKey="rating" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <SortableTh label="Telat" sortKey="telat" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <th className="px-5 py-3 font-medium"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-sand-100">
-              {pageVendors.map((v) => {
-                const stats = computeVendorStats(v.evaluations);
-                return (
-                  <tr key={v.id} className="hover:bg-sand-50">
-                    <td className="px-5 py-3">
-                      <Link href={`/vendor/${v.id}`} className="font-medium text-sand-900 hover:underline">
-                        {v.nama}
-                      </Link>
-                      {v.kontak && <div className="text-xs text-sand-500">{v.kontak}</div>}
-                    </td>
-                    <td className="px-5 py-3 text-sand-700">{v.spesialisasi ?? "-"}</td>
-                    <td className="px-5 py-3 text-sand-700">{v._count.campaigns}</td>
-                    <td className="px-5 py-3 text-amber-600">{ratingStars(stats.avgRating)}</td>
-                    <td className="px-5 py-3 text-sand-700">
-                      {stats.jumlahTelat > 0 ? (
-                        <span className="text-rose-600">
-                          {stats.jumlahTelat}× ({stats.totalHariTelat} hari)
-                        </span>
-                      ) : (
-                        "-"
-                      )}
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <DeleteIconButton
-                        onClick={() => handleDelete(v.id, v.nama)}
-                        loading={deletingId === v.id}
-                        title="Hapus vendor"
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {/* pagination controls */}
-          <div className="flex justify-center space-x-2 py-2">
-            <button
-              className="rounded px-3 py-1 text-sm bg-sand-200 disabled:opacity-50"
-              onClick={() => setPage((p) => Math.max(p - 1, 1))}
-              disabled={page === 1}
-            >
-              Prev
-            </button>
-            <span className="px-2 text-sm">{page} / {totalPages}</span>
-            <button
-              className="rounded px-3 py-1 text-sm bg-sand-200 disabled:opacity-50"
-              onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-              disabled={page === totalPages}
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      )}
-    </Card>
   );
 }
