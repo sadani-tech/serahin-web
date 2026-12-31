@@ -19,6 +19,14 @@ async function sessionRole(token: string | undefined): Promise<"ADMIN" | "BUYER"
   }
 }
 
+/** Bagian pertama alamat yang memang ada tetapi butuh masuk. Setiap folder baru
+ * di `app/(app)` harus ditambahkan di sini; alamat lain dianggap tidak ada (404). */
+const PRIVATE_SEGMENTS = new Set([
+  "account", "api", "broadcast", "dashboard", "data-privacy", "export", "import", "kampanye", "keuangan", "konten",
+  "kritik-saran", "panduan", "payments", "pembeli", "penjual", "pesanan", "pre-orders", "produk", "rekening",
+  "seller", "vendor", "verifikasi",
+]);
+
 // Next 16: konvensi "middleware" diganti "proxy" (fungsi boleh default/named).
 export default async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -65,6 +73,8 @@ export default async function proxy(req: NextRequest) {
   if (pathname.startsWith("/s/")) {
     return NextResponse.redirect(new URL(`/store/${pathname.slice(3)}${req.nextUrl.search}`, req.nextUrl.origin), 308);
   }
+
+  if (!isPublic && !PRIVATE_SEGMENTS.has(pathname.split("/")[1])) return NextResponse.next();
 
   const role = await sessionRole(req.cookies.get("token")?.value);
   const loggedIn = role !== null;
