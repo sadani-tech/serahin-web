@@ -87,7 +87,7 @@ export default async function StorePage({ params, searchParams }: { params: Para
           selects={[{ name: "sort", label: "Urutkan", value: sort, options: CATALOG_SORT_OPTIONS }]}
         />
         {catalog.cards.length === 0 ? (
-          <Card><EmptyState title={q ? `Tidak ada produk yang cocok dengan “${q}”` : "Belum ada Batch PO yang dibuka"} description={q ? "Coba kata lain atau hapus filternya." : "Toko ini belum membuka pre-order baru. Coba lagi nanti."} action={q ? undefined : <LinkButton href="/catalog" variant="secondary">Lihat toko lain</LinkButton>} /></Card>
+          <Card><EmptyState title={q ? `Tidak ada produk yang cocok dengan “${q}”` : "Belum ada Batch PO yang dibuka"} description={q ? "Coba kata lain atau hapus filternya." : "Toko ini belum membuka pre-order baru. Coba lagi nanti."} action={q ? undefined : <LinkButton href="/store" variant="secondary">Lihat toko lain</LinkButton>} /></Card>
         ) : (
           <InfiniteCatalog initial={catalog} filter={filter} role={session?.role} storefront />
         )}

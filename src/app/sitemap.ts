@@ -7,6 +7,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const routes = [
     { path: "", priority: 1, frequency: "daily" as const },
+    { path: "/store", priority: 0.7, frequency: "daily" as const },
     { path: "/about", priority: 0.7, frequency: "yearly" as const },
     { path: "/contact", priority: 0.7, frequency: "yearly" as const },
     { path: "/terms", priority: 0.5, frequency: "yearly" as const },
