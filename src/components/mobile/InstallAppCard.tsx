@@ -12,7 +12,7 @@ export function InstallAppCard() {
       <h2 id="install-app-title" className="text-lg font-extrabold text-sand-900">Pasang Serahin di HP</h2>
       <p className="mt-1 text-sm leading-6 text-sand-500">Buka pesanan langsung dari layar utama, tanpa mengetik alamat situs.</p>
       {mode === "prompt" ? (
-        <button type="button" onClick={() => void promptInstall()} className="mt-4 min-h-11 w-full rounded-xl bg-brand-600 px-4 text-sm font-extrabold text-white">
+        <button type="button" onClick={() => void promptInstall()} className="mt-4 min-h-11 w-full rounded-full bg-brand-600 px-4 text-sm font-extrabold text-white">
           Pasang sekarang
         </button>
       ) : (

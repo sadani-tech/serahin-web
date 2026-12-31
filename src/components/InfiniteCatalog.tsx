@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CatalogQuickAdd } from "@/components/CatalogQuickAdd";
 import { ProductImage } from "@/components/ProductImage";
-import { Icon } from "@/components/revamp/IconSprite";
+import { Button, LinkButton } from "@/components/ui";
 import { cardKey, type CatalogCard, type CatalogCardsPage } from "@/lib/catalog-cards";
-import { PAYMENT_SCHEME_LABEL } from "@/lib/domain";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import type { PublicCatalogFilter } from "@/lib/public-catalog";
-import { pickPromo, promoText } from "@/lib/quantity-promo";
+import { pickPromo, promoShortText } from "@/lib/quantity-promo";
 
 type Loaded = { cards: CatalogCard[]; page: number };
 
@@ -28,7 +27,7 @@ type Props = {
   filter: PublicCatalogFilter;
   role?: string;
   closed?: boolean;
-  /** Halaman toko tidak perlu mengulang nama toko dan tanggal di tiap kartu. */
+  /** Halaman toko tidak perlu mengulang nama toko di tiap kartu. */
   storefront?: boolean;
 };
 
@@ -81,56 +80,53 @@ function CatalogList({ initial, filter, query, role, closed = false, storefront 
 
   return (
     <>
-      <div className="k-grid">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {cards.map((card) => <ProductCard key={cardKey(card)} card={card} role={role} closed={closed} storefront={storefront} />)}
       </div>
       {more ? (
-        <div ref={trigger} className="k-more" data-catalog-more>
+        <div ref={trigger} className="mt-8 grid justify-items-center gap-3 text-center text-sm text-sand-600" data-catalog-more>
           {error && <p role="alert">Produk berikutnya belum dapat dimuat. Periksa koneksi lalu coba lagi.</p>}
-          <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => void load()}>
-            <span>{busy ? "Memuat produk…" : error ? "Coba lagi" : "Muat lebih banyak"}</span>
-          </button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => void load()}>{busy ? "Memuat produk…" : error ? "Coba lagi" : "Muat lebih banyak"}</Button>
         </div>
-      ) : initial.totalPages > 1 && <p className="k-more">Semua {cards.length} produk sudah ditampilkan.</p>}
+      ) : initial.totalPages > 1 && <p className="mt-8 text-center text-sm text-sand-500">Semua {cards.length} produk sudah ditampilkan.</p>}
     </>
   );
 }
 
 function ProductCard({ card: { campaign, variant }, role, closed, storefront }: { card: CatalogCard; role?: string; closed: boolean; storefront: boolean }) {
   const detailHref = variant.productSlug ? `/store/${campaign.seller.slug}/produk/${variant.productSlug}?variant=${encodeURIComponent(variant.id)}` : `/po/${campaign.formToken}`;
+  const promo = closed ? null : promoShortText(variant);
+  const soldOut = !closed && variant.sisa <= 0;
   return (
-    <article className="pcard">
-      <div className="pcard__media">
-        {closed && <span className="pcard__tag">PO Ditutup</span>}
-        <ProductImage src={variant.gambarUrl} alt={variant.namaVarian} className="h-full w-full object-cover" />
-      </div>
-      <div className="pcard__body">
-        <p className="pcard__seller">{storefront ? campaign.namaProduk : `${campaign.seller.businessName} · ${campaign.namaProduk}`}</p>
-        <h3 className="pcard__name">{variant.namaVarian}</h3>
-        {variant.label && (
-          <span className="mt-1 inline-flex w-fit items-center rounded-full bg-accent-100 px-2 py-1 text-[0.6rem] font-extrabold uppercase tracking-wide text-accent-800 ring-1 ring-accent-200">
-            {variant.label}
-          </span>
-        )}
-        <div className="pcard__row">
-          <p className="pcard__price">{formatRupiah(variant.harga)}</p>
-          <span className={`pcard__meta${variant.sisa > 0 && variant.sisa <= 10 ? " pcard__meta--low" : ""}`}>
-            {variant.sisa > 0 ? `Sisa ${variant.sisa} pcs` : "Kuota habis"}
-          </span>
-        </div>
-        {promoText(variant) ? <p className="text-xs font-semibold text-emerald-700">Promo Batch PO: {promoText(variant)}</p> : null}
-        <div className="pcard__actions">
-          <Link href={detailHref} className="pcard__buy">{closed ? "Detail Produk" : "Beli Produk"}</Link>
-          {!closed && (
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-sm transition hover:border-sand-300 hover:shadow-md">
+      <Link href={detailHref} tabIndex={-1} aria-hidden="true" className="relative block aspect-square overflow-hidden bg-sand-100">
+        <ProductImage src={variant.gambarUrl} alt={variant.namaVarian} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" iconClassName="h-12 w-12" />
+        {variant.label && <span className="absolute left-2.5 top-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-sun-300 px-2.5 py-1 text-xs font-bold text-sand-900">{variant.label}</span>}
+      </Link>
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <p className="truncate text-xs text-sand-500">{storefront ? campaign.namaProduk : `${campaign.seller.businessName} · ${campaign.namaProduk}`}</p>
+        <h3 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-sand-900 sm:text-base"><Link href={detailHref} className="hover:text-brand-700">{variant.namaVarian}</Link></h3>
+        <p className="mt-1.5 text-base font-extrabold text-brand-700 sm:text-lg">{formatRupiah(variant.harga)}</p>
+        {promo && <p className="mt-1 text-xs font-bold text-accent-700">{promo}</p>}
+        <p className="mt-1 text-xs leading-5 text-sand-500">
+          {closed ? `Ditutup ${formatTanggalPendek(campaign.tanggalTutup)}` : (
+            <>
+              <span className={soldOut ? "font-bold text-rose-700" : variant.sisa <= 10 ? "font-bold text-accent-700" : ""}>{soldOut ? "Kuota habis" : `Sisa ${variant.sisa}`}</span>
+              {" · "}Tutup {formatTanggalPendek(campaign.tanggalTutup)}
+            </>
+          )}
+        </p>
+        <div className="mt-auto flex items-center gap-2 pt-3">
+          <LinkButton href={detailHref} variant={closed || soldOut ? "secondary" : "primary"} className="min-h-10 flex-1">{closed || soldOut ? "Lihat" : "Beli"}</LinkButton>
+          {!closed && !soldOut && (
             <CatalogQuickAdd
               role={role}
               detailHref={detailHref}
               event={{ salesEventId: campaign.id, eventTitle: campaign.namaProduk, formToken: campaign.formToken, sellerId: campaign.seller.id, sellerName: campaign.seller.businessName, endsAt: campaign.tanggalTutup }}
-              item={{ variantId: variant.id, name: `${campaign.namaProduk} — ${variant.namaVarian}`, price: variant.harga, ...pickPromo(variant), image: variant.gambarUrl, colors: variant.warna, sizes: variant.ukuranPilihan, quotaRemaining: variant.sisa }}
+              item={{ variantId: variant.id, name: variant.namaVarian, price: variant.harga, ...pickPromo(variant), image: variant.gambarUrl, colors: variant.warna, sizes: variant.ukuranPilihan, quotaRemaining: variant.sisa }}
             />
           )}
         </div>
-        {!storefront && <p className="pcard__date"><Icon name="calendar" />{PAYMENT_SCHEME_LABEL[campaign.paymentScheme]} · Tutup PO: {formatTanggal(campaign.tanggalTutup)}</p>}
       </div>
     </article>
   );

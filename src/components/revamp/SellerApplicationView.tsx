@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { IconSprite, Icon } from "./IconSprite";
+import { RevampFooter } from "./RevampFooter";
 import { RevampHeader } from "./RevampHeader";
 import { usePageLoaded, useReveal, usePinnedReveal } from "./hooks";
 import { SellerApplicationForm } from "@/app/seller/SellerApplicationForm";
-import { SellerPortalActions } from "@/app/seller/SellerPortalActions";
 import { publicSite } from "@/lib/public-site";
 
 const NAV_LINKS = [
   { href: "/#kenapa", label: "Kenapa Serahin" },
   { href: "/#fitur", label: "Fitur" },
-  { href: "/#cara-kerja", label: "Cara Kerja" },
-  { href: "/#testimonial", label: "Testimonial" },
+  { href: "/#cara-kerja", label: "Cara kerja" },
+  { href: "/#testimonial", label: "Testimoni" },
   { href: "/#faq", label: "FAQ" },
 ];
 
@@ -34,7 +34,7 @@ const TANGGUNG_JAWAB = [
 ];
 
 const ALUR = [
-  { icon: "ps-doc-search", text: "Kirim form pengajuan melalui tombol Ajukan Registrasi di bawah." },
+  { icon: "ps-doc-search", text: "Kirim form pengajuan melalui tombol Ajukan toko di bawah." },
   { icon: "ps-chat-gear", text: "Admin meninjau identitas, produk, dan kesiapan operasional." },
   { icon: "ps-badge", text: "Setelah disetujui, Admin membantu menyiapkan profil dan Batch PO." },
   { icon: "store", text: "Seller dapat mengelola katalog dan pesanan sesuai hak akses yang diberikan." },
@@ -96,14 +96,14 @@ export function SellerApplicationView({
             <div className="ps-hero__content">
               <p className="eyebrow" data-reveal>Untuk Seller</p>
               <h1 className="ps-hero__title" data-reveal style={{ "--d": ".06s" } as React.CSSProperties}>
-                <span className="ps-hero__line">Bawa produkmu ke Serahin.</span>
-                <span className="ps-hero__line">Kelola PO-nya lebih rapi.</span>
+                <span className="ps-hero__line">Bawa produk Anda ke Serahin.</span>
+                <span className="ps-hero__line">Kelola PO lebih rapi.</span>
               </h1>
               <p className="ps-hero__lead" data-reveal style={{ "--d": ".12s" } as React.CSSProperties}>
                 Tampilkan produk, atur Batch PO, pantau pesanan, dan jaga buyer tetap mendapat informasi yang jelas, semuanya dari satu tempat.
               </p>
               <div className="btn-row ps-hero__btns" data-reveal style={{ "--d": ".18s" } as React.CSSProperties}>
-                <a href="#seller-application" className="btn btn--primary"><span>Ajukan Registrasi</span><span className="btn__icon"><Icon name="arrow" /></span></a>
+                <a href="#seller-application" className="btn btn--primary"><span>Ajukan toko</span><span className="btn__icon"><Icon name="arrow" /></span></a>
                 <Link href="/seller/login" className="btn btn--ghost"><span>Masuk sebagai Seller</span><span className="btn__icon"><Icon name="arrow" /></span></Link>
               </div>
             </div>
@@ -129,7 +129,7 @@ export function SellerApplicationView({
             </article>
             <article className="ps-note" data-reveal style={{ "--d": ".08s" } as React.CSSProperties}>
               <h3 className="ps-note__title"><span className="ps-note__icon"><PsIcon name="ps-shield" /></span>Keamanan akun</h3>
-              <p className="ps-note__text">Gunakan password yang kuat. Jangan bagikan password, PIN, OTP, atau tautan akses kepada siapa pun. Jika akun atau data pesanan diduga diakses pihak lain, segera hubungi <a href={`mailto:${publicSite.email}`}>{publicSite.email}</a>.</p>
+              <p className="ps-note__text">Gunakan kata sandi yang kuat. Jangan bagikan kata sandi, PIN, OTP, atau tautan akses kepada siapa pun. Jika akun atau data pesanan diduga diakses pihak lain, segera hubungi <a href={`mailto:${publicSite.email}`}>{publicSite.email}</a>.</p>
             </article>
           </div>
         </section>
@@ -153,17 +153,17 @@ export function SellerApplicationView({
           </div>
         </section>
 
-        {/* ===== Form (pakai SellerApplicationForm/SellerPortalActions asli — tidak ditulis ulang) ===== */}
+        {/* ===== Form ===== */}
         <section className="ps-form" id="seller-application">
           <div className="ps-form__inner">
             <aside className="ps-form__aside">
               <div className="ps-form__intro">
-                <h2 className="h2 h2--left" data-reveal>Ajukan diri jadi<br /> Seller Serahin</h2>
+                <h2 className="h2 h2--left" data-reveal>Ajukan toko<br /> Anda</h2>
                 <p className="lead" data-reveal style={{ "--d": ".08s" } as React.CSSProperties}>
-                  Isi form singkat ini. Admin akan meninjau pengajuanmu sebelum katalog dan Batch PO bisa dipublikasikan.
+                  Isi data singkat ini. Tim Serahin memeriksanya sebelum toko Anda bisa membuka Batch PO.
                 </p>
               </div>
-              <SellerPortalActions />
+              <p className="lead" data-reveal>Sudah punya akun? <Link href="/seller/login" className="font-bold underline underline-offset-4">Masuk sebagai Seller</Link></p>
             </aside>
             <SellerApplicationForm />
           </div>
@@ -172,27 +172,7 @@ export function SellerApplicationView({
         <div className="ps-band" aria-hidden="true" />
       </main>
 
-      {/* ===== Footer ===== */}
-      <footer className="footer">
-        <div className="footer__top">
-          <div className="footer__brand">
-            <img src="/revamp/serahin-logo.webp" alt="Serahin" width={244} height={56} loading="lazy" />
-            <p>Kelola pre-order dari kampanye dibuka sampai barang diserahkan.</p>
-          </div>
-        </div>
-        <div className="footer__cols">
-          <nav aria-labelledby="f-menu"><h2 className="footer__h" id="f-menu">Menu</h2><ul><li><Link href="/#kenapa">Kenapa Serahin</Link></li><li><Link href="/#fitur">Fitur</Link></li><li><Link href="/#cara-kerja">Cara Kerja</Link></li><li><Link href="/#faq">FAQ</Link></li></ul></nav>
-          <nav aria-labelledby="f-seller"><h2 className="footer__h" id="f-seller">Untuk Seller</h2><ul><li><Link href="/seller/login">Masuk sebagai Seller</Link></li><li><a href="#seller-application">Ajukan Registrasi</a></li></ul></nav>
-          <nav aria-labelledby="f-buyer"><h2 className="footer__h" id="f-buyer">Untuk Buyer</h2><ul><li><Link href="/catalog">Katalog Serahin</Link></li><li><Link href="/account/login">Masuk Sebagai Buyer</Link></li></ul></nav>
-          <nav aria-labelledby="f-legal"><h2 className="footer__h" id="f-legal">Legalitas</h2><ul><li><Link href="/privacy">Kebijakan Privasi</Link></li><li><Link href="/terms">Ketentuan Penggunaan</Link></li></ul></nav>
-          <div><h2 className="footer__h">Kontak</h2>
-            <address><ul>
-              <li><a href={`mailto:${publicSite.email}`} className="footer__contact"><Icon name="mail" />{publicSite.email}</a></li>
-            </ul></address>
-          </div>
-        </div>
-        <p className="footer__copy">© {new Date().getFullYear()} Serahin. Dibuat dengan hati di Indonesia.</p>
-      </footer>
+      <RevampFooter />
     </div>
   );
 }

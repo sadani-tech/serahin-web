@@ -1,51 +1,34 @@
-import Link from "next/link";
-import { IconSprite } from "@/components/revamp/IconSprite";
-import { RevampHeader } from "@/components/revamp/RevampHeader";
-import { RevampFooter } from "@/components/revamp/RevampFooter";
+import type { ReactNode } from "react";
+import { BuyerHeader } from "@/components/buyer/BuyerHeader";
+import { PublicFooter } from "@/components/PublicFooter";
 
-const NAV_LINKS = [
-  { href: "/#kenapa", label: "Kenapa Serahin" },
-  { href: "/#fitur", label: "Fitur" },
-  { href: "/#faq", label: "FAQ" },
-  { href: "/contact", label: "Kontak" },
-];
-
+/** Halaman informasi dan kebijakan: judul, pengantar, lalu isi dengan lebar baca yang nyaman. */
 export function PublicPageShell({
   title,
-  eyebrow,
   intro,
+  note,
   children,
-  minimalHeader = false,
 }: {
   title: string;
-  eyebrow: string;
-  intro: string;
-  children: React.ReactNode;
-  /** Sembunyikan nav Buyer di header — dipakai halaman pendaftaran/aktivasi Seller. */
-  minimalHeader?: boolean;
+  intro?: string;
+  /** Keterangan kecil di bawah judul, contohnya versi kebijakan atau tanggal pembaruan. */
+  note?: string;
+  children: ReactNode;
 }) {
   return (
-    <div className="rv-scope js is-loaded">
-      <IconSprite />
-      {/* navLinks kosong = nav minimal, setara prop `minimal` di PublicHeader
-          lama (dipakai halaman pendaftaran/aktivasi Seller). */}
-      <RevampHeader navLinks={minimalHeader ? [] : NAV_LINKS} showCart={!minimalHeader} />
-      <main className="legal-page">
-        <div className="legal-page__inner">
-          <Link href="/" className="legal-page__back">
-            ← Kembali ke beranda
-          </Link>
-          <header className="legal-page__hero">
-            <p className="legal-page__eyebrow">{eyebrow}</p>
-            <h1 className="legal-page__title font-head">{title}</h1>
-            <p className="legal-page__intro">{intro}</p>
-          </header>
-          <article className="prose-serahin legal-page__card">
-            {children}
-          </article>
-        </div>
+    <div className="flex min-h-full flex-1 flex-col bg-cream-soft">
+      <BuyerHeader />
+      <main className="dashboard-main mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+        <header>
+          <h1 className="text-2xl font-extrabold tracking-tight text-sand-900 sm:text-3xl">{title}</h1>
+          {intro && <p className="mt-2 text-base leading-7 text-sand-600">{intro}</p>}
+          {note && <p className="mt-2 text-sm text-sand-500">{note}</p>}
+        </header>
+        <article className="prose-serahin mt-6 rounded-2xl border border-sand-200 bg-white p-5 shadow-sm sm:p-8">
+          {children}
+        </article>
       </main>
-      <RevampFooter />
+      <PublicFooter />
     </div>
   );
 }

@@ -67,6 +67,7 @@ export function DatePicker({
   mode = "date",
   id,
   "aria-label": ariaLabel,
+  onChange,
 }: {
   name?: string;
   defaultValue?: string;
@@ -76,6 +77,8 @@ export function DatePicker({
   mode?: Mode;
   id?: string;
   "aria-label"?: string;
+  /** Dipanggil saat tanggal dipilih atau dihapus (mode tanggal saja). */
+  onChange?: (value: string) => void;
 }) {
   const initial = parseValue(defaultValue);
   const [selected, setSelected] = useState<Parts | null>(initial);
@@ -147,6 +150,7 @@ export function DatePicker({
       minute: current?.minute ?? 0,
     }));
     if (mode === "date") setOpen(false);
+    onChange?.(`${view.year}-${pad(view.month)}-${pad(day)}`);
   }
 
   function setHour(h: string) {
@@ -173,11 +177,13 @@ export function DatePicker({
     setView({ year: t.year, month: t.month });
     setSelected((current) => ({ ...t, hour: current?.hour ?? 0, minute: current?.minute ?? 0 }));
     if (mode === "date") setOpen(false);
+    onChange?.(formatValue(t, "date"));
   }
 
   function clear() {
     setSelected(null);
     setOpen(false);
+    onChange?.("");
   }
 
   // Grid 6 minggu x 7 hari, termasuk tanggal ekor bulan sebelum/sesudah.
@@ -249,7 +255,7 @@ export function DatePicker({
             </button>
           </div>
 
-          <div className="mt-2 grid grid-cols-7 gap-1 text-center text-[0.65rem] font-bold uppercase text-sand-400">
+          <div className="mt-2 grid grid-cols-7 gap-1 text-center text-[0.65rem] font-bold text-sand-400">
             {WEEKDAYS.map((w) => <span key={w}>{w}</span>)}
           </div>
           <div className="mt-1 grid grid-cols-7 gap-1">

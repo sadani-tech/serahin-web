@@ -11,13 +11,13 @@ import {
 } from "@/lib/types";
 
 // ---------------------------------------------------------------------------
-// Status Kampanye (FR-1.4): Open → Closed → Produksi → Siap Kirim → Selesai
+// Status Kampanye (FR-1.4): Dibuka → Ditutup → Produksi → Siap Kirim → Selesai
 // ---------------------------------------------------------------------------
 
 export const CAMPAIGN_STATUS_LABEL: Record<CampaignStatus, string> = {
-  DRAFT: "Draft",
-  OPEN: "Open",
-  CLOSED: "Closed",
+  DRAFT: "Draf",
+  OPEN: "Dibuka",
+  CLOSED: "Ditutup",
   PRODUKSI: "Produksi",
   SIAP_KIRIM: "Siap Kirim",
   SELESAI: "Selesai",
@@ -97,11 +97,12 @@ export const ORDER_STATUS_BADGE: Record<OrderStatus, string> = {
  */
 export const ORDER_STATUS_NONAKTIF: OrderStatus[] = ["DIBATALKAN", "DITOLAK"];
 
+// Dipakai Seller, Admin, dan Buyer supaya satu status selalu berbunyi sama.
 export const ORDER_PROGRESS_LABEL: Record<OrderProgressStatus, string> = {
-  OPEN: "Open",
-  CLOSED: "Closed",
+  OPEN: "PO Dibuka",
+  CLOSED: "PO Ditutup",
   PRODUCTION: "Produksi",
-  SHIPMENT: "Shipment",
+  SHIPMENT: "Pengiriman",
   PACKING: "Siap Kirim",
   DELIVERED: "Terkirim",
   COMPLETED: "Selesai",
@@ -173,9 +174,87 @@ export const PAYMENT_SCHEME_LABEL: Record<PaymentScheme, string> = {
 
 export const METODE_PENGIRIMAN_LABEL: Record<MetodePengiriman, string> = {
   SHOPEE: "Checkout Shopee",
-  EKSPEDISI: "Manual by Ekspedisi",
+  EKSPEDISI: "Dikirim ekspedisi",
 };
 
 export function badge(base: string): string {
-  return `inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset ${base}`;
+  return `inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold leading-4 ${base}`;
 }
+
+/** Warna progres pesanan: berjalan, siap, selesai, batal. */
+export function orderProgressTone(status: string): "default" | "good" | "warn" | "info" | "muted" {
+  if (status === "CANCELLED" || status === "REJECTED") return "muted";
+  if (status === "DELIVERED" || status === "COMPLETED") return "good";
+  if (status === "PACKING" || status === "READY_TO_SHIP" || status === "SHIPPED" || status === "SHIPMENT") return "warn";
+  if (status === "OPEN" || status === "CLOSED") return "default";
+  return "info";
+}
+
+export function orderPaymentTone(status: string): "default" | "good" | "warn" | "danger" {
+  return status === "PAID" ? "good" : status === "DOWN_PAYMENT" ? "warn" : "danger";
+}
+
+/** Status toko Seller. */
+export const SELLER_STATUS: Record<string, { label: string; tone: "good" | "warn" | "danger" }> = {
+  PENDING_APPROVAL: { label: "Menunggu persetujuan", tone: "warn" },
+  ACTIVE: { label: "Aktif", tone: "good" },
+  REJECTED: { label: "Ditolak", tone: "danger" },
+  SUSPENDED: { label: "Ditangguhkan", tone: "danger" },
+};
+
+/** Status tagihan dari penyedia pembayaran otomatis. */
+export const GATEWAY_STATUS: Record<string, string> = {
+  CREATED: "Menunggu dibayar",
+  PENDING: "Menunggu dibayar",
+  PAID: "Sudah dibayar",
+  EXPIRED: "Kedaluwarsa",
+  FAILED: "Gagal",
+  CANCELLED: "Dibatalkan",
+};
+
+/**
+ * Tahap di timeline Batch PO. PACKING ditulis "Siap Kirim" supaya sama dengan
+ * CAMPAIGN_STATUS_LABEL.SIAP_KIRIM, yang mencatat entri ini otomatis.
+ */
+export const MILESTONE_LABEL: Record<string, string> = {
+  OPEN: "PO Dibuka",
+  CLOSED: "PO Ditutup",
+  PRODUCTION: "Produksi",
+  SHIPMENT: "Pengiriman",
+  PACKING: "Siap Kirim",
+  DELIVERED: "Sudah Diterima",
+  COMPLETED: "Selesai",
+};
+
+/** Status pesanan V2 dari API Admin dan filter Batch PO. */
+export const COMMERCE_ORDER_STATUS: Record<string, string> = {
+  SUBMITTED: "Baru Masuk",
+  AWAITING_DOWN_PAYMENT: "Menunggu DP",
+  DOWN_PAYMENT_RECEIVED: "DP Diterima",
+  PAID: "Lunas",
+  IN_PRODUCTION: "Produksi",
+  READY_TO_SHIP: "Siap Kirim",
+  SHIPPED: "Dikirim",
+  COMPLETED: "Selesai",
+  CANCELLED: "Dibatalkan",
+  REJECTED: "Ditolak",
+};
+
+/** Status Batch PO V2 dari API Admin. */
+export const SALES_EVENT_STATUS: Record<string, string> = {
+  DRAFT: "Draf",
+  SCHEDULED: "Terjadwal",
+  OPEN: "Dibuka",
+  CLOSED: "Ditutup",
+  COMPLETED: "Selesai",
+  CANCELLED: "Dibatalkan",
+};
+
+/** Status checkout gabungan milik Buyer. */
+export const CHECKOUT_GROUP_STATUS = {
+  AWAITING_PAYMENT: { label: "Belum dibayar", tone: "warn" },
+  PENDING_VERIFICATION: { label: "Diperiksa Seller", tone: "default" },
+  PAID: { label: "Lunas", tone: "good" },
+  REJECTED: { label: "Bukti ditolak", tone: "danger" },
+  CANCELLED: { label: "Dibatalkan", tone: "muted" },
+} as const;
