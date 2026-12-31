@@ -16,7 +16,7 @@ type Detail = {
   status: "PENDING_APPROVAL" | "ACTIVE" | "REJECTED" | "SUSPENDED"; statusReason: string | null; paymentGatewayEnabled: boolean; registeredAt: string;
   identityDocument: { uploadedAt: string } | null;
   account: { name: string; email: string; isActive: boolean; emailVerifiedAt: string | null; lastLoginAt: string | null } | null;
-  summary: { eventCount: number; orderCount: number; transactionValue: number };
+  summary: { eventCount: number; orderCount: number; transactionValue: number; resellerCount: number };
   salesEvents: { id: string; title: string; status: string; createdAt: string; _count: { orders: number; items: number } }[];
   auditEvents: { id: string; action: string; actorType: string; createdAt: string; metadata: unknown }[];
 };
@@ -99,10 +99,11 @@ export default async function SellerDetailPage({ params }: { params: Promise<{ i
         </Card>
       )}
 
-      <StatGrid count={3}>
+      <StatGrid count={4}>
         <Stat label="Batch PO" value={seller.summary.eventCount} icon="tag" />
         <Stat label="Pesanan" value={seller.summary.orderCount} icon="bag" />
-        <Stat label="Nilai transaksi" value={formatRupiah(seller.summary.transactionValue)} icon="wallet" className="col-span-2 sm:col-span-1" />
+        <Stat label="Nilai transaksi" value={formatRupiah(seller.summary.transactionValue)} icon="wallet" />
+        <Stat label="Reseller aktif" value={seller.summary.resellerCount} icon="users" />
       </StatGrid>
 
       <div className="grid items-start gap-5 lg:grid-cols-3">

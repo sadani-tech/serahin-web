@@ -4,7 +4,7 @@ import { api, ApiError } from "@/lib/api";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { COMMERCE_ORDER_STATUS } from "@/lib/domain";
 import { getSession } from "@/lib/session";
-import { DataTable, PageHeader, Pill, Stat, StatGrid, type Tone } from "@/components/page";
+import { DataTable, Notice, PageHeader, Pill, Stat, StatGrid, type Tone } from "@/components/page";
 import { Card, CardHeader, EmptyState } from "@/components/ui";
 import { DestructiveActionForm } from "@/components/DestructiveActionForm";
 import { archiveBuyer } from "../../management-actions";
@@ -18,6 +18,7 @@ type Detail = {
   createdAt: string;
   lastLoginAt: string | null;
   summary: { orderCount: number; totalPurchase: number };
+  resellerMemberships: Array<{ id: string; decidedAt: string | null; seller: { id: string; businessName: string } }>;
   orders: Array<{
     id: string;
     status: string;
@@ -61,6 +62,9 @@ export default async function BuyerDetailPage({ params }: { params: Promise<{ id
         <Stat label="Total belanja" value={formatRupiah(buyer.summary.totalPurchase)} icon="wallet" />
         <Stat label="Login terakhir" value={buyer.lastLoginAt ? formatTanggal(buyer.lastLoginAt) : "Belum pernah"} icon="clock" className="col-span-2 sm:col-span-1" />
       </StatGrid>
+      {buyer.resellerMemberships.length > 0 && (
+        <Notice>Reseller aktif di {buyer.resellerMemberships.map(({ id: rowId, seller }, index) => <span key={rowId}>{index > 0 && ", "}<Link href={`/penjual/${seller.id}`} className="font-bold text-brand-700 hover:underline">{seller.businessName}</Link></span>)}.</Notice>
+      )}
       <Card>
         <CardHeader title="Riwayat pesanan" />
         {rows.length === 0 ? <EmptyState title="Belum ada pesanan" /> : (

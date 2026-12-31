@@ -102,6 +102,17 @@ const links: NavLink[] = [
     ),
   },
   {
+    href: "/reseller",
+    label: "Reseller",
+    roles: ["SELLER"],
+    group: "Pembeli & Mitra",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+        <path d="M4 10v10h16V10" /><path d="M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0Z" /><path d="M9.5 20v-5h5v5" />
+      </svg>
+    ),
+  },
+  {
     href: "/verifikasi",
     label: "Verifikasi",
     roles: ["ADMIN", "SELLER"],

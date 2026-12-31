@@ -23,6 +23,8 @@ export type OrderRow = {
   status: string;
   orderProgressStatus: OrderProgressStatus | "CANCELLED" | "REJECTED";
   paymentProgressStatus: "UNPAID" | "DOWN_PAYMENT" | "PAID";
+  /** Pesanan memakai harga reseller. */
+  hargaReseller: boolean;
   sisa: number;
   aktif: boolean;
   createdAt: string;
@@ -162,7 +164,7 @@ export function OrderBulkTable({
               <div className="min-w-0"><Link href={`/pesanan/${o.id}`} className="font-bold text-sand-900 hover:text-brand-700 hover:underline">{o.namaPembeli}</Link><p className="text-xs text-sand-500">{o.kontak} · {formatTanggal(o.createdAt)}</p></div>
             </div>
           ) },
-          { key: "varian", header: "Isi pesanan", sortKey: "varian", cell: (o) => `${o.varianLabel}, ${o.totalQty} unit` },
+          { key: "varian", header: "Isi pesanan", sortKey: "varian", cell: (o) => <>{o.varianLabel}, {o.totalQty} unit{o.hargaReseller && <span className="block text-xs font-bold text-brand-700">Harga reseller</span>}</> },
           { key: "status", header: "Status pesanan", sortKey: "status", mobile: "aside", cell: (o) => <Pill tone={orderProgressTone(o.orderProgressStatus)}>{ORDER_PROGRESS_LABEL[o.orderProgressStatus] ?? o.orderProgressStatus}</Pill> },
           { key: "bayar", header: "Pembayaran", sortKey: "pembayaran", mobile: "aside", cell: (o) => <Pill tone={orderPaymentTone(o.paymentProgressStatus)}>{ORDER_PAYMENT_LABEL[o.paymentProgressStatus]}</Pill> },
           { key: "sisa", header: "Sisa tagihan", sortKey: "sisa", align: "right", cell: (o) => o.aktif && o.sisa > 0 ? <b className="text-sand-900">{formatRupiah(o.sisa)}</b> : <span className="text-sand-500">—</span> },

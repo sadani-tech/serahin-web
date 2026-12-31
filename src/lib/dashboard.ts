@@ -25,6 +25,8 @@ export type DashboardData = {
   totalHpp: number;
   labaKotor: number;
   hppBelumLengkap: number;
+  /** Buyer yang menunggu jawaban pengajuan reseller. */
+  pengajuanReseller: number;
   jumlahKampanyeAktif: number;
   menungguVerifikasi: number;
   pesananBaru: number;
