@@ -12,7 +12,7 @@ const sections: Section[] = [
   { id: "mulai", title: "Persiapan toko", body: <>
     <ol>
       <li>Buka <Link href="/seller/profile">Profil toko</Link>, lalu isi nama, deskripsi, kontak, dan logo. Semuanya tampil di halaman toko Anda.</li>
-      <li>Buka <Link href="/rekening">Rekening</Link> dan tambahkan minimal satu rekening aktif. Tanpa rekening, pembeli yang transfer manual tidak tahu harus membayar ke mana.</li>
+      <li>Buka <Link href="/rekening">Rekening</Link> dan tambahkan minimal satu rekening aktif. Tanpa rekening, pembeli yang transfer manual tidak tahu harus membayar ke mana. Foto kode QRIS Anda juga bisa dipasang di sana supaya pembeli tinggal scan.</li>
     </ol>
   </> },
   { id: "batch-po", title: "Membuat Batch PO", body: <>
@@ -36,8 +36,8 @@ const sections: Section[] = [
     <p>Semua yang menunggu keputusan Anda ada di <Link href="/verifikasi">Verifikasi</Link>:</p>
     <ul>
       <li><b>Pesanan baru</b>: setujui supaya pembeli bisa membayar.</li>
-      <li><b>Pembayaran</b>: cocokkan bukti transfer dengan mutasi rekening. Pembayaran QRIS terverifikasi otomatis.</li>
-      <li><b>Checkout gabungan</b>: satu transfer untuk beberapa pesanan.</li>
+      <li><b>Pembayaran</b>: cocokkan bukti transfer atau scan QRIS toko dengan mutasi rekening. Pembayaran otomatis tidak perlu diperiksa.</li>
+      <li><b>Bayar sekaligus</b>: satu transfer untuk beberapa pesanan.</li>
       <li><b>Pembatalan</b>: setujui atau tolak permintaan batal. Jika pembeli sudah membayar, kembalikan dananya lewat transfer, lalu tandai selesai.</li>
     </ul>
     <p>Untuk mencari satu pesanan, buka <Link href="/pesanan">Pesanan</Link>. Pesanan lewat WhatsApp bisa dicatat dari halaman Batch PO dengan tombol Tambah pesanan.</p>

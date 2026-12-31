@@ -125,7 +125,7 @@ export const SELLER_ASSISTANT_CATEGORIES: AssistantCategory[] = [
       },
       {
         q: "Apakah pembayaran QRIS perlu diverifikasi?",
-        a: "Tidak. Pembayaran QRIS dan Virtual Account terverifikasi otomatis dan tidak masuk antrean.",
+        a: "QRIS dan Virtual Account otomatis tidak perlu diverifikasi dan tidak masuk antrean. Pembayaran lewat foto QRIS toko Anda sendiri termasuk transfer manual, jadi tetap perlu dicocokkan dengan buktinya.",
       },
       {
         q: "Saya salah memutuskan pembayaran. Bisa diubah?",
@@ -145,6 +145,10 @@ export const SELLER_ASSISTANT_CATEGORIES: AssistantCategory[] = [
       {
         q: "Kenapa saya diminta menambah rekening?",
         a: "Rekening utama adalah tujuan transfer manual. Tanpa rekening, pembeli tidak tahu harus mentransfer ke mana. Tambahkan di menu Rekening.",
+      },
+      {
+        q: "Apakah pembeli bisa membayar dengan QRIS saya sendiri?",
+        a: "Bisa. Buka menu Rekening, tekan Ubah pada rekeningnya, lalu unggah foto kode QRIS. Pembeli yang memilih transfer manual bisa memindainya atau tetap menyalin nomor rekening, lalu mengunggah bukti untuk Anda verifikasi.",
       },
       {
         q: "Bagaimana laba dihitung?",

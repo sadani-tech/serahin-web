@@ -10,9 +10,7 @@ import { Button } from "@/components/ui";
 import { formatRupiah } from "@/lib/format";
 import { uploadCheckoutGroupPayment } from "../actions";
 
-export type ManualTransferAccount = TransferAccount;
-
-export function CheckoutGroupUploadForm({ checkoutGroupId, manualTransfers, total }: { checkoutGroupId: string; manualTransfers: ManualTransferAccount[]; total: number }) {
+export function CheckoutGroupUploadForm({ checkoutGroupId, manualTransfers, total }: { checkoutGroupId: string; manualTransfers: TransferAccount[]; total: number }) {
   const action = withUploadGuard(uploadCheckoutGroupPayment.bind(null, checkoutGroupId));
   const [state, formAction, pending] = useActionState(action, undefined);
 
@@ -27,7 +25,7 @@ export function CheckoutGroupUploadForm({ checkoutGroupId, manualTransfers, tota
       <ToastFeedback error={state?.error} success={state?.success} />
       {manualTransfers.length > 0 ? (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="rounded-xl border border-sand-200 bg-cream-soft p-4"><TransferAccountList accounts={manualTransfers} /></div>
+          <TransferAccountList accounts={manualTransfers} amount={total} />
           <FileUploadField name="file" label="Bukti transfer" required />
           <Button type="submit" loading={pending} className="min-h-11 w-full sm:w-auto">Kirim bukti transfer</Button>
         </form>

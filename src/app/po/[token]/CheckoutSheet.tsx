@@ -35,6 +35,8 @@ export function CheckoutSheet({ open, paused, title, onClose, children, footer }
   useEffect(() => {
     if (!open || paused) return;
     function onKeyDown(event: KeyboardEvent) {
+      // Foto QRIS yang diperbesar tampil di dalam panel ini dan menangani tombolnya sendiri.
+      if (panel.current?.querySelector('[role="dialog"]')) return;
       if (event.key === "Escape") return onClose();
       if (event.key !== "Tab") return;
       const items = [...(panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];

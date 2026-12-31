@@ -9,6 +9,7 @@ import { PublicFaq } from "@/components/PublicFaq";
 import { isRichTextEmpty } from "@/lib/sanitize";
 import { BuyerHeader } from "@/components/buyer/BuyerHeader";
 import { PageIcon } from "@/components/page";
+import type { TransferAccount } from "@/components/TransferAccountList";
 import { PublicOrderForm } from "./PublicOrderForm";
 import { getSession } from "@/lib/session";
 import type { PromoRule } from "@/lib/quantity-promo";
@@ -40,14 +41,7 @@ type FormInfo = {
     accountNumber: string;
     accountHolderName: string;
   } | null;
-  manualTransfers?: {
-    id: string;
-    accountType: "BANK" | "EWALLET";
-    bankName: string;
-    accountNumber: string;
-    accountHolderName: string;
-    isPrimary: boolean;
-  }[];
+  manualTransfers?: TransferAccount[];
   linkCheckoutShopee?: string | null;
   nominalCheckoutShopee?: number | null;
   variants: {

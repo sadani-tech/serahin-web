@@ -13,6 +13,7 @@ type BankAccount = {
   accountHolderName: string;
   isPrimary: boolean;
   isActive: boolean;
+  qrImageUrl: string | null;
 };
 
 export default async function BankAccountsPage({
@@ -31,7 +32,7 @@ export default async function BankAccountsPage({
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Rekening" description="Rekening dan e-wallet penerima transfer manual. Rekening aktif bisa dipilih Buyer saat checkout." />
+      <PageHeader title="Rekening" description="Tujuan transfer manual. Buyer bisa menyalin nomornya atau scan foto QRIS yang Anda unggah." />
       <ToastFeedback success={query.success} error={query.error} />
       <StatGrid count={2}>
         <Stat label="Rekening utama" value={primary?.bankName ?? "Belum dipilih"} note={primary ? `${primary.accountNumber} a.n. ${primary.accountHolderName}` : "Pilih satu rekening sebagai utama"} icon="wallet" tone={primary ? "good" : "warn"} />
