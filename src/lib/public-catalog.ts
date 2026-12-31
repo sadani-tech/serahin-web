@@ -63,6 +63,15 @@ export type PublicStoreProfile = {
   reseller: StoreReseller | null;
 };
 
+export type PublicStoreList = {
+  stores: Array<Pick<PublicStoreProfile, "slug" | "businessName" | "description" | "logoUrl" | "acceptsResellers" | "openCampaignCount">>;
+  meta: { total: number; page: number; limit: number; totalPages: number };
+};
+
+export function getPublicStores(query: { q?: string; page?: number }) {
+  return api.get<PublicStoreList>("/public/stores", query);
+}
+
 export function getPublicStoreProfile(sellerSlug: string) {
   return api.get<PublicStoreProfile>(`/public/store/${sellerSlug}`);
 }
