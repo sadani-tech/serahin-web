@@ -38,7 +38,7 @@ export function MoreBuyerOrders({ status, initialPage, totalPages, initialCount,
     return () => observer.disconnect();
   }, [error, page, totalPages, load]);
   return <div className="space-y-3" aria-live="polite">
-    {orders.length > 0 && <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">{orders.map((order) => <OrderCard key={order.id} order={order} />)}</div>}
+    {orders.length > 0 && <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">{orders.map((order) => <OrderCard key={order.id} order={order} />)}</div>}
     {page < totalPages && <div ref={trigger} className="flex flex-col items-center gap-2 py-4"><p className="text-xs text-sand-500">Menampilkan {initialCount + orders.length} dari {total} pesanan</p><button type="button" disabled={busy} onClick={() => void load()} className="min-h-11 rounded-full border border-sand-300 bg-white px-6 text-sm font-bold text-sand-800 hover:bg-sand-50 disabled:opacity-60">{busy ? "Memuat…" : "Tampilkan lebih banyak"}</button>{error && <p role="alert" className="text-sm text-rose-700">{error}</p>}</div>}
     {page >= totalPages && total > initialCount && <p className="py-4 text-center text-xs text-sand-500">Semua {total} pesanan sudah ditampilkan.</p>}
   </div>;

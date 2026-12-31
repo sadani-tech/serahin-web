@@ -282,7 +282,7 @@ export default async function PortalPage({
           </Notice>
         )}
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
           <div className="min-w-0 space-y-5">
             {!closed && <Card className="p-4 sm:p-5"><OrderProgress status={buyerProgress(order)} /></Card>}
 

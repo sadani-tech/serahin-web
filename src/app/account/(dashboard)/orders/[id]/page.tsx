@@ -97,7 +97,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
         </Notice>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
         <div className="min-w-0 space-y-5">
           {/* Di HP, tagihan yang harus dibayar sudah ada di bilah bawah. */}
           {step.kind !== "none" && !(step.kind === "pay" && !step.description) && (

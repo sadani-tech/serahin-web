@@ -28,7 +28,7 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
         {stores.length === 0 ? (
           <Card><EmptyState title={q ? `Tidak ada toko yang cocok dengan “${q}”` : "Belum ada toko"} description={q ? "Coba kata lain." : undefined} action={q ? <LinkButton href="/store" variant="secondary">Tampilkan semua toko</LinkButton> : undefined} /></Card>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {stores.map((store) => (
               <li key={store.slug}>
                 <Link href={`/store/${store.slug}`} className="flex h-full items-start gap-3.5 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm transition hover:border-sand-300 hover:shadow-md">

@@ -55,7 +55,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         }))}
       />
       {data.orders.length > 0 ? (
-        <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">{data.orders.map((order) => <OrderCard key={order.id} order={order} />)}</div>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">{data.orders.map((order) => <OrderCard key={order.id} order={order} />)}</div>
       ) : (
         <Card>
           <EmptyState title={active.empty} description={active.key === "ALL" ? "Pesanan Anda akan muncul di sini setelah checkout." : undefined} action={<LinkButton href="/catalog">Lihat katalog</LinkButton>} />
