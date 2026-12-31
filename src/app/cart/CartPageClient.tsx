@@ -157,7 +157,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
     }
   }
 
-  async function checkoutGabungan(selectedIds: string[]) {
+  async function payTogether(selectedIds: string[]) {
     if (!authenticated) { setShowAccessModal(true); return; }
     if (!accepted) {
       setConsentMissing(true);
@@ -176,7 +176,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       router.push(`/account/checkout-groups/${data.checkoutGroupId}`);
       selectedIds.forEach(clearOne);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Checkout gabungan belum berhasil.");
+      setError(reason instanceof Error ? reason.message : "Pesanan belum berhasil dibuat. Coba lagi.");
       setGroupPending(false);
     }
   }
@@ -281,7 +281,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
             </ul>
           </Card>
 
-          {siblingsSameSeller.length > 1 && <CheckoutGabunganPanel carts={siblingsSameSeller} pending={groupPending} onSubmit={checkoutGabungan} />}
+          {siblingsSameSeller.length > 1 && <PayTogetherPanel carts={siblingsSameSeller} pending={groupPending} onSubmit={payTogether} />}
         </div>
 
         <aside id="checkout" ref={checkoutPanel} aria-labelledby="checkout-title" className="scroll-mt-6 lg:scroll-mt-24 lg:sticky lg:top-[5.5rem]">
@@ -366,9 +366,9 @@ function displayGatewayMethod(name: string) {
   return /^virtual account\s+\d{3}$/i.test(name) ? "Virtual Account" : name;
 }
 
-/** v2.4.1 FR-39.5: checkout gabungan lintas Batch PO (transfer manual, satu
+/** v2.4.1 FR-39.5: bayar sekaligus lintas Batch PO (transfer manual, satu
  * bukti) untuk Batch PO yang berasal dari Seller yang sama dengan keranjang aktif. */
-function CheckoutGabunganPanel({ carts, pending, onSubmit }: { carts: CartDraft[]; pending: boolean; onSubmit: (salesEventIds: string[]) => void }) {
+function PayTogetherPanel({ carts, pending, onSubmit }: { carts: CartDraft[]; pending: boolean; onSubmit: (salesEventIds: string[]) => void }) {
   const [selected, setSelected] = useState<Set<string>>(new Set(carts.map((c) => c.salesEventId)));
   const total = carts.filter((c) => selected.has(c.salesEventId)).reduce((sum, c) => sum + cartTotal(c.items), 0);
   return (
@@ -399,7 +399,7 @@ function CheckoutGabunganPanel({ carts, pending, onSubmit }: { carts: CartDraft[
       </ul>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sand-100 px-4 py-4 sm:px-5">
         <p className="text-sm text-sand-500">{selected.size < 2 ? "Pilih minimal dua Batch PO." : <>Total <strong className="text-base text-sand-900">{formatRupiah(total)}</strong></>}</p>
-        <Button type="button" variant="secondary" loading={pending} disabled={selected.size < 2} onClick={() => onSubmit([...selected])}>{pending ? "Memproses…" : "Checkout gabungan"}</Button>
+        <Button type="button" variant="secondary" loading={pending} disabled={selected.size < 2} onClick={() => onSubmit([...selected])}>{pending ? "Memproses…" : "Bayar sekaligus"}</Button>
       </div>
     </Card>
   );

@@ -23,17 +23,19 @@ const roleLinks: Record<UserRole, Array<{ href: string; label: string }>> = {
   ADMIN: [
     { href: "/dashboard", label: "Dashboard" },
     { href: "/penjual", label: "Penjual" },
+    { href: "/catalog", label: "Katalog" },
   ],
   SELLER: [
     { href: "/seller/dashboard", label: "Dashboard" },
     { href: "/seller/promotions", label: "Promo" },
     { href: "/seller/profile", label: "Profil toko" },
+    { href: "/catalog", label: "Katalog" },
   ],
   BUYER: [
-    { href: "/account", label: "Pesanan saya" },
-    { href: "/account/checkout-groups", label: "Checkout gabungan" },
+    { href: "/account", label: "Pesanan" },
+    { href: "/account/profile", label: "Akun" },
     { href: "/account/reseller", label: "Reseller" },
-    { href: "/account/profile", label: "Akun saya" },
+    { href: "/contact", label: "Bantuan" },
   ],
 };
 
@@ -112,9 +114,6 @@ export function ProfileMenu({ user, align = "right" }: { user: ProfileUser; alig
                 {item.label}
               </Link>
             ))}
-            <Link role="menuitem" href="/catalog" onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-full px-3 text-sm font-bold text-sand-700 hover:bg-brand-50 hover:text-brand-700">
-              Katalog
-            </Link>
           </div>
           <form action={logoutAction} className="border-t border-sand-100 p-2">
             <button role="menuitem" type="submit" className="flex min-h-10 w-full items-center rounded-full px-3 text-sm font-extrabold text-rose-700 hover:bg-rose-50">

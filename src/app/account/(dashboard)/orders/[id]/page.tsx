@@ -80,7 +80,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
       <PageHeader
-        back={{ href: "/account", label: "Pesanan saya" }}
+        back={{ href: "/account", label: "Pesanan" }}
         title={order.salesEvent.title}
         description={`Dipesan ${formatTanggal(order.createdAt)}`}
         badge={closed ? <Pill tone={orderProgressTone(order.orderProgressStatus)}>{ORDER_PROGRESS_LABEL[order.orderProgressStatus as OrderProgressStatus]}</Pill> : <Pill tone={orderPaymentTone(order.paymentStatus)}>{ORDER_PAYMENT_LABEL[order.paymentStatus]}</Pill>}
@@ -248,7 +248,7 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
                 ))}
                 .
               </p>
-              <Link href={`/account/checkout-groups/${group.checkoutGroupId}`} className="mt-2 inline-block font-bold text-brand-700 hover:text-brand-900">Lihat checkout gabungan</Link>
+              <Link href={`/account/checkout-groups/${group.checkoutGroupId}`} className="mt-2 inline-block font-bold text-brand-700 hover:text-brand-900">Lihat pembayarannya</Link>
             </Card>
           )}
           {canCancel && <div className="text-center"><CancelRequestForm orderId={order.id} hasPaid={hasPaid} /></div>}

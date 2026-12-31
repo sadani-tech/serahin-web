@@ -45,7 +45,7 @@ export async function decideCancellation(
   }
 }
 
-// v2.4.1 FR-39.16: verifikasi/tolak Checkout Group (checkout gabungan lintas
+// v2.4.1 FR-39.16: verifikasi/tolak Checkout Group (bayar sekaligus lintas
 // Batch PO dalam satu Seller) — satu keputusan untuk seluruh Order anggota.
 export async function verifyCheckoutGroup(id: string): Promise<{ ok?: boolean; error?: string }> {
   try {
@@ -55,7 +55,7 @@ export async function verifyCheckoutGroup(id: string): Promise<{ ok?: boolean; e
     revalidatePath("/seller/dashboard");
     return { ok: true };
   } catch (error) {
-    return { error: error instanceof ApiError ? error.message : "Gagal memverifikasi checkout gabungan." };
+    return { error: error instanceof ApiError ? error.message : "Pembayaran belum bisa diverifikasi." };
   }
 }
 
@@ -66,7 +66,7 @@ export async function rejectCheckoutGroup(id: string, alasan: string): Promise<{
     revalidatePath("/verifikasi");
     return { ok: true };
   } catch (error) {
-    return { error: error instanceof ApiError ? error.message : "Gagal menolak checkout gabungan." };
+    return { error: error instanceof ApiError ? error.message : "Pembayaran belum bisa ditolak." };
   }
 }
 

@@ -61,7 +61,7 @@ export default async function PublicOrderSuccessPage({
         <section className="rounded-3xl border border-sand-200 bg-gradient-to-br from-brand-50 via-white to-sun-50 p-6 text-center shadow-sm sm:p-8">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-brand-700"><PageIcon name="check" className="h-7 w-7" /></span>
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-sand-900">Pesanan terkirim</h1>
-          <p className="mt-2 text-sm leading-6 text-sand-600">Terima kasih, {order.namaPembeli}. Seller akan memeriksa pembayaran Anda. Perkembangannya bisa dilihat di Pesanan saya.</p>
+          <p className="mt-2 text-sm leading-6 text-sand-600">Terima kasih, {order.namaPembeli}. Seller akan memeriksa pembayaran Anda. Perkembangannya bisa dilihat di menu Pesanan.</p>
           <div className="mt-6 grid gap-2 sm:grid-cols-2">
             <LinkButton href={`/portal/${order.tokenAkses}`} className="min-h-12 text-base">Lihat pesanan</LinkButton>
             <LinkButton href="/catalog" variant="secondary" className="min-h-12 text-base">Belanja lagi</LinkButton>

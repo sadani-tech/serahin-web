@@ -20,7 +20,7 @@ export default async function CheckoutGroupsPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
-      <PageHeader title="Checkout gabungan" description="Beberapa pesanan dari Seller yang sama, dibayar dalam satu transfer." />
+      <PageHeader back={{ href: "/account", label: "Pesanan" }} title="Bayar sekaligus" description="Beberapa pesanan dari toko yang sama, dibayar dalam satu transfer." />
       <Card>
         {groups.length > 0 ? (
           <ul className="divide-y divide-sand-100">
@@ -40,7 +40,7 @@ export default async function CheckoutGroupsPage() {
             })}
           </ul>
         ) : (
-          <EmptyState title="Belum ada checkout gabungan" description="Pilih dua Batch PO atau lebih dari toko yang sama di keranjang, lalu checkout sekaligus." action={<LinkButton href="/cart">Buka keranjang</LinkButton>} />
+          <EmptyState title="Belum ada pesanan yang dibayar sekaligus" description="Pilih dua Batch PO atau lebih dari toko yang sama di keranjang, lalu tekan Bayar sekaligus." action={<LinkButton href="/cart">Buka keranjang</LinkButton>} />
         )}
       </Card>
     </main>

@@ -17,7 +17,7 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#f7f9ec",
     theme_color: "#336635",
     shortcuts: [
-      { name: "Pesanan saya", short_name: "Pesanan", url: "/account" },
+      { name: "Pesanan", url: "/account" },
       { name: "Keranjang", url: "/cart" },
       { name: "Katalog", url: "/catalog" },
     ],

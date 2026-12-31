@@ -250,7 +250,7 @@ export const SALES_EVENT_STATUS: Record<string, string> = {
   CANCELLED: "Dibatalkan",
 };
 
-/** Status checkout gabungan milik Buyer. */
+/** Status pembayaran beberapa pesanan sekaligus milik Buyer. */
 export const CHECKOUT_GROUP_STATUS = {
   AWAITING_PAYMENT: { label: "Belum dibayar", tone: "warn" },
   PENDING_VERIFICATION: { label: "Diperiksa Seller", tone: "default" },
