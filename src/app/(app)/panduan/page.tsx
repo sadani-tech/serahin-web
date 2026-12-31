@@ -45,6 +45,15 @@ const sections: Section[] = [
   { id: "shopee", title: "Checkout lewat Shopee", body: <>
     <p>Jika sebagian harga dibayar di Shopee, isi link produk dan nominalnya saat membuat atau mengubah Batch PO. Tagihan di Serahin otomatis dikurangi sebesar nominal itu. Pembeli tidak perlu mengunggah bukti Shopee, dan Anda tidak perlu memverifikasinya di Serahin.</p>
   </> },
+  { id: "reseller", title: "Reseller", body: <>
+    <p>Reseller adalah pembeli yang mendapat harga khusus di toko Anda. Satu pembeli bisa menjadi reseller di banyak toko, dan harga tiap toko terpisah.</p>
+    <ol>
+      <li>Pembeli mengajukan lewat halaman toko Anda, atau Anda menunjuknya langsung di <Link href="/reseller">Reseller</Link> dengan email akunnya. Pembeli yang pernah memesan juga bisa ditunjuk dari <Link href="/pembeli">Pembeli</Link>.</li>
+      <li>Isi harganya di tab <Link href="/reseller?tab=harga">Harga reseller</Link>, per Batch PO. Harga ini sama untuk semua reseller dan harus di bawah harga normal. Produk yang dikosongkan memakai harga normal.</li>
+      <li>Reseller melihat dan membayar harga itu setelah masuk ke akunnya. Pembeli lain tetap melihat harga normal.</li>
+    </ol>
+    <p>Promo dan harga reseller tidak digabung: tiap produk memakai harga yang paling murah. Mengubah harga atau mengakhiri reseller tidak mengubah pesanan yang sudah dibuat.</p>
+  </> },
   { id: "pengiriman", title: "Pengiriman", body: <>
     <p>Pembeli memilih Shopee atau ekspedisi saat melunasi. Untuk ekspedisi, isi nomor resi di detail pesanan setelah paket dikirim. Pembeli langsung bisa melihatnya.</p>
   </> },
