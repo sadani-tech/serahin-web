@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { api } from "@/lib/api";
 import ImportHistoryTable from "@/components/ImportHistoryTable";
 import type { ImportMode, ImportStatus } from "@/lib/types";
+import { DataTable, Notice, PageHeader, Tabs } from "@/components/page";
 import { Card, CardHeader } from "@/components/ui";
 import { getSession } from "@/lib/session";
 
@@ -45,31 +45,30 @@ export default async function RiwayatImportPage({
   ]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link href="/import" className="text-sm text-sand-500 hover:text-sand-700">
-          ← Import
-        </Link>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-sand-900">
-          Riwayat Sesi Import
-        </h1>
-      </div>
-
-      {sp.sukses && (
-        <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-inset ring-emerald-200">
-          Import berhasil disimpan.
-        </div>
+    <div className="space-y-5">
+      <PageHeader title="Impor data lama" description="Setiap impor bisa dibatalkan dari sini." />
+      <Tabs label="Jenis impor" items={[
+        { href: "/import", label: "Pesanan", active: false },
+        { href: "/import?jenis=batch", label: "Batch PO dan pesanannya", active: false },
+        { href: "/import/riwayat", label: "Riwayat", active: true },
+      ]} />
+      {sp.sukses && <Notice>Data berhasil diimpor.</Notice>}
+      <ImportHistoryTable logs={logs} />
+      {session?.role === "ADMIN" && migrations.length > 0 && (
+        <Card>
+          <CardHeader title="Pemindahan data sistem" subtitle="Dijalankan otomatis saat struktur data Serahin berubah." />
+          <DataTable
+            rows={migrations}
+            rowKey={(migration) => migration.id}
+            columns={[
+              { key: "nama", header: "Nama", mobile: "title", cell: (m) => <><b className="text-sand-900">{m.nama}</b>{m.gagalDetail && <p className="whitespace-pre-wrap text-xs text-sand-500">{m.gagalDetail}</p>}</> },
+              { key: "po", header: "Batch PO", align: "right", cell: (m) => m.jumlahKampanye },
+              { key: "pesanan", header: "Pesanan", align: "right", cell: (m) => m.jumlahPesanan },
+              { key: "gagal", header: "Gagal", align: "right", cell: (m) => <span className={m.jumlahGagal ? "font-bold text-rose-700" : ""}>{m.jumlahGagal}</span> },
+            ]}
+          />
+        </Card>
       )}
-
-<ImportHistoryTable logs={logs} />
-      {session?.role === "ADMIN" && <Card>
-        <CardHeader title="Riwayat Migrasi Skema" subtitle="Audit migrasi otomatis, termasuk jumlah data gagal yang perlu ditinjau." />
-        {migrations.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-sand-500">Belum ada migrasi skema tercatat.</p>
-        ) : (
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-xs uppercase text-sand-500"><th className="px-5 py-3">Migrasi</th><th className="px-5 py-3">Batch PO</th><th className="px-5 py-3">Pesanan</th><th className="px-5 py-3">Gagal</th><th className="px-5 py-3">Detail</th></tr></thead><tbody className="divide-y">{migrations.map((migration) => <tr key={migration.id}><td className="px-5 py-3 font-medium">{migration.nama}</td><td className="px-5 py-3">{migration.jumlahKampanye}</td><td className="px-5 py-3">{migration.jumlahPesanan}</td><td className={`px-5 py-3 ${migration.jumlahGagal ? "font-medium text-rose-600" : "text-emerald-600"}`}>{migration.jumlahGagal}</td><td className="max-w-md whitespace-pre-wrap px-5 py-3 text-xs text-sand-500">{migration.gagalDetail ?? "-"}</td></tr>)}</tbody></table></div>
-        )}
-      </Card>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { verifyPayment, deletePayment, syncGatewayPaymentAsSeller, verifyGatewayPaymentManually, expireGatewayPaymentAsSeller } from "../actions";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useApiTransition } from "@/hooks/useNavLoading";
+import { GATEWAY_STATUS } from "@/lib/domain";
 import type { PaymentVerification } from "@/lib/types";
 
 export function PaymentActions({
@@ -40,20 +41,20 @@ export function PaymentActions({
               setMessage(
                 res.error ??
                   (res.gatewayStatus === "PENDING"
-                    ? "Penyedia pembayaran masih melaporkan PENDING."
-                    : `Status gateway: ${res.gatewayStatus ?? "-"}`),
+                    ? "Pembayaran ini belum diterima penyedia QRIS."
+                    : `Status dari penyedia: ${GATEWAY_STATUS[res.gatewayStatus ?? ""] ?? res.gatewayStatus ?? "-"}`),
               );
             })
           }
-          className="rounded-md bg-brand-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+          className="min-h-9 rounded-full px-3.5 text-xs font-bold disabled:opacity-50 bg-brand-600 text-white hover:bg-brand-700"
         >
-          Cek status gateway
+          Cek status otomatis
         </button>}
         <button
           disabled={pending}
           onClick={async () => {
             const ok = await confirm({
-              title: "Verifikasi manual pembayaran gateway?",
+              title: "Verifikasi manual pembayaran otomatis ini?",
               description:
                 "Lakukan hanya bila dana sudah dipastikan masuk di dashboard GDC. Pembayaran akan ditandai lunas dan tidak disinkronkan ulang.",
               confirmLabel: "Verifikasi",
@@ -64,7 +65,7 @@ export function PaymentActions({
               if (res.error) setMessage(res.error);
             });
           }}
-          className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+          className="min-h-9 rounded-full px-3.5 text-xs font-bold disabled:opacity-50 border border-brand-300 text-brand-700 hover:bg-brand-50"
         >
           Verifikasi manual
         </button>
@@ -73,7 +74,7 @@ export function PaymentActions({
             disabled={pending}
             onClick={async () => {
               const ok = await confirm({
-                title: "Tandai tagihan gateway kedaluwarsa?",
+                title: "Tandai tagihan ini kedaluwarsa?",
                 description:
                   "Lakukan bila di dashboard GDC tagihan ini sudah Expired. Status penyedia dicek dulu; setelah ditandai, Buyer dapat membayar lewat transfer manual.",
                 confirmLabel: "Tandai kedaluwarsa",
@@ -84,12 +85,12 @@ export function PaymentActions({
                 if (res.error) setMessage(res.error);
               });
             }}
-            className="rounded-md border border-sand-300 px-2.5 py-1 text-xs font-medium text-sand-700 hover:bg-sand-50 disabled:opacity-50"
+            className="min-h-9 rounded-full px-3.5 text-xs font-bold disabled:opacity-50 border border-sand-300 text-sand-700 hover:bg-sand-50"
           >
             Tandai kedaluwarsa
           </button>
         )}
-        {message && <p className="w-full text-xs font-semibold text-amber-800">{message}</p>}
+        {message && <p className="w-full text-xs font-semibold text-accent-700">{message}</p>}
       </div>
     );
   }
@@ -100,7 +101,7 @@ export function PaymentActions({
         <button
           disabled={pending}
           onClick={() => run(() => verifyPayment(paymentId, "TERVERIFIKASI"))}
-          className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+          className="min-h-9 rounded-full px-3.5 text-xs font-bold disabled:opacity-50 bg-brand-600 text-white hover:bg-brand-700"
         >
           Verifikasi
         </button>
@@ -110,15 +111,16 @@ export function PaymentActions({
           disabled={pending}
           onClick={async () => {
             const alasan = await prompt({
-              title: "Tolak pembayaran",
-              label: "Alasan penolakan pembayaran",
+              title: status === "TERVERIFIKASI" ? "Batalkan verifikasi pembayaran?" : "Tolak pembayaran?",
+              description: "Pembayaran ini menjadi Ditolak dan tidak mengurangi tagihan. Buyer melihat alasannya.",
+              label: "Alasan",
             });
             if (!alasan) return;
             run(() => verifyPayment(paymentId, "DITOLAK", undefined, alasan));
           }}
-          className="rounded-md bg-amber-500 px-2.5 py-1 text-xs font-medium text-white hover:bg-amber-400 disabled:opacity-50"
+          className={`min-h-9 rounded-full px-3.5 text-xs font-bold disabled:opacity-50 text-rose-700 ${status === "TERVERIFIKASI" ? "hover:bg-rose-50" : "border border-rose-200 hover:bg-rose-50"}`}
         >
-          Tolak
+          {status === "TERVERIFIKASI" ? "Batalkan verifikasi" : "Tolak"}
         </button>
       )}
       <button
@@ -131,7 +133,7 @@ export function PaymentActions({
           });
           if (ok) run(() => deletePayment(paymentId));
         }}
-        className="rounded-md px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+        className="min-h-9 rounded-full px-3.5 text-xs font-bold disabled:opacity-50 text-sand-500 hover:bg-sand-100"
       >
         Hapus
       </button>

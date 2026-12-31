@@ -1,12 +1,14 @@
-const LABEL: Record<string, string> = {
-  DRAFT: "Draft",
-  READY: "Dalam antrean",
-  SENDING: "Mengirim",
-  COMPLETED: "Selesai",
-  PARTIAL_FAILED: "Sebagian gagal",
-  CANCELLED: "Dibatalkan",
+import { Pill } from "@/components/page";
+
+const STATUS: Record<string, { label: string; tone: "default" | "info" | "good" | "danger" | "muted" }> = {
+  DRAFT: { label: "Draf", tone: "default" },
+  READY: { label: "Dalam antrean", tone: "info" },
+  SENDING: { label: "Sedang dikirim", tone: "info" },
+  COMPLETED: { label: "Selesai", tone: "good" },
+  PARTIAL_FAILED: { label: "Sebagian gagal", tone: "danger" },
+  CANCELLED: { label: "Dibatalkan", tone: "muted" },
 };
 
 export function Status({ value }: { value: string }) {
-  return <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-800">{LABEL[value] ?? value}</span>;
+  return <Pill tone={STATUS[value]?.tone}>{STATUS[value]?.label ?? value}</Pill>;
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/page";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { OrderForm } from "@/app/(app)/pesanan/OrderForm";
@@ -64,24 +64,14 @@ export default async function EditOrderPage({
   const action = updateOrder.bind(null, id);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-6">
-        <Link
-          href={`/pesanan/${id}`}
-          className="text-sm text-sand-500 hover:text-sand-700"
-        >
-          ← Kembali ke pesanan
-        </Link>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-sand-900">
-          Edit Pesanan
-        </h1>
-      </div>
+    <div className="max-w-4xl space-y-5">
+      <PageHeader back={{ href: `/pesanan/${id}`, label: order.namaPembeli }} title="Ubah pesanan" />
 
       <OrderForm
         action={action}
         variants={variantOptions}
         promotion={campaign.promotion && { ...campaign.promotion, promoDiscountPerUnit: toNumber(campaign.promotion.promoDiscountPerUnit) }}
-        submitLabel="Simpan Perubahan"
+        submitLabel="Simpan perubahan"
         initial={{
           namaPembeli: order.namaPembeli,
           kontak: order.kontak,

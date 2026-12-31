@@ -51,7 +51,7 @@ export function ProductModal({
       )}
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-sand-950/50 px-4 py-6 backdrop-blur-sm sm:py-10"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-sand-900/50 px-4 py-6 backdrop-blur-sm sm:py-10"
           role="dialog"
           aria-modal="true"
           aria-labelledby={`product-modal-${campaignId}`}
@@ -59,18 +59,15 @@ export function ProductModal({
             if (event.target === event.currentTarget) setOpen(false);
           }}
         >
-          <div className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+          <div className="w-full max-w-3xl rounded-2xl bg-cream-soft p-4 shadow-2xl sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <h2
                   id={`product-modal-${campaignId}`}
                   className="text-xl font-extrabold text-sand-900"
                 >
-                  {initial ? "Edit Produk" : "Tambah Produk"}
+                  {initial ? "Ubah produk" : "Tambah produk"}
                 </h2>
-                <p className="mt-1 text-sm text-sand-500">
-                  Data Produk dikelola terpisah dari informasi Batch PO.
-                </p>
               </div>
               <Button
                 type="button"
@@ -82,24 +79,24 @@ export function ProductModal({
               </Button>
             </div>
             {!initial && (
-              <div className="mb-5 inline-flex rounded-xl border border-sand-200 bg-sand-50 p-1">
+              <div className="mb-5 inline-flex rounded-full border border-sand-200 bg-sand-50 p-1">
                 <button
                   type="button"
                   onClick={() => setMode("baru")}
-                  className={`rounded-lg px-4 py-2 text-sm font-bold transition ${
-                    mode === "baru" ? "bg-white text-sand-900 shadow-sm" : "text-sand-500"
+                  className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+                    mode === "baru" ? "bg-brand-600 text-white" : "text-sand-500"
                   }`}
                 >
-                  Produk Baru
+                  Produk baru
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode("katalog")}
-                  className={`rounded-lg px-4 py-2 text-sm font-bold transition ${
-                    mode === "katalog" ? "bg-white text-sand-900 shadow-sm" : "text-sand-500"
+                  className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+                    mode === "katalog" ? "bg-brand-600 text-white" : "text-sand-500"
                   }`}
                 >
-                  Pilih dari Produk Center
+                  Dari daftar Produk
                 </button>
               </div>
             )}

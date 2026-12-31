@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button, Input, Select, Textarea } from "@/components/ui";
+import { MILESTONE_LABEL } from "@/lib/domain";
 import { addTimelineEntry } from "../actions";
 
 export function TimelineForm({ campaignId }: { campaignId: string }) {
@@ -23,36 +24,30 @@ export function TimelineForm({ campaignId }: { campaignId: string }) {
       }}
       className="space-y-3"
     >
-      <label className="block text-xs font-bold uppercase tracking-wide text-sand-500">
-        Milestone
-        <Select name="milestoneCode" defaultValue="" required className="mt-1 min-h-11 w-full text-sm font-medium normal-case tracking-normal text-sand-800">
-          <option value="" disabled>Pilih progres</option>
-          <option value="OPEN">Open</option>
-          <option value="CLOSED">Closed</option>
-          <option value="PRODUCTION">Produksi</option>
-          <option value="SHIPMENT">Shipment</option>
-          <option value="PACKING">Siap Kirim</option>
-          <option value="DELIVERED">Deliver</option>
-          <option value="COMPLETED">Selesai</option>
+      <label className="block text-xs font-bold text-sand-500">
+        <span className="mb-1.5 block">Tahap</span>
+        <Select name="milestoneCode" defaultValue="" required className="min-h-11 w-full text-sm font-medium text-sand-800">
+          <option value="" disabled>Pilih tahap</option>
+          {Object.entries(MILESTONE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </Select>
       </label>
       <Input
         name="judulUpdate"
-        placeholder="Judul update — mis. Produksi dimulai"
+        placeholder="Judul, misalnya Produksi dimulai"
         required
       />
       <Textarea
         name="catatan"
         rows={2}
-        placeholder="Catatan (opsional) — detail progres atau alasan keterlambatan."
+        placeholder="Catatan (opsional), misalnya alasan keterlambatan"
       />
       <label className="flex items-start gap-2 text-sm text-sand-700">
         <input name="isBuyerVisible" type="checkbox" className="mt-1" />
-        <span><strong>Tampilkan ke Buyer</strong><br /><span className="text-xs text-sand-500">Hanya update yang ditandai ini muncul di portal dan dashboard Buyer.</span></span>
+        <span><strong>Tampilkan ke Buyer</strong><br /><span className="text-xs text-sand-500">Tanpa centang ini, kabar hanya terlihat oleh Anda.</span></span>
       </label>
       {error && <p className="text-sm font-semibold text-rose-700" role="alert">{error}</p>}
-      <div className="flex justify-end">
-        <Button type="submit">Tambah update</Button>
+      <div>
+        <Button type="submit" className="w-full">Tambah kabar</Button>
       </div>
     </form>
   );

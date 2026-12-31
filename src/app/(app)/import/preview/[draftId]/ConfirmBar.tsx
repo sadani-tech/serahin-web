@@ -27,7 +27,7 @@ export function ConfirmBar({
     startTransition(async () => {
       const result = await confirmImport(draftId);
       if (result?.error) setError(result.error);
-      else toast.success("Import berhasil dikonfirmasi.");
+      else toast.success("Data berhasil diimpor.");
     });
   }
 
@@ -36,21 +36,21 @@ export function ConfirmBar({
     startTransition(async () => {
       const result = await cancelDraft(draftId);
       if (result?.error) setError(result.error);
-      else toast.info("Sesi import dibatalkan.");
+      else toast.info("Impor dibatalkan.");
     });
   }
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sand-200 bg-white px-5 py-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sand-200 bg-white px-4 py-4 sm:px-5 shadow-sm">
         <div className="text-sm text-sand-600">
-          <span className="font-semibold text-emerald-600">
-            {pesananValid} pesanan valid
+          <span className="font-bold text-brand-700">
+            {pesananValid} pesanan siap diimpor
           </span>
           {pesananError > 0 && (
             <>
               {" · "}
-              <span className="font-semibold text-rose-600">
+              <span className="font-bold text-rose-700">
                 {pesananError} akan dilewati
               </span>
             </>
@@ -63,14 +63,14 @@ export function ConfirmBar({
             disabled={pending}
             onClick={handleCancel}
           >
-            Batalkan sesi
+            Batal
           </Button>
           <Button
             type="button"
             disabled={pending || !bisaKonfirmasi}
             onClick={handleConfirm}
           >
-            {pending ? "Memproses…" : `Konfirmasi Import (${pesananValid})`}
+            {pending ? "Memproses…" : `Impor ${pesananValid} pesanan`}
           </Button>
         </div>
       </div>

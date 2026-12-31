@@ -41,21 +41,20 @@ export function VendorPaymentForm({
         <Field label="Tanggal bayar" required>
           <Input name="tanggal" type="date" required />
         </Field>
-        <Field label="Bukti transfer (opsional)" hint="JPG, PNG, WEBP, atau PDF (maks 5MB)">
+        <Field label="Bukti transfer (opsional)" hint="JPG, PNG, WEBP, atau PDF, maksimal 5 MB">
           <Input
             name="bukti"
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
-            className="file:mr-3 file:rounded-md file:border-0 file:bg-sand-100 file:px-3 file:py-1 file:text-sm"
           />
         </Field>
       </div>
       <Field label="Catatan (opsional)">
-        <Textarea name="catatan" rows={2} placeholder="Mis. transfer tahap 1 dari 2" />
+        <Textarea name="catatan" rows={2} placeholder="Contoh: transfer tahap 1 dari 2" />
       </Field>
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
-          {pending ? "Menyimpan…" : "Catat Pembayaran"}
+          {pending ? "Menyimpan…" : "Catat pembayaran"}
         </Button>
       </div>
     </form>

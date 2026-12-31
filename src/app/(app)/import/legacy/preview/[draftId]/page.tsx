@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { PageHeader } from "@/components/page";
 import { ORDER_STATUS_LABEL } from "@/lib/domain";
 import type { OrderStatus } from "@/lib/types";
 import { LegacyPreview, type LegacyPreviewRow } from "./LegacyPreview";
@@ -35,19 +35,8 @@ export default async function LegacyPreviewPage({
   const { draft, data, variants } = res;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link
-          href={`/import/legacy/${draft.targetCampaignId}`}
-          className="text-sm text-sand-500 hover:text-sand-700"
-        >
-          ← Batal & ulang
-        </Link>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-sand-900">
-          Pratinjau Import Format Lawas
-        </h1>
-        <p className="mt-1 text-sm text-sand-500">{draft.namaFile}</p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader back={{ href: `/import/legacy/${draft.targetCampaignId}`, label: "Impor data Google Form" }} title="Periksa isi file" description={draft.namaFile} />
 
       <LegacyPreview
         draftId={draftId}

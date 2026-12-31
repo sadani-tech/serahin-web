@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/page";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { OrderForm } from "@/app/(app)/pesanan/OrderForm";
@@ -7,7 +7,7 @@ import { campaignMenerimaPesanan } from "@/lib/domain";
 import { formatWaktu, toNumber } from "@/lib/format";
 import { richTextToPlain } from "@/lib/sanitize";
 import type { CampaignStatus } from "@/lib/types";
-import { Card } from "@/components/ui";
+import { Card, EmptyState, LinkButton } from "@/components/ui";
 import { CopyButton } from "@/components/CopyButton";
 import type { PromoRule } from "@/lib/quantity-promo";
 
@@ -61,57 +61,22 @@ export default async function TambahPesananPage({
     : "";
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-6">
-        <Link
-          href={`/pre-orders/${id}?tab=pesanan`}
-          className="text-sm text-sand-500 hover:text-sand-700"
-        >
-          ← Kembali ke Batch PO
-        </Link>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-sand-900">
-          Tambah Pesanan
-        </h1>
-        <p className="mt-1 text-sm text-sand-500">
-          {campaign.namaProduk}
-        </p>
-      </div>
-
-      <Card className="mb-6 p-4">
-        <p className="text-sm text-sand-700">
-          Batch PO tutup:{" "}
-          <span className="font-medium text-sand-900">
-            {formatWaktu(campaign.tanggalTutup)}
-          </span>
-        </p>
-        {deskripsiPlain && (
-          <div className="mt-3">
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-sand-500">
-                Deskripsi Batch PO
-              </span>
-              <CopyButton text={deskripsiPlain} label="Salin deskripsi" />
-            </div>
-            <p className="whitespace-pre-wrap text-sm text-sand-600">
-              {deskripsiPlain}
-            </p>
-          </div>
-        )}
-      </Card>
+    <div className="max-w-4xl space-y-5">
+      <PageHeader
+        back={{ href: `/pre-orders/${id}?tab=pesanan`, label: campaign.namaProduk }}
+        title="Tambah pesanan"
+        description={`PO ditutup ${formatWaktu(campaign.tanggalTutup)}.`}
+        actions={deskripsiPlain && <CopyButton text={deskripsiPlain} label="Salin deskripsi" />}
+      />
 
       {!bisaPesan ? (
-        <Card className="p-6">
-          <p className="text-sm text-rose-700">
-            Batch PO ini berstatus bukan <b>Open</b>, sehingga tidak dapat
-            menerima pesanan baru (FR-1.6).
-          </p>
-        </Card>
+        <Card><EmptyState title="Batch PO ini belum menerima pesanan" description="Ubah tahapnya menjadi Dibuka dulu dari halaman Batch PO." action={<LinkButton href={`/pre-orders/${id}`}>Buka Batch PO</LinkButton>} /></Card>
       ) : (
         <OrderForm
           action={action}
           variants={variantOptions}
           promotion={campaign.promotion && { ...campaign.promotion, promoDiscountPerUnit: toNumber(campaign.promotion.promoDiscountPerUnit) }}
-          submitLabel="Simpan Pesanan"
+          submitLabel="Simpan pesanan"
           withBuktiPembayaran
         />
       )}

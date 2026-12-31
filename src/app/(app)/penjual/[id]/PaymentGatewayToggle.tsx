@@ -22,17 +22,18 @@ export function PaymentGatewayToggle({ sellerId, initialEnabled }: { sellerId: s
   }
 
   return (
-    <div className="rounded-2xl border border-sand-200 bg-white p-4">
+    <div className="rounded-2xl border border-sand-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-extrabold text-sand-900">Payment Gateway</p>
-          <p className="mt-0.5 text-xs text-sand-500">
-            Izinkan Seller ini menerima pembayaran otomatis (VA/QRIS/dll). Buyer tetap bisa transfer manual bila ini nonaktif.
+          <h2 className="text-base font-extrabold text-sand-900">Pembayaran otomatis</h2>
+          <p className="mt-0.5 text-sm text-sand-500">
+            {enabled ? "Buyer bisa membayar lewat QRIS atau transfer manual." : "Buyer hanya bisa membayar lewat transfer manual."}
           </p>
         </div>
         <button
           type="button"
           role="switch"
+          aria-label="Pembayaran otomatis"
           aria-checked={enabled}
           disabled={pending}
           onClick={toggle}
@@ -41,7 +42,6 @@ export function PaymentGatewayToggle({ sellerId, initialEnabled }: { sellerId: s
           <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${enabled ? "left-6" : "left-1"}`} />
         </button>
       </div>
-      <p className={`mt-2 text-xs font-bold ${enabled ? "text-brand-700" : "text-sand-500"}`}>{enabled ? "Aktif" : "Nonaktif"}</p>
       {error && <p className="mt-1 text-xs font-bold text-rose-700">{error}</p>}
     </div>
   );

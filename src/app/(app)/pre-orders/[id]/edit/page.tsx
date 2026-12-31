@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/page";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { PreorderForm, type VendorOption } from "../../PreorderForm";
@@ -53,7 +53,7 @@ export default async function EditCampaignPage({
     throw e;
   }
 
-  const vendors = await api.list<VendorRow>("/vendor");
+  const vendors = await api.listAll<VendorRow>("/vendor");
   const vendorOptions: VendorOption[] = vendors.map((v) => {
     const stats = computeVendorStats(v.evaluations);
     return {
@@ -68,22 +68,12 @@ export default async function EditCampaignPage({
   const action = updatePreorder.bind(null, id);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-6">
-        <Link
-          href={`/pre-orders/${id}`}
-          className="text-sm text-sand-500 hover:text-sand-700"
-        >
-          ← Kembali ke Batch PO
-        </Link>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-sand-900">
-          Edit Batch PO
-        </h1>
-      </div>
+    <div className="max-w-4xl space-y-5">
+      <PageHeader back={{ href: `/pre-orders/${id}`, label: campaign.namaProduk }} title="Ubah Batch PO" />
 
       <PreorderForm
         action={action}
-        submitLabel="Simpan Perubahan"
+        submitLabel="Simpan perubahan"
         vendors={vendorOptions}
         initial={{
           vendorIds: campaign.vendors.map((vendor) => vendor.id),

@@ -1,7 +1,11 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { formatRupiah, formatTanggal } from "@/lib/format";
+import { COMMERCE_ORDER_STATUS } from "@/lib/domain";
+import { getSession } from "@/lib/session";
+import { DataTable, PageHeader, Pill, Stat, StatGrid, type Tone } from "@/components/page";
+import { Card, CardHeader, EmptyState } from "@/components/ui";
 import { DestructiveActionForm } from "@/components/DestructiveActionForm";
 import { archiveBuyer } from "../../management-actions";
 
@@ -24,8 +28,17 @@ type Detail = {
   }>;
 };
 
+function paymentOf(order: Detail["orders"][number], total: number): { label: string; tone: Tone } {
+  const paid = order.payments.filter((p) => p.verificationStatus === "VERIFIED").reduce((sum, p) => sum + Number(p.amount), 0);
+  if (order.payments.some((p) => p.verificationStatus === "PENDING_VERIFICATION")) return { label: "Menunggu verifikasi", tone: "warn" };
+  if (total > 0 && paid >= total) return { label: "Lunas", tone: "good" };
+  return paid > 0 ? { label: "Dibayar sebagian", tone: "warn" } : { label: "Belum bayar", tone: "danger" };
+}
+
 export default async function BuyerDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const [{ id }, session] = await Promise.all([params, getSession()]);
+  // Seller melihat riwayat pembeli lewat daftar Pembeli; halaman ini khusus Admin.
+  if (session?.role !== "ADMIN") redirect("/pembeli");
   let buyer: Detail;
   try {
     buyer = await api.get<Detail>(`/admin/buyers/${id}`);
@@ -33,55 +46,41 @@ export default async function BuyerDetailPage({ params }: { params: Promise<{ id
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   }
+  const rows = buyer.orders.map((order) => ({ ...order, total: order.items.reduce((sum, item) => sum + Number(item.unitPrice) * item.quantity, 0) }));
 
   return (
-    <div className="space-y-6">
-      <Link href="/pembeli" className="text-sm font-bold text-brand-700">← Daftar Pembeli</Link>
-      <header>
-        <h1 className="text-3xl font-extrabold text-sand-900">{buyer.name}</h1>
-        <p className="mt-1 text-sm text-sand-500">
-          {buyer.email ?? "Tanpa email"} · {buyer.phone ?? "Tanpa telepon"} · bergabung {formatTanggal(buyer.createdAt)}
-        </p>
-      </header>
-      <section className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Status" value={buyer.isActive ? "Aktif" : "Nonaktif"} />
-        <Stat label="Jumlah pesanan" value={buyer.summary.orderCount} />
-        <Stat label="Total pembelian" value={formatRupiah(buyer.summary.totalPurchase)} />
-      </section>
-      <section className="rounded-2xl border border-sand-200 bg-white">
-        <h2 className="border-b border-sand-100 p-4 text-lg font-extrabold">Histori pembelian</h2>
-        <div className="divide-y divide-sand-100">
-          {buyer.orders.map((order) => {
-            const paymentStatus = order.payments.length
-              ? [...new Set(order.payments.map((payment) => payment.verificationStatus))].join(", ")
-              : "Belum ada pembayaran";
-            const total = order.items.reduce((sum, item) => sum + Number(item.unitPrice) * item.quantity, 0);
-            return (
-              <Link key={order.id} href={`/pesanan/${order.id}`} className="flex justify-between gap-4 p-4 hover:bg-sand-50">
-                <div>
-                  <p className="font-bold">{order.salesEvent.title}</p>
-                  <p className="text-xs text-sand-500">{order.salesEvent.seller?.businessName ?? "Serahin"} · {formatTanggal(order.createdAt)}</p>
-                  <p className="mt-1 text-xs font-bold text-brand-700">Pembayaran: {paymentStatus}</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold">{formatRupiah(total)}</p>
-                  <p className="text-xs text-sand-500">{order.status}</p>
-                </div>
-              </Link>
-            );
-          })}
-          {buyer.orders.length === 0 && <p className="p-8 text-center text-sand-500">Belum ada transaksi.</p>}
-        </div>
-      </section>
-      <section>
-        <h2 className="mb-3 text-lg font-extrabold text-sand-900">Kontrol data</h2>
-        <DestructiveActionForm action={archiveBuyer.bind(null, id)} target={buyer.email ?? buyer.name} />
-        <p className="mt-2 text-xs text-sand-500">Buyer tanpa transaksi dihapus; Buyer dengan histori akan dinonaktifkan dan dianonimkan.</p>
-      </section>
+    <div className="space-y-5">
+      <PageHeader
+        back={{ href: "/pembeli", label: "Pembeli" }}
+        title={buyer.name}
+        badge={<Pill tone={buyer.isActive ? "good" : "muted"}>{buyer.isActive ? "Aktif" : "Nonaktif"}</Pill>}
+        description={<>{[buyer.email, buyer.phone].filter(Boolean).join(" · ") || "Belum ada kontak"} · bergabung {formatTanggal(buyer.createdAt)}</>}
+      />
+      <StatGrid count={3}>
+        <Stat label="Pesanan" value={buyer.summary.orderCount} icon="bag" />
+        <Stat label="Total belanja" value={formatRupiah(buyer.summary.totalPurchase)} icon="wallet" />
+        <Stat label="Login terakhir" value={buyer.lastLoginAt ? formatTanggal(buyer.lastLoginAt) : "Belum pernah"} icon="clock" className="col-span-2 sm:col-span-1" />
+      </StatGrid>
+      <Card>
+        <CardHeader title="Riwayat pesanan" />
+        {rows.length === 0 ? <EmptyState title="Belum ada pesanan" /> : (
+          <DataTable
+            rows={rows}
+            rowKey={(order) => order.id}
+            columns={[
+              { key: "po", header: "Batch PO", mobile: "title", cell: (order) => <><Link href={`/pesanan/${order.id}`} className="font-bold text-sand-900 hover:text-brand-700 hover:underline">{order.salesEvent.title}</Link><p className="text-xs text-sand-500">{order.salesEvent.seller?.businessName ?? "Serahin"} · {formatTanggal(order.createdAt)}</p></> },
+              { key: "status", header: "Status pesanan", mobile: "aside", cell: (order) => <Pill>{COMMERCE_ORDER_STATUS[order.status] ?? order.status}</Pill> },
+              { key: "bayar", header: "Pembayaran", cell: (order) => { const payment = paymentOf(order, order.total); return <Pill tone={payment.tone}>{payment.label}</Pill>; } },
+              { key: "total", header: "Nilai", align: "right", cell: (order) => <b className="text-sand-900">{formatRupiah(order.total)}</b> },
+            ]}
+          />
+        )}
+      </Card>
+      <Card className="p-4 sm:p-5">
+        <h2 className="text-base font-extrabold text-sand-900">Hapus data pembeli</h2>
+        <p className="mb-3 mt-0.5 text-sm text-sand-500">Pembeli tanpa pesanan dihapus. Pembeli yang pernah memesan dinonaktifkan dan data pribadinya disamarkan.</p>
+        <DestructiveActionForm action={archiveBuyer.bind(null, id)} target={buyer.email ?? buyer.name} label="Hapus data pembeli" />
+      </Card>
     </div>
   );
-}
-
-function Stat({ label, value }: { label: string; value: React.ReactNode }) {
-  return <div className="rounded-2xl border border-sand-200 bg-white p-4"><p className="text-xs font-bold uppercase text-sand-500">{label}</p><p className="mt-1 text-xl font-extrabold text-sand-900">{value}</p></div>;
 }

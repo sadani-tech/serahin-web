@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useOverlayWhilePending } from "@/hooks/useNavLoading";
+import { Pill } from "@/components/page";
 import { Button } from "@/components/ui";
 import { toggleFormAktif } from "../actions";
 
@@ -38,57 +39,36 @@ export function FormPublikControl({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-sand-500">
-          Formulir PO publik
-        </span>
-        <span
-          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-            efektifAktif
-              ? "bg-emerald-100 text-emerald-800"
-              : "bg-sand-200 text-sand-600"
-          }`}
-        >
-          {efektifAktif ? "Aktif" : "Nonaktif"}
-        </span>
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-extrabold text-sand-900">Link pemesanan</h2>
+          <Pill tone={efektifAktif ? "good" : "muted"}>{efektifAktif ? "Menerima pesanan" : "Ditutup"}</Pill>
+        </div>
+        <p className="mt-0.5 text-sm text-sand-500">{bisaAktif ? "Bagikan link ini ke calon pembeli." : "Link hanya menerima pesanan saat Batch PO berstatus Dibuka."}</p>
       </div>
-
-      {!bisaAktif && (
-        <p className="text-xs text-sand-500">
-          Form otomatis nonaktif karena Batch PO tidak lagi berstatus Open.
-        </p>
-      )}
 
       <div className="flex gap-2">
         <input
           readOnly
           value={url}
           onFocus={(e) => e.currentTarget.select()}
-          className="flex-1 rounded-lg border border-sand-300 bg-sand-50 px-3 py-2 text-xs text-sand-700"
+          aria-label="Link pemesanan"
+          className="min-w-0 flex-1 rounded-xl border border-sand-300 bg-sand-50 px-3 py-2 text-xs text-sand-700"
         />
         <Button type="button" variant="secondary" onClick={copy}>
-          {copied ? "Tersalin ✓" : "Salin"}
+          {copied ? "Tersalin" : "Salin"}
         </Button>
       </div>
 
       {bisaAktif && (
-        <Button
+        <button
           type="button"
-          variant={aktif ? "danger" : "primary"}
-          className="w-full"
           disabled={pending}
-          onClick={() =>
-            startTransition(() => {
-              toggleFormAktif(campaignId, !aktif);
-            })
-          }
+          onClick={() => startTransition(() => { toggleFormAktif(campaignId, !aktif); })}
+          className={`min-h-10 w-full rounded-full text-sm font-bold transition disabled:opacity-50 ${aktif ? "border border-sand-300 text-sand-700 hover:bg-sand-50" : "bg-brand-600 text-white hover:bg-brand-700"}`}
         >
-          {pending
-            ? "Menyimpan…"
-            : aktif
-              ? "Nonaktifkan form"
-              : "Aktifkan form"}
-        </Button>
+          {pending ? "Menyimpan…" : aktif ? "Berhenti menerima pesanan" : "Mulai menerima pesanan"}
+        </button>
       )}
     </div>
   );

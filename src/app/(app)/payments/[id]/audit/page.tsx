@@ -1,7 +1,67 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
-import { formatRupiah, formatTanggal } from "@/lib/format";
-type Audit={id:string;orderId:string;amount:string;attemptNumber:number;paymentServiceId:string|null;gatewayOrderId:string|null;gatewayProvider:string|null;gatewayReference:string|null;gatewayStatus:string|null;gatewayMethod:string|null;verificationStatus:string;expiresAt:string|null;paidAt:string|null;createdAt:string;notificationAudits:Array<{id:string;eventId:string|null;signaturePresent:boolean;signatureValid:boolean;amountReceived:string|null;statusReceived:string|null;processingStatus:string;rejectionReason:string|null;correlationId:string;receivedAt:string;processedAt:string|null}>};
-export default async function PaymentAuditPage({params}:{params:Promise<{id:string}>}){const{id}=await params;let p:Audit;try{p=await api.get<Audit>(`/admin/payments/${id}/audit`)}catch(e){if(e instanceof ApiError&&e.status===404)notFound();throw e}return <div className="space-y-6"><Link href={`/pesanan/${p.orderId}`} className="text-sm font-bold text-brand-700">← Detail pesanan</Link><header><p className="text-xs font-extrabold uppercase tracking-[.16em] text-brand-700">Rekonsiliasi payment</p><h1 className="mt-1 text-3xl font-extrabold text-sand-900">Log gateway</h1><p className="mt-1 font-mono text-xs text-sand-500">{p.gatewayOrderId}</p></header><section className="grid gap-3 sm:grid-cols-4"><Stat label="Status provider" value={p.gatewayStatus??"—"}/><Stat label="Verifikasi" value={p.verificationStatus}/><Stat label="Nominal" value={formatRupiah(p.amount)}/><Stat label="Attempt" value={`#${p.attemptNumber}`}/></section><section className="rounded-2xl border border-sand-200 bg-white p-5 text-sm"><dl className="grid gap-3 sm:grid-cols-2"><Row k="Provider" v={p.gatewayProvider}/><Row k="Provider reference" v={p.gatewayReference}/><Row k="Payment service ID" v={p.paymentServiceId}/><Row k="Metode" v={p.gatewayMethod}/><Row k="Kedaluwarsa" v={p.expiresAt?formatTanggal(p.expiresAt):null}/><Row k="Dibayar" v={p.paidAt?formatTanggal(p.paidAt):null}/></dl></section><section className="rounded-2xl border border-sand-200 bg-white"><h2 className="border-b border-sand-100 p-4 text-lg font-extrabold">Riwayat callback</h2><div className="divide-y divide-sand-100">{p.notificationAudits.map(a=><article key={a.id} className="p-4"><div className="flex flex-wrap justify-between gap-2"><p className="font-extrabold text-sand-900">{a.statusReceived??"Tanpa status"} · {a.processingStatus}</p><time className="text-xs text-sand-500">{formatTanggal(a.receivedAt)}</time></div><p className="mt-1 text-xs text-sand-600">Signature {a.signaturePresent?(a.signatureValid?"valid":"tidak valid"):"tidak tersedia"}{a.amountReceived?` · nominal ${formatRupiah(a.amountReceived)}`:""}</p>{a.rejectionReason&&<p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">{a.rejectionReason}</p>}<p className="mt-1 font-mono text-[10px] text-sand-400">Correlation: {a.correlationId}</p></article>)}{p.notificationAudits.length===0&&<p className="p-8 text-center text-sand-500">Belum ada callback tercatat.</p>}</div></section></div>}
-function Stat({label,value}:{label:string;value:React.ReactNode}){return <div className="rounded-2xl border border-sand-200 bg-white p-4"><p className="text-xs font-bold uppercase text-sand-500">{label}</p><p className="mt-1 break-all text-lg font-extrabold text-sand-900">{value}</p></div>};function Row({k,v}:{k:string;v:string|null}){return <div><dt className="text-xs font-bold uppercase text-sand-500">{k}</dt><dd className="mt-1 break-all font-mono text-sand-800">{v??"—"}</dd></div>}
+import { GATEWAY_STATUS } from "@/lib/domain";
+import { formatRupiah, formatWaktu } from "@/lib/format";
+import { PageHeader, Pill, Stat, StatGrid } from "@/components/page";
+import { Card, CardHeader, EmptyState } from "@/components/ui";
+
+type Audit = {
+  id: string; orderId: string; amount: string; attemptNumber: number; paymentServiceId: string | null; gatewayOrderId: string | null;
+  gatewayProvider: string | null; gatewayReference: string | null; gatewayStatus: string | null; gatewayMethod: string | null;
+  verificationStatus: string; expiresAt: string | null; paidAt: string | null; createdAt: string;
+  notificationAudits: { id: string; signaturePresent: boolean; signatureValid: boolean; amountReceived: string | null; statusReceived: string | null; processingStatus: string; rejectionReason: string | null; correlationId: string; receivedAt: string }[];
+};
+
+const VERIFICATION: Record<string, string> = { PENDING_VERIFICATION: "Menunggu", VERIFIED: "Terverifikasi", REJECTED: "Ditolak" };
+const PROCESSING: Record<string, string> = { RECEIVED: "Diterima", PROCESSED: "Diproses", REJECTED: "Ditolak", DUPLICATE: "Duplikat" };
+
+export default async function PaymentAuditPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  let payment: Audit;
+  try {
+    payment = await api.get<Audit>(`/admin/payments/${id}/audit`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+  const details: [string, string | null][] = [
+    ["Penyedia", payment.gatewayProvider], ["Metode", payment.gatewayMethod],
+    ["Dibuat", formatWaktu(payment.createdAt)], ["Kedaluwarsa", payment.expiresAt && formatWaktu(payment.expiresAt)],
+    ["Nomor transaksi", payment.gatewayOrderId], ["Referensi penyedia", payment.gatewayReference], ["ID payment service", payment.paymentServiceId],
+  ];
+
+  return (
+    <div className="space-y-5">
+      <PageHeader back={{ href: `/pesanan/${payment.orderId}`, label: "Detail pesanan" }} title="Riwayat pembayaran otomatis" description={`Percobaan ke-${payment.attemptNumber} untuk pesanan ini.`} />
+      <StatGrid count={4}>
+        <Stat label="Nominal" value={formatRupiah(payment.amount)} icon="wallet" />
+        <Stat label="Status penyedia" value={payment.gatewayStatus ? GATEWAY_STATUS[payment.gatewayStatus] ?? payment.gatewayStatus : "Belum ada"} icon="card" />
+        <Stat label="Verifikasi" value={VERIFICATION[payment.verificationStatus] ?? payment.verificationStatus} icon="check" />
+        <Stat label="Dibayar" value={payment.paidAt ? formatWaktu(payment.paidAt) : "Belum"} icon="clock" />
+      </StatGrid>
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader title="Kabar dari penyedia" subtitle="Setiap pemberitahuan yang diterima Serahin untuk pembayaran ini." />
+          {payment.notificationAudits.length === 0 ? <EmptyState title="Belum ada kabar" description="Biasanya masuk beberapa detik setelah Buyer membayar." /> : (
+            <ul className="divide-y divide-sand-100">
+              {payment.notificationAudits.map((audit) => (
+                <li key={audit.id} className="px-4 py-3 sm:px-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div><b className="text-sm text-sand-900">{audit.statusReceived ? GATEWAY_STATUS[audit.statusReceived] ?? audit.statusReceived : "Tanpa status"}{audit.amountReceived ? `, ${formatRupiah(audit.amountReceived)}` : ""}</b><p className="text-xs text-sand-500">{formatWaktu(audit.receivedAt)} · tanda tangan {audit.signaturePresent ? (audit.signatureValid ? "sah" : "tidak sah") : "tidak ada"}</p></div>
+                    <Pill tone={audit.rejectionReason ? "danger" : "default"}>{PROCESSING[audit.processingStatus] ?? audit.processingStatus}</Pill>
+                  </div>
+                  {audit.rejectionReason && <p className="mt-1 text-sm text-rose-700">{audit.rejectionReason}</p>}
+                  <p className="mt-1 break-all text-xs text-sand-400">Kode lacak {audit.correlationId}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card className="p-4 sm:p-5">
+          <h2 className="mb-3 text-base font-extrabold text-sand-900">Rincian teknis</h2>
+          <dl className="space-y-3 text-sm">{details.map(([label, value]) => <div key={label}><dt className="text-xs font-bold text-sand-500">{label}</dt><dd className="break-all text-sand-800">{value ?? "—"}</dd></div>)}</dl>
+        </Card>
+      </div>
+    </div>
+  );
+}

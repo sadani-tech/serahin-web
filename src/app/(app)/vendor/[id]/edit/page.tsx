@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { PageHeader } from "@/components/page";
 import { VendorForm } from "../../VendorForm";
 import { updateVendor } from "../../actions";
 
@@ -31,21 +31,11 @@ export default async function EditVendorPage({
   const action = updateVendor.bind(null, id);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-6">
-        <Link
-          href={`/vendor/${id}`}
-          className="text-sm text-sand-500 hover:text-sand-700"
-        >
-          ← Kembali ke vendor
-        </Link>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-sand-900">
-          Edit Vendor
-        </h1>
-      </div>
+    <div className="max-w-4xl space-y-5">
+      <PageHeader back={{ href: `/vendor/${id}`, label: vendor.nama }} title="Ubah vendor" />
       <VendorForm
         action={action}
-        submitLabel="Simpan Perubahan"
+        submitLabel="Simpan perubahan"
         initial={{
           nama: vendor.nama,
           kontak: vendor.kontak ?? undefined,

@@ -3,7 +3,7 @@
 import { startTransition, useActionState } from "react";
 import { FileUploadField } from "@/components/FileUploadField";
 import { ToastFeedback } from "@/components/Toast";
-import { Icon } from "@/components/revamp/IconSprite";
+import { Button, Field, Input, Textarea } from "@/components/ui";
 import { applySellerAction } from "./actions";
 
 export function SellerApplicationForm() {
@@ -16,19 +16,16 @@ export function SellerApplicationForm() {
       const data = new FormData(event.currentTarget);
       startTransition(() => action(data));
     }}
-    className="mt-6 grid gap-4 rounded-2xl border border-sand-200 bg-white p-5 shadow-sm sm:grid-cols-2">
-    <label className="text-sm font-bold text-sand-700">Nama bisnis<input name="businessName" required minLength={2} maxLength={160} className="mt-1 min-h-11 w-full rounded-xl border border-sand-300 px-3" /></label>
-    <label className="text-sm font-bold text-sand-700">Email bisnis<input name="contactEmail" required type="email" className="mt-1 min-h-11 w-full rounded-xl border border-sand-300 px-3" /></label>
-    <label className="text-sm font-bold text-sand-700">Nomor kontak<input name="contactPhone" required minLength={6} maxLength={40} className="mt-1 min-h-11 w-full rounded-xl border border-sand-300 px-3" /></label>
-    <label className="text-sm font-bold text-sand-700">URL logo (opsional)<input name="logoUrl" type="url" className="mt-1 min-h-11 w-full rounded-xl border border-sand-300 px-3" /></label>
-    <label className="text-sm font-bold text-sand-700 sm:col-span-2">Deskripsi bisnis<textarea name="description" required minLength={20} maxLength={3000} rows={5} className="mt-1 w-full rounded-xl border border-sand-300 px-3 py-2" /></label>
+    className="grid gap-4 rounded-2xl border border-sand-200 bg-white p-5 shadow-sm sm:grid-cols-2 sm:p-6">
+    <Field label="Nama bisnis" required><Input name="businessName" required minLength={2} maxLength={160} className="min-h-11" /></Field>
+    <Field label="Nomor WhatsApp" required><Input name="contactPhone" type="tel" autoComplete="tel" required minLength={6} maxLength={40} className="min-h-11" /></Field>
+    <div className="sm:col-span-2"><Field label="Email bisnis" required hint="Dipakai untuk masuk dan mengirim hasil pengajuan."><Input name="contactEmail" required type="email" autoComplete="email" className="min-h-11" /></Field></div>
+    <div className="sm:col-span-2"><Field label="Ceritakan bisnis Anda" required hint="Contoh: jenis produk, media sosial toko, dan pengalaman membuka pre-order."><Textarea name="description" required minLength={20} maxLength={3000} rows={5} /></Field></div>
     <div className="sm:col-span-2">
-      <FileUploadField name="ktp" label="KTP penanggung jawab" hint="JPG, PNG, WEBP, atau PDF (maks 4MB). Hanya dibuka Admin untuk memeriksa identitas, dan dihapus jika pengajuan ditolak." required />
+      <FileUploadField name="ktp" label="KTP penanggung jawab" hint="JPG, PNG, WEBP, atau PDF, maksimal 4 MB. Hanya dibuka Admin untuk memeriksa identitas, dan dihapus jika pengajuan ditolak." required />
     </div>
+    <div className="sm:col-span-2"><Field label="Tautan logo (opsional)" hint="Bisa juga ditambahkan nanti dari Profil toko."><Input name="logoUrl" type="url" placeholder="https://" className="min-h-11" /></Field></div>
     <ToastFeedback error={state?.error} success={state?.success} />
-    <button disabled={pending} type="submit" className="btn btn--primary btn--block sm:col-span-2 disabled:opacity-60">
-      <span>{pending ? "Mengirim…" : "Kirim pengajuan Seller"}</span>
-      <span className="btn__icon"><Icon name="arrow" /></span>
-    </button>
+    <Button type="submit" loading={pending} className="min-h-12 w-full text-base sm:col-span-2">{pending ? "Mengirim…" : "Kirim pengajuan"}</Button>
   </form>;
 }

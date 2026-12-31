@@ -1,6 +1,8 @@
-import Link from "next/link";
 import { api } from "@/lib/api";
-import { Card, EmptyState, Select } from "@/components/ui";
+import { Card, EmptyState } from "@/components/ui";
+import { FilterBar, type FilterField } from "@/components/FilterBar";
+import { PageHeader, Tabs } from "@/components/page";
+import { Pagination } from "@/components/Pagination";
 import { VerificationTable, type VerificationRow } from "./VerificationTable";
 import { PaymentVerificationTable, type PaymentVerificationRow } from "./PaymentVerificationTable";
 import { CancellationTable, type CancellationRow } from "./CancellationTable";
@@ -9,68 +11,61 @@ import { CheckoutGroupVerificationTable, type CheckoutGroupVerificationRow } fro
 export const dynamic = "force-dynamic";
 
 type Campaign = { id: string; namaProduk: string; variants: { id: string; namaVarian: string }[] };
-type Envelope<T> = { data: T[]; meta: { page: number; totalPages: number; total: number } };
+type Envelope<T> = { data: T[]; meta: { page: number; totalPages: number; total: number; needsAction?: number } };
 type Params = { tab?: string; campaignId?: string; variantId?: string; paymentType?: string; q?: string; page?: string };
+type Tab = "orders" | "payments" | "checkout-gabungan" | "pembatalan";
+
+const TABS: { tab: Tab; label: string; about: string; empty: string }[] = [
+  { tab: "orders", label: "Pesanan baru", about: "Setujui pesanan supaya Buyer bisa membayar.", empty: "Tidak ada pesanan baru yang menunggu keputusan." },
+  { tab: "payments", label: "Pembayaran", about: "Cocokkan nominal dan bukti transfer dengan mutasi rekening. Pembayaran QRIS terverifikasi otomatis dan tidak muncul di sini.", empty: "Tidak ada transfer manual yang menunggu verifikasi." },
+  { tab: "checkout-gabungan", label: "Checkout gabungan", about: "Satu transfer untuk beberapa pesanan sekaligus.", empty: "Tidak ada checkout gabungan yang menunggu verifikasi." },
+  { tab: "pembatalan", label: "Pembatalan", about: "Putuskan permintaan batal dari Buyer dan catat dana yang dikembalikan.", empty: "Tidak ada pengajuan pembatalan." },
+];
 
 export default async function VerificationPage({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
-  const tab = sp.tab === "payments" ? "payments" : sp.tab === "pembatalan" ? "pembatalan" : sp.tab === "checkout-gabungan" ? "checkout-gabungan" : "orders";
+  const active = TABS.find((t) => t.tab === sp.tab) ?? TABS[0];
   const page = Math.max(1, Number(sp.page) || 1);
-  const [campaigns, queue, checkoutGroups] = await Promise.all([
-    api.list<Campaign>("/pre-orders"),
-    tab === "payments"
-      ? api.get<Envelope<PaymentVerificationRow>>("/payments/pending", { campaignId: sp.campaignId, paymentType: sp.paymentType, search: sp.q, page, limit: 10 })
-      : tab === "pembatalan"
-        ? api.get<Envelope<CancellationRow>>("/pesanan-verifikasi/pembatalan", { campaignId: sp.campaignId, page, limit: 10 })
-        : tab === "checkout-gabungan"
-          ? Promise.resolve({ data: [], meta: { page: 1, totalPages: 1, total: 0 } } as Envelope<VerificationRow>)
-          : api.get<Envelope<VerificationRow>>("/pesanan-verifikasi", { campaignId: sp.campaignId, variantId: sp.variantId, page, limit: 10 }),
-    tab === "checkout-gabungan" ? api.get<CheckoutGroupVerificationRow[]>("/orders/checkout-groups", { status: "PENDING_VERIFICATION" }) : Promise.resolve([] as CheckoutGroupVerificationRow[]),
+  const query = {
+    orders: { campaignId: sp.campaignId, variantId: sp.variantId },
+    payments: { campaignId: sp.campaignId, paymentType: sp.paymentType, search: sp.q },
+    pembatalan: { campaignId: sp.campaignId },
+  };
+  // Tab lain cukup diambil satu baris: hanya jumlahnya yang ditampilkan.
+  const paging = (tab: Tab) => (tab === active.tab ? { page, limit: 10 } : { page: 1, limit: 1 });
+  const only = <T,>(tab: Tab, params: T) => (tab === active.tab ? params : undefined);
+  const [campaigns, orders, payments, cancellations, checkoutGroups] = await Promise.all([
+    api.listAll<Campaign>("/pre-orders"),
+    api.get<Envelope<VerificationRow>>("/pesanan-verifikasi", { ...only("orders", query.orders), ...paging("orders") }),
+    api.get<Envelope<PaymentVerificationRow>>("/payments/pending", { ...only("payments", query.payments), ...paging("payments") }),
+    api.get<Envelope<CancellationRow>>("/pesanan-verifikasi/pembatalan", { ...only("pembatalan", query.pembatalan), ...paging("pembatalan") }),
+    api.get<CheckoutGroupVerificationRow[]>("/orders/checkout-groups", { status: "PENDING_VERIFICATION" }),
   ]);
-  const selectedCampaign = campaigns.find((campaign) => campaign.id === sp.campaignId);
-  const ordersQueue = queue as Envelope<VerificationRow>;
-  const paymentsQueue = queue as Envelope<PaymentVerificationRow>;
-  const cancellationQueue = queue as Envelope<CancellationRow>;
-  const tabQuery = (next: string) => ({ tab: next, ...(sp.campaignId ? { campaignId: sp.campaignId } : {}) });
+  const count: Record<Tab, number> = { orders: orders.meta.total, payments: payments.meta.total, pembatalan: cancellations.meta.needsAction ?? cancellations.meta.total, "checkout-gabungan": checkoutGroups.length };
+  const meta = { orders: orders.meta, payments: payments.meta, pembatalan: cancellations.meta, "checkout-gabungan": null }[active.tab];
+  const filtered = !!(sp.campaignId || sp.variantId || sp.paymentType || sp.q);
+  const variants = campaigns.find((campaign) => campaign.id === sp.campaignId)?.variants ?? [];
 
-  return <div className="space-y-6">
-    <header className="rounded-3xl bg-gradient-to-br from-brand-700 to-brand-900 p-6 text-white sm:p-8"><p className="text-xs font-bold uppercase tracking-[.18em] text-brand-100">Antrean tindakan</p><h1 className="mt-2 text-3xl font-extrabold">Verifikasi</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-brand-50">Tinjau detail dan bukti sebelum memutuskan pesanan, pembayaran, checkout gabungan, atau pembatalan.</p><p className="mt-4 text-sm font-bold">{tab === "checkout-gabungan" ? checkoutGroups.length : queue.meta.total} item pada tab ini</p></header>
-    <nav aria-label="Jenis verifikasi" className="flex gap-2 overflow-x-auto border-b border-sand-200">
-      <Link href={{ pathname: "/verifikasi", query: tabQuery("orders") }} className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-bold ${tab === "orders" ? "border-brand-600 text-brand-700" : "border-transparent text-sand-500"}`}>Pesanan baru</Link>
-      <Link href={{ pathname: "/verifikasi", query: tabQuery("payments") }} className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-bold ${tab === "payments" ? "border-brand-600 text-brand-700" : "border-transparent text-sand-500"}`}>Pembayaran</Link>
-      <Link href={{ pathname: "/verifikasi", query: tabQuery("checkout-gabungan") }} className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-bold ${tab === "checkout-gabungan" ? "border-brand-600 text-brand-700" : "border-transparent text-sand-500"}`}>Checkout Gabungan</Link>
-      <Link href={{ pathname: "/verifikasi", query: tabQuery("pembatalan") }} className={`-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-bold ${tab === "pembatalan" ? "border-brand-600 text-brand-700" : "border-transparent text-sand-500"}`}>Pembatalan</Link>
-    </nav>
+  const fields: FilterField[] = [
+    ...(active.tab === "payments" ? [{ type: "search", name: "q", placeholder: "Nama, kontak, atau ID pesanan" } satisfies FilterField] : []),
+    { type: "select", name: "campaignId", label: "Batch PO", all: "Semua Batch PO", options: campaigns.map((c) => ({ value: c.id, label: c.namaProduk })) },
+    ...(active.tab === "orders" && variants.length ? [{ type: "select", name: "variantId", label: "Varian", all: "Semua varian", options: variants.map((v) => ({ value: v.id, label: v.namaVarian })) } satisfies FilterField] : []),
+    ...(active.tab === "payments" ? [{ type: "select", name: "paymentType", label: "Jenis pembayaran", all: "Semua jenis", options: [{ value: "DOWN_PAYMENT", label: "DP" }, { value: "SETTLEMENT", label: "Pelunasan" }, { value: "FULL_PAYMENT", label: "Bayar lunas" }] } satisfies FilterField] : []),
+  ];
 
-    {tab !== "checkout-gabungan" && <Card className="p-4"><form className="flex flex-wrap items-end gap-3">
-      <input type="hidden" name="tab" value={tab} />
-      {tab === "payments" && <label className="min-w-56 flex-1 text-sm">Cari Buyer atau pesanan<input name="q" defaultValue={sp.q ?? ""} placeholder="Nama, email, telepon, ID pesanan" className="mt-1 block min-h-11 w-full rounded-xl border border-sand-300 px-3 text-sm" /></label>}
-      <label className="text-sm">Batch PO<Select name="campaignId" defaultValue={sp.campaignId ?? ""} className="mt-1 block"><option value="">Semua Batch PO</option>{campaigns.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.namaProduk}</option>)}</Select></label>
-      {tab === "orders" && <label className="text-sm">Varian<Select name="variantId" defaultValue={sp.variantId ?? ""} className="mt-1 block"><option value="">Semua varian</option>{selectedCampaign?.variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.namaVarian}</option>)}</Select></label>}
-      {tab === "payments" && <label className="text-sm">Jenis pembayaran<Select name="paymentType" defaultValue={sp.paymentType ?? ""} className="mt-1 block"><option value="">Semua jenis</option><option value="DOWN_PAYMENT">DP</option><option value="SETTLEMENT">Pelunasan</option><option value="FULL_PAYMENT">Lunas</option></Select></label>}
-      <button className="min-h-11 rounded-full bg-brand-600 px-4 text-sm font-bold text-white shadow-brand">Terapkan</button>
-      {(sp.campaignId || sp.variantId || sp.paymentType || sp.q) && <Link className="py-2 text-sm text-sand-500" href={`/verifikasi?tab=${tab}`}>Reset</Link>}
-    </form></Card>}
-
-    {tab === "checkout-gabungan"
-      ? <Card>{checkoutGroups.length
-          ? <CheckoutGroupVerificationTable rows={checkoutGroups} />
-          : <EmptyState title="Antrean kosong" description="Tidak ada checkout gabungan yang menunggu verifikasi." />}
-        </Card>
-      : <>
-          <Card>{queue.data.length
-            ? tab === "payments" ? <PaymentVerificationTable rows={paymentsQueue.data} /> : tab === "pembatalan" ? <CancellationTable rows={cancellationQueue.data} /> : <VerificationTable rows={ordersQueue.data} />
-            : <EmptyState title="Antrean kosong" description={tab === "payments" ? "Tidak ada pembayaran manual yang menunggu verifikasi." : tab === "pembatalan" ? "Tidak ada pengajuan pembatalan." : "Tidak ada pesanan baru untuk filter ini."} />}
-          </Card>
-          {queue.meta.totalPages > 1 && <div className="flex justify-between text-sm">
-            <PageLink disabled={page <= 1} sp={sp} page={page - 1}>Sebelumnya</PageLink>
-            <span>Halaman {page} dari {queue.meta.totalPages} · {queue.meta.total} data</span>
-            <PageLink disabled={page >= queue.meta.totalPages} sp={sp} page={page + 1}>Berikutnya</PageLink>
-          </div>}
-        </>}
-  </div>;
-}
-
-function PageLink({ disabled, sp, page, children }: { disabled: boolean; sp: Params; page: number; children: React.ReactNode }) {
-  return <Link aria-disabled={disabled} className={disabled ? "pointer-events-none text-sand-300" : "font-bold text-brand-700"} href={{ pathname: "/verifikasi", query: { ...sp, page } }}>{children}</Link>;
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Verifikasi" description={active.about} />
+      <Tabs label="Jenis verifikasi" items={TABS.map(({ tab, label }) => ({ label, active: tab === active.tab, count: count[tab], href: `/verifikasi?tab=${tab}${sp.campaignId ? `&campaignId=${encodeURIComponent(sp.campaignId)}` : ""}` }))} />
+      {active.tab !== "checkout-gabungan" && <FilterBar key={active.tab} fields={fields} />}
+      <Card>
+        {active.tab === "checkout-gabungan" && checkoutGroups.length > 0 ? <CheckoutGroupVerificationTable rows={checkoutGroups} />
+          : active.tab === "orders" && orders.data.length > 0 ? <VerificationTable rows={orders.data} />
+          : active.tab === "payments" && payments.data.length > 0 ? <PaymentVerificationTable rows={payments.data} />
+          : active.tab === "pembatalan" && cancellations.data.length > 0 ? <CancellationTable rows={cancellations.data} />
+          : <EmptyState title={filtered ? "Tidak ada yang cocok" : "Semua sudah beres"} description={filtered ? "Ubah kata kunci atau hapus filter." : active.empty} />}
+      </Card>
+      {meta && <Pagination meta={{ ...meta, limit: 10 }} unit="antrean" />}
+    </div>
+  );
 }

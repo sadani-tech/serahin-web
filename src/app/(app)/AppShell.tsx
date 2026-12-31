@@ -11,7 +11,6 @@ import {
 import { SerahinLogo } from "@/components/brand";
 import { ProfileMenu } from "@/components/ProfileMenu";
 import { SellerAssistantWidget } from "@/components/SellerAssistantWidget";
-import { NavigationProgress } from "@/hooks/useNavigationLoading";
 import { NavLoadingProvider } from "@/hooks/useNavLoading";
 
 export function AppShell({ children, user }: { children: React.ReactNode; user: NavUser }) {
@@ -20,7 +19,6 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
 
   return (
     <NavLoadingProvider>
-      <NavigationProgress />
       <div className="flex min-h-screen bg-cream-soft">
         <DashboardSidebar role={dashboardRole} />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -31,33 +29,25 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
                 <MobileMenuButton open={drawerOpen} onClick={() => setDrawerOpen((open) => !open)} />
                 <SerahinLogo href={dashboardRole === "SELLER" ? "/seller/dashboard" : "/dashboard"} size="sm" />
               </div>
-              <div className="hidden lg:block">
-                <p className="text-xs font-extrabold uppercase tracking-[.16em] text-brand-700">
-                  {dashboardRole === "SELLER" ? "Seller workspace" : "Admin workspace"}
-                </p>
-                <p className="text-sm font-semibold text-sand-500">Kelola operasional Serahin dari satu tempat.</p>
+              <p className="hidden rounded-full bg-sun-100 px-3 py-1.5 text-xs font-extrabold text-brand-800 lg:block">
+                {dashboardRole === "SELLER" ? "Panel Seller" : "Panel Admin"}
+              </p>
+              <div className="flex items-center gap-2">
+                {dashboardRole === "SELLER" && <SellerAssistantWidget />}
+                {user && <ProfileMenu user={{ name: user.name, email: user.email, role: dashboardRole }} />}
               </div>
-              {user && <ProfileMenu user={{ name: user.name, email: user.email, role: dashboardRole }} />}
             </div>
           </header>
 
           <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} user={user} />
 
-          <main className="dashboard-main mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:py-8 lg:pb-8">
+          <main className="dashboard-main mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-28 sm:px-6 lg:py-8 lg:pb-12">
             {children}
           </main>
-
-          <footer className="hidden border-t border-sand-200 bg-white py-4 lg:block">
-            <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6">
-              <p className="text-xs text-sand-500">Serahin · Sistem Manajemen Pre-Order</p>
-              <p className="text-xs font-semibold text-brand-600">Pesan hari ini, terima dengan hati</p>
-            </div>
-          </footer>
 
           <BottomNav role={dashboardRole} />
         </div>
       </div>
-      {dashboardRole === "SELLER" && <SellerAssistantWidget />}
     </NavLoadingProvider>
   );
 }
