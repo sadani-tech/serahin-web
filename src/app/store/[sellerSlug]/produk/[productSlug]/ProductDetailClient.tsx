@@ -109,7 +109,7 @@ export function ProductDetailClient({
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
       <div className="space-y-3 lg:sticky lg:top-[5.5rem]">
         <button type="button" className="relative block aspect-square w-full overflow-hidden rounded-2xl border border-sand-200 bg-white" onClick={() => images.length && setPreview(true)} aria-label={images.length ? "Perbesar foto produk" : "Belum ada foto produk"}>
           <ProductImage key={image} src={image} alt={product.name} className="h-full w-full object-cover" iconClassName="h-20 w-20" />
