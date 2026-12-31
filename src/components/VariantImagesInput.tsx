@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { Input } from "@/components/ui";
-import { uploadVariantImage, listMediaLibrary, type MediaLibraryItem } from "@/app/(app)/pre-orders/actions";
+import { listMediaLibrary, type MediaLibraryItem } from "@/app/(app)/pre-orders/actions";
 import { ToastFeedback } from "@/components/Toast";
+import { MAX_IMAGE_MB, uploadImage } from "@/lib/upload-image";
 
 // Galeri gambar varian (multi-image). Nilai berupa array URL. Bisa tambah lewat
 // tempel tautan, unggah berkas (bulk, dengan status per file), atau pilih dari
 // pustaka gambar yang pernah diunggah Seller. Gambar pertama dipakai "Utama".
 
-const MAX_MB = 5;
 const MAX_CONCURRENT_UPLOADS = 3;
 
 type QueueStatus = "uploading" | "done" | "error";
@@ -19,11 +19,14 @@ export function VariantImagesInput({
   value,
   onChange,
   campaignId,
+  onUploading,
 }: {
   value: string[];
-  onChange: (images: string[]) => void;
+  onChange: Dispatch<SetStateAction<string[]>>;
   /** Pustaka gambar hanya tersedia setelah Batch PO memiliki id (mode edit Produk). */
   campaignId?: string;
+  /** Dipanggil saat unggahan mulai (+n) dan selesai (-1), supaya formulir menunggu. */
+  onUploading?: (change: number) => void;
 }) {
   const [mode, setMode] = useState<"upload" | "link" | "library">("upload");
   const [link, setLink] = useState("");
@@ -35,26 +38,17 @@ export function VariantImagesInput({
 
   const add = (url: string) => {
     const u = url.trim();
-    if (u && !value.includes(u)) onChange([...value, u]);
+    // Berdasarkan nilai terbaru: beberapa unggahan bisa selesai hampir bersamaan.
+    if (u) onChange((current) => (current.includes(u) ? current : [...current, u]));
   };
   const remove = (i: number) => onChange(value.filter((_, idx) => idx !== i));
 
   async function uploadOne(item: QueueItem) {
     setQueue((q) => q.map((row) => (row.id === item.id ? { ...row, status: "uploading", error: undefined } : row)));
-    try {
-      const fd = new FormData();
-      fd.set("file", item.file);
-      if (campaignId) fd.set("campaignId", campaignId);
-      const res = await uploadVariantImage(fd);
-      if (res.url) {
-        add(res.url);
-        setQueue((q) => q.map((row) => (row.id === item.id ? { ...row, status: "done" } : row)));
-      } else {
-        setQueue((q) => q.map((row) => (row.id === item.id ? { ...row, status: "error", error: res.error ?? "Gagal mengunggah." } : row)));
-      }
-    } catch {
-      setQueue((q) => q.map((row) => (row.id === item.id ? { ...row, status: "error", error: "Gagal mengunggah." } : row)));
-    }
+    const { url, error: failure } = await uploadImage(item.file, campaignId);
+    if (url) add(url);
+    setQueue((q) => q.map((row) => (row.id === item.id ? (url ? { ...row, status: "done" } : { ...row, status: "error", error: failure ?? "Gagal mengunggah." }) : row)));
+    onUploading?.(-1);
   }
 
   async function runQueue(items: QueueItem[]) {
@@ -74,10 +68,10 @@ export function VariantImagesInput({
     e.target.value = "";
     if (files.length === 0) return;
     setError(null);
-    const oversized = files.filter((f) => f.size > MAX_MB * 1024 * 1024);
-    const accepted = files.filter((f) => f.size <= MAX_MB * 1024 * 1024);
+    const oversized = files.filter((f) => f.size > MAX_IMAGE_MB * 1024 * 1024);
+    const accepted = files.filter((f) => f.size <= MAX_IMAGE_MB * 1024 * 1024);
     if (oversized.length > 0) {
-      setError(`${oversized.length} foto dilewati karena lebih besar dari ${MAX_MB} MB.`);
+      setError(`${oversized.length} foto dilewati karena lebih besar dari ${MAX_IMAGE_MB} MB.`);
     }
     const items: QueueItem[] = accepted.map((file) => ({
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -87,12 +81,15 @@ export function VariantImagesInput({
     }));
     if (items.length === 0) return;
     setQueue((q) => [...q, ...items]);
+    onUploading?.(items.length);
     void runQueue(items);
   }
 
   function retry(id: string) {
     const item = queue.find((row) => row.id === id);
-    if (item) void uploadOne(item);
+    if (!item) return;
+    onUploading?.(1);
+    void uploadOne(item);
   }
 
   function dismiss(id: string) {
@@ -120,7 +117,7 @@ export function VariantImagesInput({
   }
 
   function addSelectedFromLibrary() {
-    onChange([...value, ...[...librarySelected].filter((url) => !value.includes(url))]);
+    onChange((current) => [...new Set([...current, ...librarySelected])]);
     setLibrarySelected(new Set());
   }
 
