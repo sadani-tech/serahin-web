@@ -1,26 +1,34 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CartIcon } from "@/components/brand";
+import { QuantityStepper } from "@/components/buyer/QuantityStepper";
+import { PageIcon } from "@/components/page";
 import { ProductImage } from "@/components/ProductImage";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
 import { useCart } from "@/components/CartProvider";
 import { useToast } from "@/components/Toast";
-import { Icon } from "@/components/revamp/IconSprite";
-import { formatRupiah, formatTanggal } from "@/lib/format";
+import { Button, Select } from "@/components/ui";
+import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import type { PublicProduct } from "@/lib/public-product";
 import { pickPromo, promoText } from "@/lib/quantity-promo";
+
+/** Pilihan sedikit ditampilkan langsung; selebihnya memakai daftar. */
+const MAX_CHIPS = 8;
 
 export function ProductDetailClient({
   product,
   initialVariantId,
   role,
+  description,
 }: {
   product: PublicProduct;
   initialVariantId?: string;
   /** Seller tidak berbelanja sebagai Buyer (v2.3.9 FR-42.11). */
   role?: string;
+  description?: ReactNode;
 }) {
   const router = useRouter();
   const available = product.variants.filter((variant) => variant.offering);
@@ -46,9 +54,16 @@ export function ProductDetailClient({
   const maxQuantity = Math.max(1, offering?.quotaRemaining ?? 1);
   const canOrder = !isSeller && Boolean(offering?.orderable && offering.quotaRemaining > 0);
   const missingOptions = [variant?.colors.length && !color ? "warna" : "", variant?.sizes?.length && !size ? "ukuran" : ""].filter(Boolean).join(" dan ");
+  const unavailable = !offering?.orderable ? "Batch PO sudah ditutup" : offering.quotaRemaining <= 0 ? "Kuota habis" : null;
+  const promo = promoText(offering);
 
-  function changeQuantity(next: number) {
-    setQuantity(Math.min(maxQuantity, Math.max(1, Math.trunc(next) || 1)));
+  function changeVariant(id: string) {
+    setVariantId(id);
+    setSalesEventId("");
+    setColor("");
+    setSize("");
+    setQuantity(1);
+    setImageIndex(0);
   }
 
   async function add(goToCheckout = false) {
@@ -67,7 +82,7 @@ export function ProductDetailClient({
       endsAt: offering.endsAt,
     }, {
       variantId: variant.id,
-      name: `${product.name} — ${variant.name}`,
+      name: variant.name.toLowerCase().includes(product.name.toLowerCase()) ? variant.name : `${product.name}, ${variant.name}`,
       price: offering.price,
       ...pickPromo(offering),
       quantity,
@@ -82,28 +97,22 @@ export function ProductDetailClient({
   }
 
   async function share() {
-    if (navigator.share) await navigator.share({ title: product.name, url: window.location.href });
-    else window.open(`https://wa.me/?text=${encodeURIComponent(`${product.name} — ${window.location.href}`)}`, "_blank", "noopener,noreferrer");
+    if (navigator.share) await navigator.share({ title: product.name, url: window.location.href }).catch(() => undefined);
+    else window.open(`https://wa.me/?text=${encodeURIComponent(`${product.name}: ${window.location.href}`)}`, "_blank", "noopener,noreferrer");
   }
 
   return (
-    <section className="pd-top" aria-labelledby="pd-name">
-      <div className="pd-gallery">
-        <button type="button" className="pd-main" onClick={() => images.length && setPreview(true)} aria-label="Perbesar foto produk">
-          <ProductImage src={image} alt={product.name} className="pd-main__img" />
-          <span className="pd-main__zoom" aria-hidden="true"><Icon name="expand" /></span>
+    <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
+      <div className="space-y-3 lg:sticky lg:top-[5.5rem]">
+        <button type="button" className="relative block aspect-square w-full overflow-hidden rounded-2xl border border-sand-200 bg-white" onClick={() => images.length && setPreview(true)} aria-label={images.length ? "Perbesar foto produk" : "Belum ada foto produk"}>
+          <ProductImage key={image} src={image} alt={product.name} className="h-full w-full object-cover" iconClassName="h-20 w-20" />
+          {images.length > 1 && <span className="absolute bottom-3 right-3 rounded-full bg-sand-900/60 px-2.5 py-1 text-xs font-bold tabular-nums text-white">{Math.min(imageIndex, images.length - 1) + 1}/{images.length}</span>}
         </button>
         {images.length > 1 && (
-          <ul className="pd-thumbs" aria-label="Foto produk">
-            {images.slice(0, 5).map((src, index) => (
-              <li key={src}>
-                <button
-                  type="button"
-                  className={`pd-thumb${index === imageIndex ? " is-active" : ""}`}
-                  onClick={() => setImageIndex(index)}
-                  aria-label={`Lihat foto ${index + 1}`}
-                  aria-pressed={index === imageIndex}
-                >
+          <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Foto produk">
+            {images.map((src, index) => (
+              <li key={src} className="shrink-0">
+                <button type="button" onClick={() => setImageIndex(index)} aria-label={`Lihat foto ${index + 1}`} aria-pressed={index === imageIndex} className={`h-16 w-16 overflow-hidden rounded-xl border-2 bg-white ${index === imageIndex ? "border-brand-600" : "border-transparent hover:border-sand-300"}`}>
                   <ProductImage src={src} alt="" className="h-full w-full object-cover" />
                 </button>
               </li>
@@ -112,114 +121,100 @@ export function ProductDetailClient({
         )}
       </div>
 
-      <div className="pd-info">
-        <div className="pd-info__inner">
-          <Link href="/catalog" className="pd-back"><Icon name="arrow-left" />Kembali</Link>
-
-          <p className="pd-seller">{product.seller.businessName}</p>
-          <h1 className="pd-name" id="pd-name">{product.name}</h1>
-          <p className="pd-price">{offering ? formatRupiah(offering.price) : "—"}</p>
-          {promoText(offering) ? <p className="text-sm font-semibold text-emerald-700">Promo Batch PO: {promoText(offering)}. Dihitung dari semua produk dalam satu keranjang.</p> : null}
-
+      <div className="min-w-0 space-y-5 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm sm:p-6">
+        <div>
+          <Link href={`/store/${product.seller.slug}`} className="text-sm font-bold text-brand-700 hover:underline">{product.seller.businessName}</Link>
+          <h1 id="pd-name" className="mt-1 text-2xl font-extrabold tracking-tight text-sand-900 sm:text-[1.75rem] sm:leading-9">{product.name}</h1>
+          <p className="mt-2 text-2xl font-extrabold text-brand-700">{offering ? formatRupiah(offering.price) : "Belum dibuka"}</p>
           {offering && (
-            <div className="pd-meta">
-              <span>Sisa {offering.quotaRemaining} pcs</span>
-              <span className="pd-meta__dot" aria-hidden="true" />
-              <span className="pd-meta__date"><Icon name="calendar" />Tutup PO: {formatTanggal(offering.endsAt)}</span>
+            <p className="mt-2 text-sm text-sand-600">
+              <span className={offering.quotaRemaining <= 10 ? "font-bold text-accent-700" : ""}>{offering.quotaRemaining > 0 ? `Sisa ${offering.quotaRemaining}` : "Kuota habis"}</span> · PO ditutup {formatTanggalPendek(offering.endsAt)}
+            </p>
+          )}
+          {promo && <p className="mt-3 rounded-xl bg-sun-100 px-4 py-2.5 text-sm font-semibold leading-6 text-sand-900">Promo: {promo}. Dihitung dari semua barang di Batch PO yang sama.</p>}
+        </div>
+
+        <div ref={options} className="space-y-4 border-t border-sand-100 pt-5">
+          {product.variants.length > 1 && (
+            product.variants.length <= MAX_CHIPS ? (
+              <ChoiceGroup label="Pilihan" name="variant" value={variantId} onChange={changeVariant} options={product.variants.map((item) => ({ value: item.id, label: item.name, muted: !item.offering }))} />
+            ) : (
+              <label className="block">
+                <span className="mb-2 block text-sm font-bold text-sand-900">Pilihan</span>
+                <Select value={variantId} onChange={(e) => changeVariant(e.target.value)} className="min-h-11 w-full">
+                  {product.variants.map((item) => <option key={item.id} value={item.id}>{item.name}{item.offering ? ` · ${formatRupiah(item.offering.price)}` : " · sudah ditutup"}</option>)}
+                </Select>
+              </label>
+            )
+          )}
+          {offerings.length > 1 && (
+            <label className="block">
+              <span className="mb-2 block text-sm font-bold text-sand-900">Batch PO</span>
+              <Select value={offering?.salesEventId ?? ""} onChange={(e) => { setSalesEventId(e.target.value); setQuantity(1); }} className="min-h-11 w-full">
+                {offerings.map((item) => <option key={item.salesEventId} value={item.salesEventId}>{item.eventTitle} · {formatRupiah(item.price)} · tutup {formatTanggalPendek(item.endsAt)}</option>)}
+              </Select>
+            </label>
+          )}
+          {variant?.colors.length ? <ChoiceGroup label="Warna" name="color" value={color} onChange={setColor} options={variant.colors.map((item) => ({ value: item, label: item }))} /> : null}
+          {variant?.sizes?.length ? (
+            <ChoiceGroup label="Ukuran" name="size" value={size} onChange={setSize} options={variant.sizes.map((item) => ({ value: item, label: item }))} />
+          ) : variant?.size ? <p className="text-sm text-sand-600">Ukuran {variant.size}</p> : null}
+          {canOrder && (
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-sm font-bold text-sand-900">Jumlah</span>
+              <QuantityStepper value={quantity} label={product.name} min={1} max={maxQuantity} onChange={setQuantity} />
             </div>
           )}
+        </div>
 
-          <div className="pd-buy">
-            <div className="pd-variant-select">
-              <label>
-                Pilihan produk
-                <select value={variantId} onChange={(e) => { setVariantId(e.target.value); setSalesEventId(""); setColor(""); setSize(""); setQuantity(1); setImageIndex(0); }}>
-                  {product.variants.map((item) => (
-                    <option key={item.id} value={item.id}>{item.name}{item.offering ? ` — ${formatRupiah(item.offering.price)}` : " — arsip"}</option>
-                  ))}
-                </select>
-              </label>
-              {offerings.length > 1 && (
-                <label>
-                  Batch PO
-                  <select value={offering?.salesEventId ?? ""} onChange={(e) => { setSalesEventId(e.target.value); setQuantity(1); }}>
-                    {offerings.map((item) => (
-                      <option key={item.salesEventId} value={item.salesEventId}>{item.eventTitle} — {formatRupiah(item.price)} — tutup {formatTanggal(item.endsAt)}</option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
-
-            <div ref={options} className="pd-options">
-            {variant?.colors.length ? (
-              <fieldset className="pd-variants">
-                <legend className="pd-variants__label">Warna: <strong>{color || "pilih"}</strong></legend>
-                {variant.colors.map((item) => (
-                  <label key={item} className="pd-swatch pd-swatch--text">
-                    <input type="radio" name="color" value={item} checked={color === item} onChange={() => setColor(item)} />
-                    <span className="pd-swatch__chip">{item}</span>
-                  </label>
-                ))}
-              </fieldset>
-            ) : null}
-
-            {variant?.sizes?.length ? (
-              <fieldset className="pd-variants">
-                <legend className="pd-variants__label">Ukuran: <strong>{size || "pilih"}</strong></legend>
-                {variant.sizes.map((item) => (
-                  <label key={item} className="pd-swatch pd-swatch--text">
-                    <input type="radio" name="size" value={item} checked={size === item} onChange={() => setSize(item)} />
-                    <span className="pd-swatch__chip">{item}</span>
-                  </label>
-                ))}
-              </fieldset>
-            ) : variant?.size ? <p className="text-sm text-sand-600">Ukuran: <strong>{variant.size}</strong></p> : null}
-            </div>
-
-            {!isSeller && (
-              <div className="pd-qty">
-                <label htmlFor="pd-quantity">Jumlah</label>
-                <div className="pd-qty__row">
-                  <button type="button" className="pd-qty__btn" onClick={() => changeQuantity(quantity - 1)} disabled={quantity <= 1} aria-label="Kurangi jumlah">−</button>
-                  <input id="pd-quantity" type="number" inputMode="numeric" min={1} max={maxQuantity} value={quantity} onChange={(e) => changeQuantity(Number(e.target.value))} />
-                  <button type="button" className="pd-qty__btn" onClick={() => changeQuantity(quantity + 1)} disabled={quantity >= maxQuantity} aria-label="Tambah jumlah">+</button>
-                </div>
-              </div>
-            )}
-
-            <div className="pd-actions">
-              {isSeller ? (
-                <p className="pd-seller-note">Akun Seller tidak bisa memesan sebagai Buyer.</p>
+        {isSeller ? (
+          <p className="rounded-xl bg-sand-50 px-4 py-3 text-sm text-sand-600">Akun Seller tidak bisa memesan. Masuk sebagai Buyer untuk membeli.</p>
+        ) : (
+          // Di HP, tombol beli menempel di tepi bawah layar supaya selalu terjangkau.
+          <div className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:border-t max-lg:border-sand-200 max-lg:bg-white max-lg:px-4 max-lg:pt-3 max-lg:shadow-lg" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+            <div className="flex gap-2">
+              {unavailable ? (
+                <Button type="button" disabled className="min-h-12 flex-1 text-base">{unavailable}</Button>
               ) : (
                 <>
-                  <button type="button" disabled={!canOrder} onClick={() => void add(true)} className="pcard__buy pd-actions__buy">
-                    {!offering?.orderable ? "Batch PO Ditutup" : offering.quotaRemaining > 0 ? "Beli Produk" : "Kuota Habis"}
-                  </button>
-                  <button type="button" disabled={!canOrder} onClick={() => void add(false)} className="pcard__cart" aria-label={`Tambah ${product.name} ke keranjang`}>
-                    <Icon name="cart-plus" />
-                  </button>
+                  <Button type="button" variant="secondary" onClick={() => void add(false)} className="min-h-12 flex-1"><CartIcon className="h-5 w-5" />Keranjang</Button>
+                  <Button type="button" onClick={() => void add(true)} className="min-h-12 flex-1 text-base">Beli sekarang</Button>
                 </>
               )}
             </div>
           </div>
+        )}
 
-          <hr className="pd-rule" />
+        {description && (
+          <section aria-labelledby="pd-desc-title" className="border-t border-sand-100 pt-5">
+            <h2 id="pd-desc-title" className="text-base font-extrabold text-sand-900">Tentang produk ini</h2>
+            <div className="mt-2 text-sm leading-7 text-sand-700">{description}</div>
+          </section>
+        )}
 
-          {product.description && (
-            <section className="pd-desc" aria-labelledby="pd-desc-title">
-              <h2 className="pd-desc__title" id="pd-desc-title">Deskripsi produk</h2>
-              <div dangerouslySetInnerHTML={{ __html: product.description }} />
-            </section>
-          )}
-
-          <button type="button" onClick={() => void share()} className="btn btn--ghost btn--sm pd-share">
-            <span>Bagikan</span><span className="btn__icon"><Icon name="arrow-right" /></span>
-          </button>
-        </div>
+        <button type="button" onClick={() => void share()} className="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-brand-700 hover:underline"><PageIcon name="arrow" className="h-4 w-4" />Bagikan produk ini</button>
       </div>
 
       {preview && images.length ? <ImagePreviewModal images={images} startIndex={imageIndex} title={product.name} onClose={() => setPreview(false)} /> : null}
-    </section>
+    </div>
+  );
+}
+
+function ChoiceGroup({ label, name, value, onChange, options }: { label: string; name: string; value: string; onChange: (value: string) => void; options: { value: string; label: string; muted?: boolean }[] }) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-bold text-sand-900">{label}{!value && <span className="font-semibold text-accent-700"> · pilih satu</span>}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => {
+          const active = value === option.value;
+          return (
+            <label key={option.value} onClick={(event) => { event.preventDefault(); onChange(option.value); }} className={`inline-flex min-h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-bold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${active ? "border-brand-600 bg-brand-50 text-brand-800 ring-1 ring-brand-600" : `border-sand-300 bg-white hover:border-sand-400 ${option.muted ? "text-sand-400" : "text-sand-700"}`}`}>
+              <input type="radio" name={name} value={option.value} checked={active} onChange={() => onChange(option.value)} className="sr-only" />
+              {option.label}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

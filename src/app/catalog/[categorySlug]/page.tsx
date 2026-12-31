@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PublicHeader } from "@/components/PublicHeader";
+import { BuyerHeader } from "@/components/buyer/BuyerHeader";
 import { InfiniteCatalog } from "@/components/InfiniteCatalog";
-import { IconSprite } from "@/components/revamp/IconSprite";
+import { PageHeader } from "@/components/page";
 import { CATALOG_PAGE_SIZE, toCatalogCards } from "@/lib/catalog-cards";
 import { getPublicCatalog } from "@/lib/public-catalog";
 import { getSession } from "@/lib/session";
-import { getBuyerAvatarUrl } from "@/lib/buyer-avatar";
 import { toPublicSlug } from "@/lib/slug";
 
 type Params = Promise<{ categorySlug: string }>;
@@ -27,6 +26,13 @@ export default async function CategoryPage({ params }: { params: Params }) {
   const category = await categoryName(categorySlug);
   if (!category) notFound();
   const [catalog, session] = await Promise.all([getPublicCatalog({ category, page: 1, limit: CATALOG_PAGE_SIZE }), getSession()]);
-  const avatarUrl = await getBuyerAvatarUrl(session);
-  return <div className="bg-serahin-dots min-h-full"><PublicHeader loggedIn={Boolean(session)} role={session?.role} name={session?.name} email={session?.email} avatarUrl={avatarUrl} catalogNav /><main className="mx-auto max-w-7xl px-4 py-12 sm:px-6"><p className="text-xs font-extrabold uppercase tracking-[.16em] text-brand-700">Katalog Serahin</p><h1 className="mt-2 text-4xl font-extrabold text-sand-900">Kategori {category}</h1><p className="mt-2 text-sand-600">{catalog.meta.total} produk dalam Batch PO aktif.</p><div className="rv-scope js is-loaded mt-8"><IconSprite /><InfiniteCatalog initial={toCatalogCards(catalog)} filter={{ category }} role={session?.role} /></div></main></div>;
+  return (
+    <div className="flex min-h-full flex-1 flex-col bg-cream-soft">
+      <BuyerHeader />
+      <main className="dashboard-main mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6 lg:py-8">
+        <PageHeader back={{ href: "/catalog", label: "Semua produk" }} title={category} description={`${catalog.meta.total} produk sedang dibuka`} />
+        <InfiniteCatalog initial={toCatalogCards(catalog)} filter={{ category }} role={session?.role} />
+      </main>
+    </div>
+  );
 }

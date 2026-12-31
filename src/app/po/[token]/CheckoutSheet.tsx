@@ -50,7 +50,7 @@ export function CheckoutSheet({ open, paused, title, onClose, children, footer }
 
   return (
     <div
-      className={`fixed inset-0 z-[110] !m-0 items-end justify-center bg-sand-950/50 backdrop-blur-sm sm:items-center sm:p-4 ${open ? "flex" : "hidden"}`}
+      className={`fixed inset-0 z-[110] !m-0 items-end justify-center bg-sand-900/50 backdrop-blur-sm sm:items-center sm:p-4 ${open ? "flex" : "hidden"}`}
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
       <div
