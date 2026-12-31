@@ -4,9 +4,10 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useOverlayWhilePending } from "@/hooks/useNavLoading";
 import { Button, Field, FormError, Input, Select, Textarea } from "@/components/ui";
 import { CurrencyInput } from "@/components/CurrencyInput";
-import { useToast } from "@/components/Toast";
 import { PAYMENT_TYPE_LABEL, METODE_PENGIRIMAN_LABEL } from "@/lib/domain";
 import { PaymentScheme, MetodePengiriman } from "@/lib/types";
+import { FileUploadField } from "@/components/FileUploadField";
+import { withUploadGuard } from "@/lib/upload";
 import { addPayment, type PaymentFormState } from "../actions";
 
 export function PaymentForm({
@@ -20,28 +21,23 @@ export function PaymentForm({
   sisaDp: number;
   sisaTotal: number;
 }) {
-  const action = addPayment.bind(null, orderId);
+  const action = withUploadGuard(addPayment.bind(null, orderId));
   const [state, formAction, pending] = useActionState<
     PaymentFormState,
     FormData
   >(action, undefined);
   useOverlayWhilePending(pending);
   const formRef = useRef<HTMLFormElement>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [fileName, setFileName] = useState<string>("");
   const defaultJenis = scheme === "LUNAS" ? "LUNAS" : "DP";
   const [jenis, setJenis] = useState<string>(defaultJenis);
   const [metode, setMetode] = useState<MetodePengiriman | "">("");
   const [alamat, setAlamat] = useState("");
-  const toast = useToast();
 
   // Reset form setelah sukses (state kembali undefined tanpa error).
   useEffect(() => {
     if (state === undefined) {
       const timer = window.setTimeout(() => {
         formRef.current?.reset();
-        setPreview(null);
-        setFileName("");
         setJenis(defaultJenis);
         setMetode("");
         setAlamat("");
@@ -49,27 +45,6 @@ export function PaymentForm({
       return () => window.clearTimeout(timer);
     }
   }, [state, defaultJenis]);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.warning("Ukuran file melebihi batas maksimal 5MB.", {
-          title: "File terlalu besar",
-        });
-        e.target.value = "";
-        setPreview(null);
-        setFileName("");
-        return;
-      }
-      setFileName(file.name);
-      const url = URL.createObjectURL(file);
-      setPreview(url);
-    } else {
-      setPreview(null);
-      setFileName("");
-    }
-  };
 
   const jenisOptions =
     scheme === "LUNAS"
@@ -109,43 +84,7 @@ export function PaymentForm({
         <Field label="Tanggal bayar">
           <Input name="tanggal" type="date" />
         </Field>
-        <Field label="Bukti transfer" required hint="JPG, PNG, WEBP, atau PDF (maks 5MB)">
-          <Input
-            name="bukti"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
-            onChange={handleFileChange}
-            required
-          />
-          {preview ? (
-            <div className="mt-2 space-y-1">
-              {!fileName.toLowerCase().endsWith(".pdf") ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={preview}
-                  alt="Pratinjau bukti"
-                  className="max-h-48 rounded-lg border border-sand-200"
-                />
-              ) : (
-                <div className="rounded-xl border border-sand-200 bg-sand-50 px-3 py-2 text-sm text-sand-700">
-                  {fileName}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setPreview(null);
-                  setFileName("");
-                  const fileInput = formRef.current?.querySelector<HTMLInputElement>('input[type="file"]');
-                  if (fileInput) fileInput.value = "";
-                }}
-                className="text-xs text-rose-600 hover:text-rose-700"
-              >
-                Hapus
-              </button>
-            </div>
-          ) : null}
-        </Field>
+        <FileUploadField name="bukti" label="Bukti transfer" required />
       </div>
 
       {jenis === "PELUNASAN" && (

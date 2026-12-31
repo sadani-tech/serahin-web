@@ -1,10 +1,10 @@
 import { uploadVariantImage } from "@/app/(app)/pre-orders/actions";
+import { prepareUpload } from "@/lib/upload";
 
-export const MAX_IMAGE_MB = 5;
-
-/** Unggah satu foto produk dari browser; galat selalu dikembalikan sebagai pesan. */
-export async function uploadImage(file: File, campaignId?: string): Promise<{ url?: string; error?: string }> {
-  if (file.size > MAX_IMAGE_MB * 1024 * 1024) return { error: `Lebih besar dari ${MAX_IMAGE_MB} MB.` };
+/** Kompres lalu unggah satu foto produk dari browser; galat selalu dikembalikan sebagai pesan. */
+export async function uploadImage(picked: File, campaignId?: string): Promise<{ url?: string; error?: string }> {
+  const { file, error } = await prepareUpload(picked);
+  if (error !== undefined) return { error };
   const data = new FormData();
   data.set("file", file);
   if (campaignId) data.set("campaignId", campaignId);

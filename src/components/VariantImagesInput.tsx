@@ -4,7 +4,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { Input } from "@/components/ui";
 import { listMediaLibrary, type MediaLibraryItem } from "@/app/(app)/pre-orders/actions";
 import { ToastFeedback } from "@/components/Toast";
-import { MAX_IMAGE_MB, uploadImage } from "@/lib/upload-image";
+import { uploadImage } from "@/lib/upload-image";
 
 // Galeri gambar varian (multi-image). Nilai berupa array URL. Bisa tambah lewat
 // tempel tautan, unggah berkas (bulk, dengan status per file), atau pilih dari
@@ -68,18 +68,12 @@ export function VariantImagesInput({
     e.target.value = "";
     if (files.length === 0) return;
     setError(null);
-    const oversized = files.filter((f) => f.size > MAX_IMAGE_MB * 1024 * 1024);
-    const accepted = files.filter((f) => f.size <= MAX_IMAGE_MB * 1024 * 1024);
-    if (oversized.length > 0) {
-      setError(`${oversized.length} foto dilewati karena lebih besar dari ${MAX_IMAGE_MB} MB.`);
-    }
-    const items: QueueItem[] = accepted.map((file) => ({
+    const items: QueueItem[] = files.map((file) => ({
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       name: file.name,
       status: "uploading",
       file,
     }));
-    if (items.length === 0) return;
     setQueue((q) => [...q, ...items]);
     onUploading?.(items.length);
     void runQueue(items);

@@ -22,7 +22,7 @@ export function SellerApplicationForm() {
     <div className="sm:col-span-2"><Field label="Email bisnis" required hint="Dipakai untuk masuk dan mengirim hasil pengajuan."><Input name="contactEmail" required type="email" autoComplete="email" className="min-h-11" /></Field></div>
     <div className="sm:col-span-2"><Field label="Ceritakan bisnis Anda" required hint="Contoh: jenis produk, media sosial toko, dan pengalaman membuka pre-order."><Textarea name="description" required minLength={20} maxLength={3000} rows={5} /></Field></div>
     <div className="sm:col-span-2">
-      <FileUploadField name="ktp" label="KTP penanggung jawab" hint="JPG, PNG, WEBP, atau PDF, maksimal 4 MB. Hanya dibuka Admin untuk memeriksa identitas, dan dihapus jika pengajuan ditolak." required />
+      <FileUploadField name="ktp" label="KTP penanggung jawab" hint="Foto (otomatis dikompres) atau PDF maksimal 4 MB. Hanya dibuka Admin untuk memeriksa identitas, dan dihapus jika pengajuan ditolak." required />
     </div>
     <div className="sm:col-span-2"><Field label="Tautan logo (opsional)" hint="Bisa juga ditambahkan nanti dari Profil toko."><Input name="logoUrl" type="url" placeholder="https://" className="min-h-11" /></Field></div>
     <ToastFeedback error={state?.error} success={state?.success} />

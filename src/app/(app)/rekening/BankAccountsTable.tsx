@@ -73,7 +73,7 @@ function EditForm({ account, onClose, isFirst }: { account?: BankAccount; onClos
             <label className="flex min-h-11 items-center gap-2 text-sm font-bold text-sand-700"><input type="checkbox" name="removeQr" value="1" /> Hapus foto QRIS ini</label>
           </div>
         )}
-        <FileUploadField name="qr" label={account?.qrImageUrl ? "Ganti foto QRIS" : "Foto QRIS (opsional)"} hint="Foto kode QRIS milik rekening ini, supaya Buyer tinggal scan. JPG, PNG, atau WEBP, maks 4 MB." accept="image/jpeg,image/png,image/webp" />
+        <FileUploadField name="qr" label={account?.qrImageUrl ? "Ganti foto QRIS" : "Foto QRIS (opsional)"} hint="Foto kode QRIS milik rekening ini, supaya Buyer tinggal scan. Foto otomatis dikompres." accept="image/jpeg,image/png,image/webp" />
       </div>
       <label className="flex items-center gap-2 text-sm font-bold text-sand-700 sm:col-span-2">
         {account?.isPrimary && <input type="hidden" name="isPrimary" value="1" />}
