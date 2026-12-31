@@ -232,7 +232,7 @@ export function OrderForm({
         <FormSection title="Pembayaran yang sudah diterima" description="Setelah disimpan, pembayaran ini masuk ke Verifikasi.">
           <div className="grid items-start gap-4 sm:grid-cols-2">
             <Field label="Jumlah dibayar (Rp)" required hint={total > 0 ? `Total pesanan ${formatRupiah(total)}.` : undefined}><CurrencyInput name="jumlahBayar" required placeholder="0" /></Field>
-            <FileUploadField name="buktiPembayaran" label="Bukti pembayaran" hint="JPG, PNG, WEBP, atau PDF, maksimal 4 MB." required />
+            <FileUploadField name="buktiPembayaran" label="Bukti pembayaran" required />
           </div>
         </FormSection>
       )}

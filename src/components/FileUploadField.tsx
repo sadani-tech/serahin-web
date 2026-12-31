@@ -1,20 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Field, Input } from "@/components/ui";
 import { useToast } from "@/components/Toast";
-import { prepareProofFile, PROOF_MAX_MB, UPLOAD_TOO_LARGE_MESSAGE, UPLOAD_UNREADABLE_MESSAGE } from "@/lib/upload";
+import { prepareUpload, setInputFile } from "@/lib/upload";
 
-// Field upload berkas dengan pratinjau gambar / label PDF + validasi ukuran.
-// Gambar besar dikecilkan di perangkat; form tertahan sampai file siap.
-// Dipakai untuk unggah bukti pembayaran di formulir pemesanan.
+// Field unggah berkas dengan pratinjau gambar / label PDF. Foto dikompres di
+// perangkat; form tertahan sampai file siap.
 
 const DEFAULT_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 
 export function FileUploadField({
   name,
   label = "Bukti pembayaran",
-  hint = "JPG, PNG, WEBP, atau PDF (maks 4MB)",
+  hint = "Foto (otomatis dikompres) atau PDF maksimal 4 MB.",
   required = false,
   disabled = false,
   accept = DEFAULT_ACCEPT,
@@ -33,47 +32,44 @@ export function FileUploadField({
   const selection = useRef(0);
   const toast = useToast();
 
-  const reset = () => {
+  const clear = () => {
     selection.current += 1;
     setPreparing(false);
     inputRef.current?.setCustomValidity("");
-    if (preview) URL.revokeObjectURL(preview);
     setPreview(null);
     setFileName("");
-    if (inputRef.current) inputRef.current.value = "";
   };
+  const reset = () => {
+    if (inputRef.current) inputRef.current.value = "";
+    clear();
+  };
+
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  // Form yang dikosongkan setelah terkirim ikut membuang pratinjaunya.
+  useEffect(() => {
+    const form = inputRef.current?.form;
+    form?.addEventListener("reset", clear);
+    return () => form?.removeEventListener("reset", clear);
+  }, []);
 
   const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target;
     const picked = input.files?.[0];
-    if (!picked) {
-      reset();
-      return;
-    }
-    const current = ++selection.current;
+    if (!picked) return reset();
+    clear();
+    const current = selection.current;
     setPreparing(true);
     input.setCustomValidity("Tunggu sebentar, file sedang disiapkan.");
-    let file: File;
-    try {
-      file = await prepareProofFile(picked);
-    } catch {
-      if (current !== selection.current) return;
-      toast.warning(UPLOAD_UNREADABLE_MESSAGE, { title: "File tidak terbaca" });
-      reset();
-      return;
-    }
+    const { file, error } = await prepareUpload(picked);
     if (current !== selection.current) return;
-    if (file.size > PROOF_MAX_MB * 1024 * 1024) {
-      toast.warning(UPLOAD_TOO_LARGE_MESSAGE, { title: "File terlalu besar" });
-      reset();
-      return;
+    if (error !== undefined) {
+      toast.warning(error, { title: "File belum bisa dipakai" });
+      return reset();
     }
-    const transfer = new DataTransfer();
-    transfer.items.add(file);
-    input.files = transfer.files;
+    setInputFile(input, file);
     input.setCustomValidity("");
     setPreparing(false);
-    if (preview) URL.revokeObjectURL(preview);
     setFileName(file.name);
     setPreview(file.type === "application/pdf" ? null : URL.createObjectURL(file));
   };

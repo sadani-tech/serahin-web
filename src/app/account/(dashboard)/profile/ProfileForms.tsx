@@ -2,11 +2,11 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { changeBuyerPasswordAction, updateBuyerProfileAction, uploadBuyerAvatarAction } from "@/lib/buyer-auth-actions";
+import { prepareUpload, setInputFile, withUploadGuard } from "@/lib/upload";
 import { PasswordInput } from "@/components/PasswordInput";
 import { ToastFeedback } from "@/components/Toast";
 import { Button, Card, CardHeader, Field, Input, LinkButton } from "@/components/ui";
 
-const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 type Profile = { name: string; email: string | null; phone: string | null; hasPassword: boolean; avatarUrl: string | null };
@@ -19,7 +19,7 @@ function initials(name: string): string {
 export function AvatarForm({ name, email, avatarUrl }: { name: string; email: string | null; avatarUrl: string | null }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [state, action, pending] = useActionState(async (previous: Awaited<ReturnType<typeof uploadBuyerAvatarAction>>, form: FormData) => {
-    const result = await uploadBuyerAvatarAction(previous, form);
+    const result = await withUploadGuard(uploadBuyerAvatarAction)(previous, form);
     // Isian file dikosongkan React setelah terkirim, jadi pratinjaunya ikut dibuang.
     setPreview(null);
     return result;
@@ -29,15 +29,19 @@ export function AvatarForm({ name, email, avatarUrl }: { name: string; email: st
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  function handleFile(file: File | undefined) {
+  async function handleFile(input: HTMLInputElement) {
+    const picked = input.files?.[0];
     setLocalError(null);
-    if (!file) return;
-    const error = !AVATAR_TYPES.includes(file.type) ? "Format harus JPG, PNG, atau WEBP." : file.size > AVATAR_MAX_BYTES ? "Ukuran file maksimal 2 MB." : null;
-    if (error) {
+    setPreview(null);
+    if (!picked) return;
+    const { file, error } = AVATAR_TYPES.includes(picked.type) ? await prepareUpload(picked) : { error: "Format harus JPG, PNG, atau WEBP." };
+    if (input.files?.[0] !== picked) return;
+    if (!file) {
       setLocalError(error);
-      if (inputRef.current) inputRef.current.value = "";
+      input.value = "";
       return;
     }
+    setInputFile(input, file);
     setPreview(URL.createObjectURL(file));
   }
 
@@ -64,7 +68,7 @@ export function AvatarForm({ name, email, avatarUrl }: { name: string; email: st
             {/* Input asli disembunyikan supaya teksnya tidak mengikuti bahasa browser. */}
             <label className="inline-flex min-h-10 cursor-pointer items-center rounded-full bg-white px-4 text-sm font-bold text-sand-700 ring-1 ring-inset ring-sand-300 focus-within:ring-2 focus-within:ring-brand-500 hover:bg-sand-50">
               {preview ? "Pilih foto lain" : avatarUrl ? "Ganti foto" : "Tambah foto"}
-              <input ref={inputRef} type="file" name="file" accept={AVATAR_TYPES.join(",")} onChange={(e) => handleFile(e.target.files?.[0])} className="sr-only" />
+              <input ref={inputRef} type="file" name="file" accept={AVATAR_TYPES.join(",")} onChange={(e) => void handleFile(e.target)} className="sr-only" />
             </label>
             {preview && (
               <>

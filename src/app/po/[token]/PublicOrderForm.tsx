@@ -770,7 +770,7 @@ export function PublicOrderForm({
                   <p className="text-sm font-bold text-rose-700">Seller belum menyediakan rekening. {gatewayEnabled ? "Pilih QRIS atau Virtual Account." : "Hubungi Seller sebelum mengirim uang."}</p>
                 )}
                 {bankAmount > 0 && (
-                  <FileUploadField name="buktiPembayaran" label={`Bukti transfer ${formatRupiah(bankAmount)}`} hint="JPG, PNG, WEBP, atau PDF, paling besar 4 MB." required disabled={orderingDisabled} />
+                  <FileUploadField name="buktiPembayaran" label={`Bukti transfer ${formatRupiah(bankAmount)}`} required disabled={orderingDisabled} />
                 )}
               </>
             )}
