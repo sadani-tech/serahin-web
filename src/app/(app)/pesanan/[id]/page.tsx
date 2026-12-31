@@ -45,6 +45,7 @@ type OrderDetail = {
   campaignId: string;
   namaPembeli: string;
   kontak: string;
+  email?: string | null;
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
   orderProgressStatus: OrderProgressStatus | "CANCELLED" | "REJECTED";
@@ -180,7 +181,7 @@ export default async function OrderDetailPage({
           <Pill tone={orderPaymentTone(order.paymentStatus)}>{ORDER_PAYMENT_LABEL[order.paymentStatus]}</Pill>
           <Pill tone={orderProgressTone(order.orderProgressStatus)}>{ORDER_PROGRESS_LABEL[order.orderProgressStatus]}</Pill>
         </>}
-        description={<>{order.kontak || "Kontak belum diisi"} · {totalQty} unit dari {order.items.length} varian</>}
+        description={<>{[...new Set([order.kontak, order.email])].filter(Boolean).join(" · ") || "Kontak belum diisi"} · {totalQty} unit dari {order.items.length} varian</>}
         actions={<>
           {adaPembayaranTerverifikasi && <LinkButton href={`/api/pesanan/${id}/invoice`} variant="secondary" target="_blank">Unduh invoice</LinkButton>}
           {!dibatalkan && <LinkButton href={`/pesanan/${id}/edit`} variant="secondary">Ubah pesanan</LinkButton>}
