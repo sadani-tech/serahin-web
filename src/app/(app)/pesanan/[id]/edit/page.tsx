@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/page";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { getResellerEmails } from "@/lib/reseller";
 import { OrderForm } from "@/app/(app)/pesanan/OrderForm";
 import { updateOrder } from "@/app/(app)/pesanan/actions";
 import { toNumber } from "@/lib/format";
@@ -24,6 +25,7 @@ type CampaignDetail = {
     namaVarian: string;
     sisa: number;
     harga: string;
+    hargaReseller?: string | null;
     warna: string[];
     ukuranPilihan: string[];
   }[];
@@ -44,9 +46,10 @@ export default async function EditOrderPage({
     throw e;
   }
 
-  const campaign = await api.get<CampaignDetail>(
-    `/pre-orders/${order.campaign.id}`,
-  );
+  const [campaign, resellerEmails] = await Promise.all([
+    api.get<CampaignDetail>(`/pre-orders/${order.campaign.id}`),
+    getResellerEmails(),
+  ]);
 
   // Sisa global + kembalikan jumlah milik pesanan ini (agar bisa dipertahankan).
   const jumlahIni = new Map<string, number>();
@@ -58,6 +61,7 @@ export default async function EditOrderPage({
     namaVarian: v.namaVarian,
     sisa: v.sisa + (jumlahIni.get(v.id) ?? 0),
     harga: toNumber(v.harga),
+    hargaReseller: v.hargaReseller == null ? null : toNumber(v.hargaReseller),
     warna: v.warna ?? [],
     ukuranPilihan: v.ukuranPilihan ?? [],
   }));
@@ -71,6 +75,7 @@ export default async function EditOrderPage({
       <OrderForm
         action={action}
         variants={variantOptions}
+        resellerEmails={resellerEmails}
         promotion={campaign.promotion && { ...campaign.promotion, promoDiscountPerUnit: toNumber(campaign.promotion.promoDiscountPerUnit) }}
         submitLabel="Simpan perubahan"
         initial={{

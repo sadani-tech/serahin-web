@@ -13,6 +13,7 @@ export type ProductEditorValues = {
   namaVarian?: string;
   harga?: string | number;
   hpp?: string | number | null;
+  hargaReseller?: string | number | null;
   kuotaMaks?: number;
   vendorId?: string | null;
   kategori?: string | null;
@@ -89,6 +90,7 @@ export function ProductEditor({
               <p className="mt-1 text-xs font-bold text-accent-700">Harga modal lebih tinggi dari harga jual.</p>
             )}
           </Field>
+          <Field label="Harga reseller (Rp)" hint="Hanya untuk reseller toko Anda. Kosongkan jika sama dengan harga jual."><CurrencyInput name="hargaReseller" defaultValue={initial?.hargaReseller ?? ""} placeholder="Opsional" /></Field>
           <Field label="Kuota" required><Input name="kuotaMaks" type="number" min={1} defaultValue={initial?.kuotaMaks} required /></Field>
           <Field label="Kategori" required><Input name="kategori" defaultValue={initial?.kategori ?? ""} required list="kategori-umum" placeholder="Contoh: Tas" /></Field>
           {vendors.length > 0 && (

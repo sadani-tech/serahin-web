@@ -163,6 +163,8 @@ function productPayload(formData: FormData) {
     namaVarian: String(formData.get("namaVarian") ?? "").trim(),
     harga: Number(formData.get("harga") ?? 0),
     hpp: getFormDataNumber(formData, "hpp"),
+    // Dikosongkan = reseller memakai harga jual biasa.
+    hargaReseller: getFormDataNumber(formData, "hargaReseller") ?? null,
     kuotaMaks: Number(formData.get("kuotaMaks") ?? 0),
     vendorId: String(formData.get("vendorId") ?? "").trim() || undefined,
     kategori: String(formData.get("kategori") ?? "").trim(),
@@ -264,6 +266,7 @@ export async function attachCatalogProduct(
     await api.post(`/pre-orders/${campaignId}/products/${productVariantId}/attach`, {
       harga: Number(formData.get("harga") ?? 0),
       hpp: getFormDataNumber(formData, "hpp"),
+      hargaReseller: getFormDataNumber(formData, "hargaReseller") ?? null,
       kuotaMaks: Number(formData.get("kuotaMaks") ?? 0),
       vendorId: String(formData.get("vendorId") ?? "").trim() || undefined,
       label: String(formData.get("label") ?? "").trim() || undefined,

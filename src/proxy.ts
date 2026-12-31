@@ -23,7 +23,7 @@ async function sessionRole(token: string | undefined): Promise<"ADMIN" | "BUYER"
  * di `app/(app)` harus ditambahkan di sini; alamat lain dianggap tidak ada (404). */
 const PRIVATE_SEGMENTS = new Set([
   "account", "api", "broadcast", "dashboard", "data-privacy", "export", "import", "kampanye", "keuangan", "konten",
-  "kritik-saran", "panduan", "payments", "pembeli", "penjual", "pesanan", "pre-orders", "produk", "rekening",
+  "kritik-saran", "panduan", "payments", "pembeli", "penjual", "pesanan", "pre-orders", "produk", "rekening", "reseller",
   "seller", "vendor", "verifikasi",
 ]);
 

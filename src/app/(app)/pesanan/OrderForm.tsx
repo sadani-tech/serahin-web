@@ -8,7 +8,7 @@ import { FileUploadField } from "@/components/FileUploadField";
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { VariantPickerModal } from "@/components/VariantPickerModal";
 import { formatRupiah } from "@/lib/format";
-import { promoPricer, promoText, type PromoRule } from "@/lib/quantity-promo";
+import { discountLabel, promoPricer, promoText, type PromoRule } from "@/lib/quantity-promo";
 import type { OrderFormState } from "./actions";
 
 export type VariantOption = {
@@ -16,6 +16,7 @@ export type VariantOption = {
   namaVarian: string;
   sisa: number; // sisa kuota
   harga: number;
+  hargaReseller?: number | null;
   warna?: string[]; // opsi warna (bila ada)
   ukuranPilihan?: string[];
 };
@@ -44,9 +45,10 @@ function splitKontak(kontak?: string): { wa: string; email: string } {
 
 export function OrderForm({
   action,
-  variants,
+  variants: storeVariants,
   initial,
   promotion,
+  resellerEmails = [],
   submitLabel,
   withBuktiPembayaran = false,
 }: {
@@ -55,6 +57,8 @@ export function OrderForm({
     formData: FormData,
   ) => Promise<OrderFormState>;
   variants: VariantOption[];
+  /** Email reseller aktif toko ini; pesanan untuk mereka memakai harga reseller. */
+  resellerEmails?: string[];
   promotion?: { name: string; promoMinQuantity: number | null; promoRules?: PromoRule[]; promoDiscountPerUnit: number; isActive: boolean } | null;
   initial?: {
     namaPembeli?: string;
@@ -78,6 +82,9 @@ export function OrderForm({
     })),
   );
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [email, setEmail] = useState(initialEmail);
+  const isReseller = resellerEmails.includes(email.trim().toLowerCase());
+  const variants = isReseller ? storeVariants : storeVariants.map((variant) => ({ ...variant, hargaReseller: null }));
 
   const varById = new Map(variants.map((v) => [v.id, v]));
   const inCart = new Set(cart.map((r) => r.variantId));
@@ -118,18 +125,19 @@ export function OrderForm({
       const saved = initial?.items?.find((item) => rowKey(item) === rowKey(row))?.hargaSaatPesan;
       if (saved !== undefined) return saved;
     }
-    return promo.priceOf(variant.harga);
+    return promo.priceOf(variant.harga, variant.hargaReseller);
   };
   const originalTotal = cart.reduce((s, r) => {
     const v = varById.get(r.variantId);
     return s + (v ? v.harga * r.jumlah : 0);
   }, 0);
   const total = cart.reduce((sum, row) => sum + unitPrice(row) * row.jumlah, 0);
-  const promoApplied = Boolean(promo.applies &&
-    cart.every((row) => {
-      const variant = varById.get(row.variantId);
-      return variant && unitPrice(row) === promo.priceOf(variant.harga);
-    }));
+  const priced = cart.map((row) => {
+    const variant = varById.get(row.variantId);
+    return { price: variant?.harga ?? 0, resellerPrice: variant?.hargaReseller, unitPrice: unitPrice(row) };
+  });
+  // Pesanan lama yang isinya tidak berubah tetap memakai harga saat dipesan.
+  const savings = priced.every((line) => line.unitPrice === promo.priceOf(line.price, line.resellerPrice)) ? originalTotal - total : 0;
 
   // Ada item berwarna yang belum memilih warna → blokir simpan.
   const warnaBelumLengkap = cart.some((r) => {
@@ -152,7 +160,7 @@ export function OrderForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><Field label="Nama pembeli" required><Input name="namaPembeli" defaultValue={initial?.namaPembeli} placeholder="Nama lengkap" required /></Field></div>
           <Field label="Nomor WhatsApp" required><Input name="wa" inputMode="tel" defaultValue={initialWa} placeholder="081234567890" required /></Field>
-          <Field label="Email" required hint="Bukti pesanan dan link pembayaran dikirim ke sini."><Input name="email" type="email" defaultValue={initialEmail} required placeholder="nama@email.com" /></Field>
+          <Field label="Email" required hint={isReseller ? "Reseller toko Anda. Pesanan ini memakai harga reseller." : "Bukti pesanan dan link pembayaran dikirim ke sini."}><Input name="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required placeholder="nama@email.com" /></Field>
           <div className="sm:col-span-2"><Field label="Catatan"><Textarea name="catatan" rows={2} defaultValue={initial?.catatan} placeholder="Opsional" /></Field></div>
         </div>
       </FormSection>
@@ -212,7 +220,8 @@ export function OrderForm({
           <div className="mt-3 flex items-end justify-between gap-3">
             <p className="text-sm text-sand-500">
               {cart.reduce((s, r) => s + r.jumlah, 0)} unit
-              {promotion?.isActive && <span className="block text-brand-700">Promo {promotion.name}: {promoText(promotion)}.{promoApplied && originalTotal > total ? ` Hemat ${formatRupiah(originalTotal - total)}.` : ""}</span>}
+              {promotion?.isActive && <span className="block text-brand-700">Promo {promotion.name}: {promoText(promotion)}.</span>}
+              {savings > 0 && <span className="block font-bold text-brand-700">{discountLabel(priced)} {formatRupiah(savings)}</span>}
             </p>
             <p className="shrink-0 text-right text-sm text-sand-500">Total<b className="block text-xl text-sand-900">{formatRupiah(total)}</b></p>
           </div>
