@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 type OrderDetail = {
   namaPembeli: string;
   kontak: string;
+  email?: string | null;
   catatan: string | null;
   items: { variantId: string; jumlah: number; warna: string | null; ukuran: string | null; hargaSaatPesan: string }[];
   campaign: { id: string };
@@ -74,7 +75,7 @@ export default async function EditOrderPage({
         submitLabel="Simpan perubahan"
         initial={{
           namaPembeli: order.namaPembeli,
-          kontak: order.kontak,
+          kontak: [order.kontak, order.email].filter(Boolean).join(","),
           catatan: order.catatan ?? undefined,
           items: order.items.map((it) => ({
             variantId: it.variantId,
