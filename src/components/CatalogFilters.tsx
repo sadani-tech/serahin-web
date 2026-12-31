@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { SHOP_SEARCH_INPUT, SHOP_SELECT, ShopFilterRow } from "@/components/buyer/ShopFilterRow";
 import { Select } from "@/components/ui";
+import { useNavLoading } from "@/hooks/useNavLoading";
 
 type FilterSelect = { name: string; label: string; value?: string; options: { value: string; label: string }[] };
 
@@ -27,8 +27,7 @@ export function CatalogFilters(props: Props) {
 }
 
 function FilterForm({ action, q, placeholder, selects = [], searchLabel = "Cari produk", keep = {}, resetHref }: Props) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { navigate, pending } = useNavLoading();
   const [search, setSearch] = useState(q ?? "");
   const [values, setValues] = useState(() => Object.fromEntries(selects.map((select) => [select.name, select.value ?? select.options[0]?.value ?? ""])));
   const active = selects.filter((select) => select.value && select.value !== "default").length;
@@ -37,7 +36,7 @@ function FilterForm({ action, q, placeholder, selects = [], searchLabel = "Cari 
     const query = new URLSearchParams();
     for (const [name, value] of Object.entries({ ...keep, q: search.trim(), ...next })) if (value && value !== "default") query.set(name, value);
     const suffix = query.toString();
-    startTransition(() => router.push(suffix ? `${action}?${suffix}` : action, { scroll: false }));
+    navigate(suffix ? `${action}?${suffix}` : action, { scroll: false });
   }
 
   return (

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { DatePicker } from "@/components/DatePicker";
 import { Dropdown } from "@/components/Dropdown";
+import { useNavLoading } from "@/hooks/useNavLoading";
 import { formatTanggal } from "@/lib/format";
 
 type Option = { value: string; label: string };
@@ -40,10 +41,9 @@ function periods(): (Option & { from: string; to: string })[] {
  * per satu, dan di HP isian selain pencarian dilipat di balik tombol Filter.
  */
 export function FilterBar({ fields }: { fields: FilterField[] }) {
-  const router = useRouter();
+  const { navigate, pending } = useNavLoading();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [customPeriod, setCustomPeriod] = useState(false);
 
@@ -55,7 +55,7 @@ export function FilterBar({ fields }: { fields: FilterField[] }) {
     }
     params.delete("page");
     const query = params.toString();
-    startTransition(() => router.push(query ? `${pathname}?${query}` : pathname, { scroll: false }));
+    navigate(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
 
   const value = (name: string) => searchParams.get(name) ?? "";
@@ -81,8 +81,7 @@ export function FilterBar({ fields }: { fields: FilterField[] }) {
   const labelClass = "mb-1.5 block text-xs font-bold text-sand-500";
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-sand-200 bg-white p-3 shadow-sm sm:p-4" aria-busy={pending}>
-      {pending && <div className="absolute inset-x-0 top-0 h-1 overflow-hidden" aria-hidden="true"><div className="nav-progress h-full w-2/5 rounded-full bg-accent-500" /></div>}
+    <div className="overflow-hidden rounded-2xl border border-sand-200 bg-white p-3 shadow-sm sm:p-4" aria-busy={pending}>
       <div className="flex flex-wrap items-end gap-3">
         {search && (
           <form

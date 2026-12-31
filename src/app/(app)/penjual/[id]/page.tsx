@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { SALES_EVENT_STATUS, SELLER_STATUS } from "@/lib/domain";
+import { ActionButton } from "@/components/SubmitButton";
 import { DestructiveActionForm } from "@/components/DestructiveActionForm";
 import { Notice, PageHeader, Pill, Stat, StatGrid } from "@/components/page";
 import { Card, CardHeader, EmptyState, Input, ScrollList } from "@/components/ui";
@@ -85,7 +86,7 @@ export default async function SellerDetailPage({ params }: { params: Promise<{ i
               <Collapsible title="Tolak pengajuan ini">
                 <form action={rejectSeller.bind(null, seller.id)} className="flex flex-wrap gap-2">
                   <Input name="reason" required aria-label="Alasan penolakan" placeholder="Alasan penolakan, dikirim ke Seller" className="min-w-52 flex-1" />
-                  <button className={danger}>Tolak pengajuan</button>
+                  <ActionButton className={danger}>Tolak pengajuan</ActionButton>
                 </form>
               </Collapsible>
             </div>
@@ -95,7 +96,7 @@ export default async function SellerDetailPage({ params }: { params: Promise<{ i
       {needsActivation && (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
           <div><h2 className="text-base font-extrabold text-sand-900">Akun belum diaktifkan</h2><p className="mt-0.5 text-sm text-sand-500">Seller belum membuka email aktivasi.</p></div>
-          <form action={resendSellerActivation.bind(null, seller.id)}><button className={primary}>Kirim ulang aktivasi</button></form>
+          <form action={resendSellerActivation.bind(null, seller.id)}><ActionButton className={primary}>Kirim ulang aktivasi</ActionButton></form>
         </Card>
       )}
 
@@ -151,13 +152,13 @@ export default async function SellerDetailPage({ params }: { params: Promise<{ i
           <PaymentGatewayToggle sellerId={seller.id} initialEnabled={seller.paymentGatewayEnabled} />
           <Card className="space-y-4 p-4 sm:p-5">
             <h2 className="text-base font-extrabold text-sand-900">Akses toko</h2>
-            {seller.status === "SUSPENDED" && <form action={reactivateSeller.bind(null, seller.id)}><button className={`${primary} w-full`}>Aktifkan kembali</button></form>}
+            {seller.status === "SUSPENDED" && <form action={reactivateSeller.bind(null, seller.id)}><ActionButton className={`${primary} w-full`}>Aktifkan kembali</ActionButton></form>}
             {seller.status === "ACTIVE" && (
               <Collapsible title="Tangguhkan toko">
                 <form action={suspendSeller.bind(null, seller.id)} className="space-y-2">
                   <p className="text-sm text-sand-500">Seller tidak bisa login dan tokonya tidak tampil sampai diaktifkan kembali.</p>
                   <Input name="reason" required aria-label="Alasan penangguhan" placeholder="Alasan penangguhan" />
-                  <button className={`${danger} w-full`}>Tangguhkan toko</button>
+                  <ActionButton className={`${danger} w-full`}>Tangguhkan toko</ActionButton>
                 </form>
               </Collapsible>
             )}

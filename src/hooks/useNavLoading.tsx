@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   createContext,
   useCallback,
   useContext,
@@ -10,39 +11,45 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Spinner } from "@/components/ui";
 
-// Overlay loading global untuk memberi umpan balik saat pindah halaman / menekan
-// tombol aksi yang hit API, supaya tidak terasa "diam".
+// Penanda "sedang memuat" untuk seluruh aplikasi, supaya setiap ketukan terasa
+// ditanggapi.
 //
-// Dua sumber loading yang digabung:
-//   1. Navigasi   — dideteksi otomatis dari klik <a> internal (semua <Link>),
-//      lalu hilang saat route baru commit (pathname/searchParams berubah).
-//   2. Aksi/API   — dihitung dengan counter via startLoading()/stopLoading()
-//      (dipakai useOverlayWhilePending / useApiTransition / SubmitButton).
-//
-// Navigasi hanya menampilkan garis progres di tepi atas supaya halaman tetap
-// bisa dipakai; overlay yang menutup layar khusus untuk aksi yang mengirim data.
-//
-// Aksi dihitung dengan counter (bukan boolean) supaya beberapa
-// aksi bersamaan tidak saling mematikan overlay.
+//   1. Pindah halaman: klik <a> internal (semua <Link>) atau navigate().
+//      Tautan yang ditekan diberi atribut data-pending; tombol dan nav
+//      (SELF_SPINNING) memutar ikonnya sendiri, tautan lain memunculkan kartu
+//      "Memuat…" yang tidak menghalangi layar. Garis progres di tepi atas
+//      selalu tampil. Semuanya hilang saat halaman baru siap.
+//   2. Aksi/API: dihitung dengan counter via startLoading()/stopLoading()
+//      (dipakai useOverlayWhilePending / useApiTransition / SubmitButton) dan
+//      menutup layar. Counter, bukan boolean, supaya beberapa aksi bersamaan
+//      tidak saling mematikan.
 
 type NavLoadingContextValue = {
   pending: boolean;
   startLoading: () => void;
   stopLoading: () => void;
+  /** router.push() yang menampilkan penanda memuat sampai halaman tujuan siap. */
+  navigate: (href: string, options?: { scroll?: boolean }) => void;
 };
 
 const NavLoadingContext = createContext<NavLoadingContextValue | null>(null);
 
-const NAV_SAFETY_TIMEOUT_MS = 8000;
+// Jaring pengaman bila tujuan ternyata tidak mengubah alamat halaman.
+const NAV_SAFETY_TIMEOUT_MS = 15000;
+
+/** Tombol dan nav yang memutar ikonnya sendiri saat ditekan (lihat globals.css). */
+const SELF_SPINNING = ".nav-spin, .btn, .pill, .cart__btn";
 
 export function NavLoadingProvider({ children }: { children: ReactNode }) {
-  const [navPending, setNavPending] = useState(false);
+  // "own" = tautannya memutar ikon sendiri, "card" = tampilkan kartu Memuat.
+  const [nav, setNav] = useState<"own" | "card" | null>(null);
   const [actionCount, setActionCount] = useState(0);
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const router = useRouter();
   const navTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pressed = useRef<HTMLElement | null>(null);
 
   const startLoading = useCallback(() => setActionCount((c) => c + 1), []);
   const stopLoading = useCallback(
@@ -50,16 +57,30 @@ export function NavLoadingProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const clearNavTimer = () => {
-    if (navTimer.current) {
-      clearTimeout(navTimer.current);
-      navTimer.current = null;
-    }
-  };
+  const endNav = useCallback(() => {
+    if (navTimer.current) clearTimeout(navTimer.current);
+    navTimer.current = null;
+    pressed.current?.removeAttribute("data-pending");
+    pressed.current = null;
+    setNav(null);
+  }, []);
+
+  const beginNav = useCallback((link: HTMLElement | null) => {
+    endNav();
+    pressed.current = link;
+    link?.setAttribute("data-pending", "");
+    setNav(link?.matches(SELF_SPINNING) ? "own" : "card");
+    navTimer.current = setTimeout(endNav, NAV_SAFETY_TIMEOUT_MS);
+  }, [endNav]);
+
+  const navigate = useCallback((href: string, options?: { scroll?: boolean }) => {
+    const url = new URL(href, window.location.href);
+    if (url.pathname + url.search !== window.location.pathname + window.location.search) beginNav(null);
+    router.push(href, options);
+  }, [beginNav, router]);
 
   // Deteksi klik navigasi internal (semua <Link>/<a> same-origin) secara global,
-  // sehingga setiap perpindahan halaman menampilkan overlay tanpa perlu wiring
-  // di tiap link.
+  // jadi tidak perlu wiring di tiap tautan.
   useEffect(() => {
     function onClick(e: MouseEvent) {
       if (
@@ -72,11 +93,9 @@ export function NavLoadingProvider({ children }: { children: ReactNode }) {
       ) {
         return;
       }
-      const el = e.target as HTMLElement | null;
-      const a = el?.closest?.("a");
-      if (!a) return;
-      const href = a.getAttribute("href");
-      if (!href) return;
+      const a = (e.target as Element | null)?.closest?.("a");
+      const href = a?.getAttribute("href");
+      if (!a || !href) return;
       if (a.target && a.target !== "_self") return;
       if (a.hasAttribute("download")) return;
 
@@ -87,6 +106,8 @@ export function NavLoadingProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (url.origin !== window.location.origin) return; // eksternal
+      // Unduhan (invoice, rekap) tidak mengganti halaman; ganti akun mengganti.
+      if (url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/auth/")) return;
       // Halaman yang sama (atau hanya hash) → tidak ada loading.
       if (
         url.pathname === window.location.pathname &&
@@ -94,46 +115,52 @@ export function NavLoadingProvider({ children }: { children: ReactNode }) {
       ) {
         return;
       }
+      beginNav(a);
+    }
 
-      setNavPending(true);
-      clearNavTimer();
-      navTimer.current = setTimeout(
-        () => setNavPending(false),
-        NAV_SAFETY_TIMEOUT_MS,
-      );
+    // Halaman yang dipulihkan browser (tombol Kembali) tidak lagi memuat.
+    function onPageShow(e: PageTransitionEvent) {
+      if (e.persisted) endNav();
     }
 
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, []);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [beginNav, endNav]);
 
-  // Route baru sudah commit → hentikan loading navigasi.
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setNavPending(false);
-      clearNavTimer();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [pathname, searchParams]);
+  useEffect(() => () => { if (navTimer.current) clearTimeout(navTimer.current); }, []);
 
-  useEffect(() => () => clearNavTimer(), []);
-
-  const pending = navPending || actionCount > 0;
+  const pending = nav !== null || actionCount > 0;
 
   return (
-    <NavLoadingContext.Provider value={{ pending, startLoading, stopLoading }}>
+    <NavLoadingContext.Provider value={{ pending, startLoading, stopLoading, navigate }}>
       {children}
-      <NavigationBar show={navPending && actionCount === 0} />
+      <Suspense fallback={null}><RouteWatcher onChange={endNav} /></Suspense>
+      <NavigationBar show={nav !== null && actionCount === 0} card={nav === "card"} />
       <LoadingOverlay show={actionCount > 0} />
     </NavLoadingContext.Provider>
   );
+}
+
+/** Route baru sudah tampil → hentikan penanda navigasi. */
+function RouteWatcher({ onChange }: { onChange: () => void }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  useEffect(() => {
+    const timer = window.setTimeout(onChange, 0);
+    return () => window.clearTimeout(timer);
+  }, [onChange, pathname, searchParams]);
+  return null;
 }
 
 export function useNavLoading(): NavLoadingContextValue {
   const ctx = useContext(NavLoadingContext);
   if (!ctx) {
     // Aman dipakai di luar provider (mis. saat testing) tanpa error.
-    return { pending: false, startLoading: () => {}, stopLoading: () => {} };
+    return { pending: false, startLoading: () => {}, stopLoading: () => {}, navigate: (href) => window.location.assign(href) };
   }
   return ctx;
 }
@@ -175,11 +202,12 @@ export function useApiTransition() {
   return { pending, run };
 }
 
-function NavigationBar({ show }: { show: boolean }) {
+function NavigationBar({ show, card }: { show: boolean; card: boolean }) {
   return (
-    <div role="status" aria-hidden={!show} className={`pointer-events-none fixed inset-x-0 top-0 z-[100] h-1 overflow-hidden transition-opacity duration-200 ${show ? "opacity-100" : "opacity-0"}`}>
-      <div className={`h-full w-2/5 rounded-full bg-accent-500 ${show ? "nav-progress" : ""}`} />
-      {show && <span className="sr-only">Memuat halaman</span>}
+    <div role="status" aria-hidden={!show} className={`pointer-events-none fixed inset-0 z-[140] transition-opacity duration-150 ${show ? "opacity-100" : "opacity-0"}`}>
+      <div className="h-1 overflow-hidden"><div className={`h-full w-2/5 rounded-full bg-accent-500 ${show ? "nav-progress" : ""}`} /></div>
+      {show && card && <div className="nav-card absolute inset-0 flex items-center justify-center"><LoadingCard /></div>}
+      {show && !card && <span className="sr-only">Memuat halaman</span>}
     </div>
   );
 }
@@ -190,33 +218,20 @@ function LoadingOverlay({ show }: { show: boolean }) {
       role="status"
       aria-live="polite"
       aria-hidden={!show}
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-sand-900/20 backdrop-blur-[1px] transition-opacity duration-200 ${
+      className={`fixed inset-0 z-[140] flex items-center justify-center bg-sand-900/20 backdrop-blur-[1px] transition-opacity duration-200 ${
         show ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
     >
-      <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-8 py-6 shadow-xl ring-1 ring-sand-200">
-        <svg
-          className="h-7 w-7 animate-spin text-brand-600"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-          />
-        </svg>
-        <span className="text-sm font-medium text-sand-600">Memuat…</span>
-      </div>
+      <LoadingCard />
+    </div>
+  );
+}
+
+function LoadingCard() {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-8 py-6 shadow-xl ring-1 ring-sand-200">
+      <Spinner className="h-7 w-7 text-brand-600" />
+      <span className="text-sm font-medium text-sand-600">Memuat…</span>
     </div>
   );
 }

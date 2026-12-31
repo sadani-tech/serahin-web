@@ -2,6 +2,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { getSession } from "@/lib/session";
 import { formatTanggal } from "@/lib/format";
+import { ActionButton } from "@/components/SubmitButton";
 import { Card, EmptyState, LinkButton } from "@/components/ui";
 import { DataTable, PageHeader } from "@/components/page";
 import { Pagination, type PageMeta } from "@/components/Pagination";
@@ -56,7 +57,7 @@ export default async function BroadcastPage({ searchParams }: { searchParams: Pr
 function BroadcastActions({ item }: { item: Broadcast }) {
   const button = "min-h-9 rounded-full px-3.5 text-xs font-bold";
   return <>
-    {["READY", "SENDING"].includes(item.status) && <form action={cancelBroadcast.bind(null, item.id)}><button className={`${button} border border-sand-300 text-sand-700`}>Batalkan</button></form>}
-    {item.status === "PARTIAL_FAILED" && <form action={retryBroadcast.bind(null, item.id)}><button className={`${button} bg-brand-600 text-white`}>Kirim ulang yang gagal</button></form>}
+    {["READY", "SENDING"].includes(item.status) && <form action={cancelBroadcast.bind(null, item.id)}><ActionButton className={`${button} border border-sand-300 text-sand-700`}>Batalkan</ActionButton></form>}
+    {item.status === "PARTIAL_FAILED" && <form action={retryBroadcast.bind(null, item.id)}><ActionButton className={`${button} bg-brand-600 text-white`}>Kirim ulang yang gagal</ActionButton></form>}
   </>;
 }
