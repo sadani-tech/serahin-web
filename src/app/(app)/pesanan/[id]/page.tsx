@@ -36,7 +36,7 @@ import { PaymentActions } from "./PaymentActions";
 import { CopyPortalLink } from "./CopyPortalLink";
 import { getSession } from "@/lib/session";
 import { reconcileGatewayPayment } from "../actions";
-import { promoPricer, promoRulesText, type PromoRule } from "@/lib/quantity-promo";
+import { appliedDiscountName, promoPricer, promoRulesText, type PromoRule } from "@/lib/quantity-promo";
 
 export const dynamic = "force-dynamic";
 
@@ -215,7 +215,7 @@ export default async function OrderDetailPage({
                 {dpScheme && <p>DP yang diminta <b className="text-sand-900">{formatRupiah(billing.dpTarget)}</b>{order.items.some((item) => item.dpTipe !== null) ? " (sebagian produk punya DP sendiri)" : order.campaign.dpTipe === "NOMINAL" ? "" : ` (${order.campaign.dpPercent ?? 50}% dari total)`}</p>}
                 {billing.menungguVerifikasi > 0 && <p>Menunggu verifikasi <b className="text-sand-900">{formatRupiah(billing.menungguVerifikasi)}</b></p>}
                 {order.promoDiterapkan ? (
-                  <p>Promo {order.promoDiterapkan.name} sudah dipotong, hemat <b className="text-brand-700">{formatRupiah(order.promoDiterapkan.discountTotal)}</b></p>
+                  <p>{appliedDiscountName(order.promoDiterapkan.name)} sudah dipakai, hemat <b className="text-brand-700">{formatRupiah(order.promoDiterapkan.discountTotal)}</b></p>
                 ) : promotion && (
                   !promotion.isActive ? <p>Promo {promotion.name} sedang nonaktif, jadi harga tidak berubah.</p>
                     : !promo.applies ? <p>Belum memenuhi syarat promo {promotion.name}: {promoRulesText(promotion)}.</p>

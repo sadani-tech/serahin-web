@@ -155,6 +155,9 @@ function AttachForm({
           <Field label="Harga modal (Rp)" hint="Dipakai untuk menghitung laba. Tidak terlihat oleh pembeli.">
             <CurrencyInput name="hpp" placeholder="Boleh diisi nanti" />
           </Field>
+          <Field label="Harga reseller (Rp)" hint="Hanya untuk reseller toko Anda. Kosongkan jika sama dengan harga jual.">
+            <CurrencyInput name="hargaReseller" placeholder="Opsional" />
+          </Field>
           <Field label="Kuota" required>
             <Input name="kuotaMaks" type="number" min={1} required />
           </Field>

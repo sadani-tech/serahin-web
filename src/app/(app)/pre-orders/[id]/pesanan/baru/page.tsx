@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/page";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { getResellerEmails } from "@/lib/reseller";
 import { OrderForm } from "@/app/(app)/pesanan/OrderForm";
 import { createOrder } from "@/app/(app)/pesanan/actions";
 import { campaignMenerimaPesanan } from "@/lib/domain";
@@ -24,6 +25,7 @@ type CampaignDetail = {
     namaVarian: string;
     sisa: number;
     harga: string;
+    hargaReseller?: string | null;
     warna: string[];
     ukuranPilihan: string[];
   }[];
@@ -37,8 +39,12 @@ export default async function TambahPesananPage({
   const { id } = await params;
 
   let campaign: CampaignDetail;
+  let resellerEmails: string[];
   try {
-    campaign = await api.get<CampaignDetail>(`/pre-orders/${id}`);
+    [campaign, resellerEmails] = await Promise.all([
+      api.get<CampaignDetail>(`/pre-orders/${id}`),
+      getResellerEmails(),
+    ]);
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
@@ -51,6 +57,7 @@ export default async function TambahPesananPage({
     namaVarian: v.namaVarian,
     sisa: v.sisa,
     harga: toNumber(v.harga),
+    hargaReseller: v.hargaReseller == null ? null : toNumber(v.hargaReseller),
     warna: v.warna ?? [],
     ukuranPilihan: v.ukuranPilihan ?? [],
   }));
@@ -75,6 +82,7 @@ export default async function TambahPesananPage({
         <OrderForm
           action={action}
           variants={variantOptions}
+          resellerEmails={resellerEmails}
           promotion={campaign.promotion && { ...campaign.promotion, promoDiscountPerUnit: toNumber(campaign.promotion.promoDiscountPerUnit) }}
           submitLabel="Simpan pesanan"
           withBuktiPembayaran

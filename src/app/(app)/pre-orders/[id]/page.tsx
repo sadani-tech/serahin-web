@@ -115,6 +115,7 @@ type CampaignOrderEnvelope = {
     status: OrderStatus;
     orderProgressStatus: OrderRow["orderProgressStatus"];
     paymentProgressStatus: OrderRow["paymentProgressStatus"];
+    hargaReseller?: boolean;
     createdAt: string;
     items: Array<{ variantId: string; namaVarian: string; jumlah: number }>;
     billing: { total: number; dibayar: number; menunggu: number; sisa: number };
@@ -138,6 +139,7 @@ type ProductRow = {
   namaVarian: string;
   harga: string;
   hpp?: string | null;
+  hargaReseller?: string | null;
   kuotaMaks: number;
   terisi: number;
   gambarUrl: string | null;
@@ -265,6 +267,7 @@ export default async function CampaignDetailPage({
     status: o.status,
     orderProgressStatus: o.orderProgressStatus,
     paymentProgressStatus: o.paymentProgressStatus,
+    hargaReseller: !!o.hargaReseller,
     sisa: o.billing.sisa,
     aktif: !["DIBATALKAN", "DITOLAK"].includes(o.status),
     shipment: o.shipment,
@@ -417,7 +420,7 @@ export default async function CampaignDetailPage({
                       <div className="min-w-0"><p className="font-bold text-sand-900">{product.namaVarian}</p><p className="text-xs text-sand-500">{[product.kategori, product.label, product.vendor?.nama].filter(Boolean).join(" · ")}</p></div>
                     </div>
                   ) },
-                  { key: "harga", header: "Harga jual", align: "right", cell: (product) => <b className="text-sand-900">{formatRupiah(product.harga)}</b> },
+                  { key: "harga", header: "Harga jual", align: "right", cell: (product) => <><b className="text-sand-900">{formatRupiah(product.harga)}</b>{product.hargaReseller != null && <span className="block text-xs text-sand-500">Reseller {formatRupiah(product.hargaReseller)}</span>}</> },
                   { key: "modal", header: "Harga modal", align: "right", cell: (product) => product.hpp != null ? formatRupiah(product.hpp) : <span className="text-xs font-bold text-accent-700">Belum diisi</span> },
                   ...(campaign.paymentScheme === "DP_PELUNASAN" ? [{ key: "dp", header: "DP", cell: (product: ProductRow) => <>{product.dpEfektif.tipe === "NOMINAL" ? formatRupiah(product.dpEfektif.nominal ?? "0") : `${product.dpEfektif.percent ?? 50}%`}{product.dpEfektif.sumber === "PRODUK" && <span className="block text-xs text-sand-500">khusus produk ini</span>}</> }] : []),
                   { key: "kuota", header: "Kuota terisi", className: "min-w-32", cell: (product) => <QuotaBar filled={product.terisi} quota={product.kuotaMaks} /> },
