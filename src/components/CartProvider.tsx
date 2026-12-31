@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/components/Toast";
 import { pickPricing, type PromoRule } from "@/lib/quantity-promo";
+import type { VariantImages } from "@/lib/variant-images";
 
 export type CartItem = {
   variantId: string;
@@ -18,6 +19,7 @@ export type CartItem = {
   selectedSize?: string;
   image?: string | null;
   colors?: string[];
+  colorImages?: VariantImages;
   sizes?: string[];
   eligible?: boolean;
   invalidReason?: string | null;
@@ -74,6 +76,7 @@ type RemoteCart = {
     selectedSize: string | null;
     image: string | null;
     colors?: string[];
+    colorImages?: VariantImages;
     sizes?: string[];
     eligible?: boolean;
     invalidReason?: string | null;
@@ -108,7 +111,7 @@ function remoteToDraft(remote: RemoteCart): CartDraft {
     items: remote.items.filter((item) => item.price !== null).map((item) => ({
       variantId: item.variantId, name: item.name, price: item.price!, quantity: item.quantity,
       ...pickPricing(item),
-      selectedColor: item.selectedColor ?? undefined, selectedSize: item.selectedSize ?? undefined, image: item.image, colors: item.colors, sizes: item.sizes,
+      selectedColor: item.selectedColor ?? undefined, selectedSize: item.selectedSize ?? undefined, image: item.image, colors: item.colors, colorImages: item.colorImages, sizes: item.sizes,
       eligible: item.eligible, invalidReason: item.invalidReason,
     })),
   };
@@ -175,9 +178,10 @@ export function CartProvider({ authenticated, children }: { authenticated: boole
               const pricing = pickPricing(remote);
               const colors = remote.colors ?? [];
               const sizes = remote.sizes ?? [];
-              if (item.price === remote.price && JSON.stringify(pickPricing(item)) === JSON.stringify(pricing) && JSON.stringify(item.colors ?? []) === JSON.stringify(colors) && JSON.stringify(item.sizes ?? []) === JSON.stringify(sizes) && item.eligible === remote.eligible && item.invalidReason === remote.invalidReason) return item;
+              const colorImages = remote.colorImages ?? {};
+              if (item.price === remote.price && JSON.stringify(pickPricing(item)) === JSON.stringify(pricing) && JSON.stringify(item.colors ?? []) === JSON.stringify(colors) && JSON.stringify(item.sizes ?? []) === JSON.stringify(sizes) && JSON.stringify(item.colorImages ?? {}) === JSON.stringify(colorImages) && item.eligible === remote.eligible && item.invalidReason === remote.invalidReason) return item;
               changed = true;
-              return { ...item, price: remote.price, ...pricing, colors, sizes, eligible: remote.eligible, invalidReason: remote.invalidReason };
+              return { ...item, price: remote.price, ...pricing, colors, colorImages, sizes, eligible: remote.eligible, invalidReason: remote.invalidReason };
             });
             return changed ? { ...cart, items } : cart;
           });

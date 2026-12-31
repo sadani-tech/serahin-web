@@ -1,3 +1,4 @@
+import type { VariantImages } from "@/lib/variant-images";
 import { api } from "@/lib/api";
 import { Card, EmptyState } from "@/components/ui";
 import { FilterBar } from "@/components/FilterBar";
@@ -17,7 +18,9 @@ export type ProdukRow = {
   ukuranPilihan: string[];
   material: string | null;
   images: string[];
+  gambarUrl: string | null;
   warna: string[];
+  gambarWarna: VariantImages;
   deskripsi: string | null;
   isActive: boolean;
   jumlahBatchPO: number;

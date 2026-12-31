@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import type { PaymentScheme } from "@/lib/types";
 import type { PromoRule } from "@/lib/quantity-promo";
+import type { VariantImages } from "@/lib/variant-images";
 
 export type PublicOffering = {
   salesEventId: string;
@@ -43,6 +44,8 @@ export type PublicProduct = {
     description: string | null;
     images: string[];
     colors: string[];
+    /** Foto per pilihan di `colors`; pilihan tanpa foto tidak ada di sini. */
+    colorImages: VariantImages;
     offering: PublicOffering | null;
     offerings: PublicOffering[];
   }>;

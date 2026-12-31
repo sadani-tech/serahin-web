@@ -55,6 +55,10 @@ export const SELLER_ASSISTANT_CATEGORIES: AssistantCategory[] = [
         a: "\"Produk baru\" membuat produk yang belum pernah ada. \"Dari daftar Produk\" memakai produk yang sudah tersimpan, jadi Anda cukup mengisi harga jual, kuota, dan harga modal untuk Batch PO ini.",
       },
       {
+        q: "Bagaimana memberi foto untuk tiap varian?",
+        a: "Buka formulir produknya, lalu tambahkan varian di bagian \"Foto dan pilihan\", misalnya Hitam atau Motif bunga. Di bawah nama varian, unggah fotonya atau pilih dari foto produk yang sudah ada. Di katalog, pembeli bisa menekan foto varian untuk melihatnya. Varian tanpa foto memakai foto produk.",
+      },
+      {
         q: "Kenapa produk tidak bisa saya hapus?",
         a: "Produk yang pernah dipakai di Batch PO tidak bisa dihapus supaya riwayat pesanannya tetap utuh. Buka produknya, lalu tekan Nonaktifkan.",
       },

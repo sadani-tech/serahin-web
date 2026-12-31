@@ -16,6 +16,7 @@ type CatalogProductOption = {
   ukuranPilihan: string[];
   material: string | null;
   images: string[];
+  gambarUrl: string | null;
   warna: string[];
   deskripsi: string | null;
 };
@@ -92,8 +93,8 @@ export function CatalogProductPicker({
                   onClick={() => setSelected(p)}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-sand-50"
                 >
-                  {p.images[0] ? (
-                    <img src={p.images[0]} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+                  {p.gambarUrl ? (
+                    <img src={p.gambarUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
                   ) : (
                     <span className="h-10 w-10 shrink-0 rounded-lg bg-sand-100" />
                   )}

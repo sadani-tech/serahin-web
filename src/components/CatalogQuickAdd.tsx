@@ -6,7 +6,7 @@ import { pickPricing, type PricingFields } from "@/lib/quantity-promo";
 
 const BUTTON = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun-200 text-sand-900 transition hover:bg-sun-300 disabled:cursor-not-allowed disabled:opacity-40";
 
-/** Tombol keranjang di kartu katalog. Produk dengan pilihan warna atau ukuran dibuka dulu detailnya. */
+/** Tombol keranjang di kartu katalog. Produk dengan pilihan varian atau ukuran dibuka dulu detailnya. */
 export function CatalogQuickAdd({ detailHref, event, item, role }: {
   detailHref: string;
   event: { salesEventId: string; eventTitle: string; formToken: string; sellerId?: string | null; sellerName: string; endsAt: string };

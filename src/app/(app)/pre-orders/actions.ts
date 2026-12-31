@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { parseVariantImages } from "@/lib/variant-images";
 import { withWibOffset } from "@/lib/format";
 
 export type PreorderFormState = { error?: string } | undefined;
@@ -175,6 +176,7 @@ function productPayload(formData: FormData) {
     deskripsi: String(formData.get("deskripsi") ?? "").trim(),
     images: array("imagesJson"),
     warna: array("warnaJson"),
+    gambarWarna: parseVariantImages(formData.get("gambarWarnaJson")),
     ukuranPilihan: array("ukuranPilihanJson"),
     // DP kustom Produk (v2.3.7 §3.18) — kosong = ikuti DP Batch PO.
     dpTipe: getFormDataValue(formData, "dpTipe") as
@@ -232,6 +234,7 @@ type CatalogProductOption = {
   ukuranPilihan: string[];
   material: string | null;
   images: string[];
+  gambarUrl: string | null;
   warna: string[];
   deskripsi: string | null;
 };
