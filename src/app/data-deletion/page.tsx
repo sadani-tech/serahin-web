@@ -15,7 +15,6 @@ export const metadata: Metadata = {
 export default function DataDeletionPage() {
   return (
     <PublicPageShell
-      eyebrow="Privasi"
       title="Permintaan penghapusan data"
       intro="Anda dapat mengajukan penghapusan atau anonimisasi data Serahin tanpa memiliki akun pembeli."
     >

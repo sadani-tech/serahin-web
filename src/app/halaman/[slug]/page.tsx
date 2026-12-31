@@ -1,11 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { api, ApiError } from "@/lib/api";
 import { RichText } from "@/components/RichText";
-import { IconSprite } from "@/components/revamp/IconSprite";
-import { RevampHeader } from "@/components/revamp/RevampHeader";
-import { RevampFooter } from "@/components/revamp/RevampFooter";
+import { PublicPageShell } from "@/components/PublicPageShell";
 import { formatTanggal } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -47,26 +44,8 @@ export default async function PublicStaticPage({
   if (!page) notFound();
 
   return (
-    <div className="rv-scope js is-loaded">
-      <IconSprite />
-      <RevampHeader navLinks={[]} />
-      <main className="legal-page">
-        <div className="legal-page__inner">
-          <Link href="/" className="legal-page__back">
-            ← Kembali ke beranda
-          </Link>
-          <article className="legal-page__card legal-page__card--standalone">
-            <h1 className="legal-page__title font-head">{page.judul}</h1>
-            <p className="legal-page__updated">
-              Diperbarui {formatTanggal(page.updatedAt)}
-            </p>
-            <div className="mt-6">
-              <RichText html={page.konten} />
-            </div>
-          </article>
-        </div>
-      </main>
-      <RevampFooter />
-    </div>
+    <PublicPageShell title={page.judul} note={`Diperbarui ${formatTanggal(page.updatedAt)}`}>
+      <RichText html={page.konten} />
+    </PublicPageShell>
   );
 }
