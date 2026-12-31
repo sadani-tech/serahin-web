@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { ActionButton } from "@/components/SubmitButton";
 import { PaymentBadge } from "@/components/badges";
 import { Notice, PageHeader, PageIcon, Pill } from "@/components/page";
 import { Card, CardHeader, LinkButton } from "@/components/ui";
@@ -251,7 +252,7 @@ export default async function OrderDetailPage({
                     <div className="flex flex-wrap items-center gap-2 empty:hidden">
                       <PaymentActions paymentId={p.id} status={p.statusVerifikasi} gateway={p.channel === "GATEWAY" ? { orderId: id, canSync: session?.role === "SELLER", gatewayStatus: p.gatewayStatus } : undefined} />
                       {session?.role === "ADMIN" && p.gatewayOrderId && <>
-                        <form action={reconcileGatewayPayment.bind(null, id, p.gatewayOrderId)}><button className="min-h-9 rounded-full border border-brand-300 px-3.5 text-xs font-bold text-brand-700 hover:bg-brand-50">Sinkronkan ulang</button></form>
+                        <form action={reconcileGatewayPayment.bind(null, id, p.gatewayOrderId)}><ActionButton className="min-h-9 rounded-full border border-brand-300 px-3.5 text-xs font-bold text-brand-700 hover:bg-brand-50">Sinkronkan ulang</ActionButton></form>
                         <Link href={`/payments/${p.id}/audit`} className="inline-flex min-h-9 items-center rounded-full border border-sand-300 px-3.5 text-xs font-bold text-sand-700 hover:bg-sand-50">Riwayat gateway</Link>
                       </>}
                     </div>

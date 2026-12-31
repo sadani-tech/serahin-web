@@ -6,6 +6,7 @@ import { ToastFeedback, useToast } from "@/components/Toast";
 import { Select } from "@/components/ui";
 import { WorkspaceDialog } from "@/components/ui/WorkspaceDialog";
 import { createBroadcast, loadBroadcastOptions, previewBroadcast, type BroadcastOptions, type BroadcastPayload, type BroadcastPreview } from "./actions";
+import { useNavLoading } from "@/hooks/useNavLoading";
 
 type SellerOption = { id: string; name: string };
 
@@ -25,6 +26,7 @@ export function BroadcastComposer({ sellers, initialOptions }: { sellers: Seller
   const [pending, startTransition] = useTransition();
   const toast = useToast();
   const router = useRouter();
+  const { navigate } = useNavLoading();
   const selectedProduct = options?.products.find((product) => product.id === productId);
 
   const payload = useMemo<BroadcastPayload>(() => ({
@@ -64,7 +66,7 @@ export function BroadcastComposer({ sellers, initialOptions }: { sellers: Seller
       const result = await createBroadcast(payload);
       if (result.error) return setError(result.error);
       toast.success("Broadcast masuk antrean pengiriman.");
-      router.push("/broadcast");
+      navigate("/broadcast");
       router.refresh();
     });
   }

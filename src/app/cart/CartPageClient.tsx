@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ProductImage } from "@/components/ProductImage";
 import { MobileActionBar } from "@/components/mobile/MobileActionBar";
 import { useCart, type CartDraft } from "@/components/CartProvider";
@@ -13,6 +12,7 @@ import { PolicyConsent } from "@/components/buyer/PolicyConsent";
 import { QuantityStepper } from "@/components/buyer/QuantityStepper";
 import { PageHeader } from "@/components/page";
 import { Button, Card, EmptyState, LinkButton, Select } from "@/components/ui";
+import { useNavLoading } from "@/hooks/useNavLoading";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { cartTotal, discountLabel, promoPricer, promoText } from "@/lib/quantity-promo";
 import { imagesOf } from "@/lib/variant-images";
@@ -22,7 +22,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
   switchingAccount?: boolean;
   buyerProfile?: { name: string; email: string | null; phone: string | null } | null;
 }) {
-  const router = useRouter();
+  const { navigate } = useNavLoading();
   const { carts, activeEventId, setActiveEvent, ready, authenticated, setQuantity, setColor, setSize, removeItem, clearOne, syncCart } = useCart();
   const cart = carts.find((c) => c.salesEventId === activeEventId) ?? null;
   const siblingsSameSeller = cart ? carts.filter((c) => c.sellerId && c.sellerId === cart.sellerId) : [];
@@ -147,7 +147,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       if (data.needsConfirm) throw new Error(data.warning ?? "Pesanan serupa baru saja dibuat.");
       sessionStorage.removeItem(keyStorage);
       if (data.paymentUrl) window.location.href = data.paymentUrl;
-      else if (data.tokenAkses) router.push(`/portal/${data.tokenAkses}${data.paymentFallback ? "?payment=fallback" : ""}`);
+      else if (data.tokenAkses) navigate(`/portal/${data.tokenAkses}${data.paymentFallback ? "?payment=fallback" : ""}`);
       // Server sudah menghapus keranjang ini. Salinan di perangkat ikut dihapus
       // supaya tidak tersinkron ulang dan barang yang sama terpesan dua kali.
       clearOne(cart.salesEventId);
@@ -172,8 +172,8 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
       });
       const data = await response.json().catch(() => ({})) as { message?: string; checkoutGroupId?: string };
       if (response.status === 401 || response.status === 403) { setGroupPending(false); setShowAccessModal(true); return; }
-      if (!response.ok || !data.checkoutGroupId) throw new Error(data.message ?? "Checkout gabungan belum berhasil.");
-      router.push(`/account/checkout-groups/${data.checkoutGroupId}`);
+      if (!response.ok || !data.checkoutGroupId) throw new Error(data.message ?? "Pesanan belum berhasil dibuat. Coba lagi.");
+      navigate(`/account/checkout-groups/${data.checkoutGroupId}`);
       selectedIds.forEach(clearOne);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Pesanan belum berhasil dibuat. Coba lagi.");

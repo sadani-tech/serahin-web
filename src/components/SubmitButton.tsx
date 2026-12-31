@@ -29,3 +29,10 @@ export function SubmitButton({
     </Button>
   );
 }
+
+/** Sama, untuk tombol dengan gaya sendiri (baris menu, tombol kecil di tabel). */
+export function ActionButton(props: ComponentProps<"button">) {
+  const { pending } = useFormStatus();
+  useOverlayWhilePending(pending);
+  return <button type="submit" {...props} disabled={props.disabled || pending} />;
+}

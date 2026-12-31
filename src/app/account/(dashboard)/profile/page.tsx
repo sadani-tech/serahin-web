@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { InstallAppCard } from "@/components/mobile/InstallAppCard";
+import { ActionButton } from "@/components/SubmitButton";
 import { logoutAction } from "@/lib/auth-actions";
 import { PageHeader, PageIcon } from "@/components/page";
 import { AvatarForm, ProfileForms } from "./ProfileForms";
@@ -30,7 +31,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             {item.label}<PageIcon name="arrow" className="h-4 w-4 text-sand-400" />
           </Link>
         ))}
-        <form action={logoutAction}><button type="submit" className="flex min-h-13 w-full items-center px-4 text-sm font-bold text-rose-700 hover:bg-rose-50 sm:px-5">Keluar</button></form>
+        <form action={logoutAction}><ActionButton className="flex min-h-13 w-full items-center px-4 text-sm font-bold text-rose-700 hover:bg-rose-50 sm:px-5">Keluar</ActionButton></form>
       </nav>
       </div>
       </div>

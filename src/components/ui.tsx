@@ -108,10 +108,10 @@ const buttonStyles: Record<ButtonVariant, string> = {
 const buttonBase =
   "inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-all duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:translate-y-0";
 
-function Spinner() {
+export function Spinner({ className = "h-4 w-4 text-current" }: { className?: string }) {
   return (
     <svg
-      className="h-4 w-4 animate-spin text-current"
+      className={`animate-spin ${className}`}
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"
@@ -163,7 +163,7 @@ export function LinkButton({
 }: ComponentProps<typeof Link> & { variant?: ButtonVariant; loading?: boolean }) {
   return (
     <Link
-      className={`${buttonBase} ${buttonStyles[variant]} ${className}`}
+      className={`nav-spin ${buttonBase} ${buttonStyles[variant]} ${className}`}
       {...props}
     >
       {loading ? <Spinner /> : null}

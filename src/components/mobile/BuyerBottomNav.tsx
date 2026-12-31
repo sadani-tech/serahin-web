@@ -56,7 +56,7 @@ export function BuyerBottomNav({ role }: { role?: UserRole }) {
           href={item.href}
           aria-current={item.active ? "page" : undefined}
           aria-label={item.badge ? `${item.label}, ${item.badge} item` : undefined}
-          className="buyer-nav__item"
+          className="buyer-nav__item nav-spin"
         >
           <span className="buyer-nav__icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">{item.icon}</svg>
