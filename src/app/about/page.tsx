@@ -11,29 +11,28 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <PublicPageShell
-      eyebrow="Tentang kami"
       title="Pre-order yang lebih mudah dipahami dan dipantau"
-      intro="Serahin membantu penjual mengelola kampanye pre-order dan memberi pembeli alur pemesanan yang jelas dari katalog hingga pengiriman."
+      intro="Serahin membantu penjual mengelola pre-order dan memberi pembeli alur pemesanan yang jelas dari katalog hingga pengiriman."
     >
       <h2>Apa itu Serahin?</h2>
       <p>
         Serahin adalah produk digital yang dioperasikan oleh {publicSite.legalName}.
-        Melalui Serahin, penjual dapat mempublikasikan kampanye pre-order,
+        Melalui Serahin, penjual dapat membuka Batch PO,
         mencatat kuota dan varian, mengelola pembayaran, serta memberikan update
         produksi dan pengiriman kepada pembeli.
       </p>
       <h2>Cara layanan bekerja</h2>
       <p>
-        Pembeli memilih produk dari kampanye yang sedang dibuka, mengirim data
-        pemesanan, dan menggunakan metode pembayaran yang tersedia. Setelah
-        pesanan dibuat, pembeli memperoleh tautan portal pribadi untuk memantau
-        verifikasi pembayaran dan progres pemenuhan pesanan.
+        Pembeli memilih produk dari Batch PO yang sedang dibuka, masuk ke
+        akunnya, lalu membayar dengan metode yang tersedia. Setelah itu
+        pembayaran, produksi, dan pengiriman bisa dipantau dari menu Pesanan
+        saya.
       </p>
       <h2>Karakteristik pre-order</h2>
       <p>
         Produk pre-order dapat memerlukan waktu produksi setelah periode
-        pemesanan ditutup. Harga, deadline, estimasi produksi, metode pembayaran,
-        dan informasi pengiriman mengikuti keterangan masing-masing kampanye.
+        pemesanan ditutup. Harga, batas waktu, estimasi produksi, metode pembayaran,
+        dan informasi pengiriman mengikuti keterangan masing-masing Batch PO.
       </p>
       <h2>Operator</h2>
       <p>

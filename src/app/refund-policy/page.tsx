@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function RefundPolicyPage() {
   return (
     <PublicPageShell
-      eyebrow={`Legal · Versi ${publicSite.policyVersion}`}
+      note={`Versi ${publicSite.policyVersion}`}
       title="Kebijakan Refund dan Pembatalan"
       intro="Berlaku 10 September 2026. Kebijakan ini mempertimbangkan karakter produk pre-order yang dapat mulai diproduksi setelah pesanan dikonfirmasi."
     >
