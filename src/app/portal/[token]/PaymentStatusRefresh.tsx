@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui";
 
 export function PaymentStatusRefresh({ pending }: { pending: boolean }) {
   const router = useRouter();
@@ -45,35 +46,17 @@ export function PaymentStatusRefresh({ pending }: { pending: boolean }) {
   }, [pending, refresh]);
 
   return (
-    <div className="flex flex-col gap-2 border-t border-sand-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-      <p className="text-xs leading-5 text-sand-500" aria-live="polite">
+    <div className="flex flex-col gap-3 border-t border-sand-100 px-4 py-4 first:border-t-0 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <p className="text-sm leading-6 text-sand-500" aria-live="polite">
         {isRefreshing
-          ? "Memeriksa status pembayaran..."
-          : pending
-            ? "Status diperiksa otomatis setiap 15 detik. Pembaruan mungkin perlu beberapa saat."
-            : lastChecked
-              ? `Terakhir diperiksa pukul ${lastChecked}.`
-              : "Perbarui status jika pembayaran baru saja dilakukan."}
+          ? "Memeriksa pembayaran…"
+          : lastChecked
+            ? `Terakhir diperiksa pukul ${lastChecked}.`
+            : pending
+              ? "Sudah bayar? Halaman ini berubah sendiri setelah pembayaran masuk."
+              : "Tekan tombol ini setelah membayar."}
       </p>
-      <button
-        type="button"
-        onClick={refresh}
-        disabled={isRefreshing}
-        className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full border border-brand-300 bg-white px-4 py-2 text-sm font-bold text-brand-800 transition hover:bg-brand-50 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
-      >
-        <svg
-          aria-hidden="true"
-          className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M20 7v5h-5M4 17v-5h5" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2" />
-        </svg>
-        {isRefreshing ? "Memeriksa..." : "Perbarui status"}
-      </button>
+      <Button type="button" variant="secondary" onClick={refresh} loading={isRefreshing} className="min-h-10 shrink-0">Perbarui status</Button>
     </div>
   );
 }

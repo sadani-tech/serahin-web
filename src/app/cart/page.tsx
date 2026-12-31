@@ -1,20 +1,11 @@
 import type { Metadata } from "next";
-import { IconSprite } from "@/components/revamp/IconSprite";
-import { RevampHeader } from "@/components/revamp/RevampHeader";
-import { RevampFooter } from "@/components/revamp/RevampFooter";
+import { BuyerHeader } from "@/components/buyer/BuyerHeader";
+import { PublicFooter } from "@/components/PublicFooter";
 import { getSession } from "@/lib/session";
 import { CartPageClient } from "./CartPageClient";
 import { api } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Keranjang", robots: { index: false, follow: false } };
-
-const NAV_LINKS = [
-  { href: "/#kenapa", label: "Kenapa Serahin" },
-  { href: "/#fitur", label: "Fitur" },
-  { href: "/#cara-kerja", label: "Cara Kerja" },
-  { href: "/#testimonial", label: "Testimonial" },
-  { href: "/#faq", label: "FAQ" },
-];
 
 export default async function CartPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
   const session = await getSession();
@@ -23,13 +14,12 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
     ? await api.get<{ name: string; email: string | null; phone: string | null; avatarUrl: string | null }>("/auth/buyer/profile").catch(() => ({ name: session.name, email: session.email, phone: null, avatarUrl: null }))
     : null;
   return (
-    <div className="rv-scope js is-loaded">
-      <IconSprite />
-      <RevampHeader navLinks={NAV_LINKS} loggedIn={Boolean(session)} role={session?.role} />
-      <main className="cart-page">
+    <>
+      <BuyerHeader />
+      <div className="dashboard-main flex-1 bg-cream-soft">
         <CartPageClient resumeCheckout={checkout === "1"} switchingAccount={Boolean(session && session.role !== "BUYER")} buyerProfile={buyerProfile} />
-      </main>
-      <RevampFooter />
-    </div>
+      </div>
+      <PublicFooter />
+    </>
   );
 }

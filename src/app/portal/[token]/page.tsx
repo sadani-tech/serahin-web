@@ -4,19 +4,16 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { api, ApiError } from "@/lib/api";
 import type { Billing } from "@/lib/billing";
+import { buyerProgress } from "@/lib/buyer-order";
 import { formatRupiah } from "@/lib/format";
-import {
-  CAMPAIGN_STATUS_BADGE,
-  CAMPAIGN_STATUS_LABEL,
-  CAMPAIGN_STATUS_ORDER,
-  PAYMENT_SCHEME_LABEL,
-  METODE_PENGIRIMAN_LABEL,
-} from "@/lib/domain";
-import type { CampaignStatus, OrderStatus, OrderPaymentStatus, OrderProgressStatus, PaymentScheme, MetodePengiriman } from "@/lib/types";
+import { METODE_PENGIRIMAN_LABEL, ORDER_PAYMENT_LABEL, orderPaymentTone } from "@/lib/domain";
+import type { OrderStatus, OrderPaymentStatus, OrderProgressStatus, PaymentScheme, MetodePengiriman } from "@/lib/types";
+import { BuyerHeader } from "@/components/buyer/BuyerHeader";
+import { OrderProgress } from "@/components/buyer/OrderProgress";
+import { Notice, PageHeader, PageIcon, Pill } from "@/components/page";
+import { Card, CardHeader } from "@/components/ui";
 import { PublicFooter } from "@/components/PublicFooter";
 import { RichText } from "@/components/RichText";
-import { IconSprite } from "@/components/revamp/IconSprite";
-import { RevampHeader } from "@/components/revamp/RevampHeader";
 import { PortalPaymentForm } from "./PortalPaymentForm";
 import { PortalSettlementForm } from "./PortalSettlementForm";
 import { PaymentStatusRefresh } from "./PaymentStatusRefresh";
@@ -43,9 +40,6 @@ type PortalOrder = {
   settlement: { stage: boolean; unsettledItemIds: string[]; pendingItemIds: string[] };
   campaign: {
     namaProduk: string;
-    status?: CampaignStatus;
-    productionStatus?: "NOT_STARTED" | "IN_PRODUCTION" | "READY_TO_SHIP" | "COMPLETED";
-    estimasiProduksi?: string | null;
     estimasiPengiriman?: string | null;
     paymentScheme: PaymentScheme;
     deskripsiPelunasan: string | null;
@@ -61,6 +55,7 @@ type PortalOrder = {
     tanggal: string;
     channel: "MANUAL_TRANSFER" | "GATEWAY";
     statusVerifikasi: string;
+    rejectionReason?: string | null;
     gatewayStatus: string | null;
     gatewayProvider: string | null;
     gatewayMethod: string | null;
@@ -127,31 +122,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const PRODUCTION_STATUS_LABEL: Record<NonNullable<PortalOrder["campaign"]["productionStatus"]>, string> = {
-  NOT_STARTED: "Belum dimulai",
-  IN_PRODUCTION: "Sedang dikerjakan",
-  READY_TO_SHIP: "Siap dikirim",
-  COMPLETED: "Produksi selesai",
-};
-
-const ORDER_PROGRESS_LABEL: Record<PortalOrder["orderProgressStatus"], string> = {
-  OPEN: "Open", CLOSED: "Closed", PRODUCTION: "Produksi", SHIPMENT: "Shipment",
-  PACKING: "Siap Kirim", DELIVERED: "Terkirim", COMPLETED: "Selesai",
-  SUPPLIER_PROCESSING: "Diproses Supplier", INTERNATIONAL_TRANSIT: "Transit Internasional",
-  ARRIVED_INDONESIA: "Tiba di Indonesia", QUALITY_CHECK: "Pemeriksaan Kualitas",
-  READY_TO_SHIP: "Siap Dikirim", SHIPPED: "Dikirim", CANCELLED: "Dibatalkan", REJECTED: "Ditolak",
-};
-const PAYMENT_PROGRESS_LABEL: Record<OrderPaymentStatus, string> = {
-  UNPAID: "Belum Bayar", DOWN_PAYMENT: "DP Diterima", PAID: "Lunas",
-};
-
-const CAMPAIGN_STATUS_DESCRIPTION: Record<CampaignStatus, string> = {
-  DRAFT: "Batch PO belum dibuka untuk pemesanan.",
-  OPEN: "Batch PO sedang dibuka dan menerima pesanan.",
-  CLOSED: "Pemesanan Batch PO sudah ditutup.",
-  PRODUKSI: "Pesanan Batch PO sedang masuk tahap produksi.",
-  SIAP_KIRIM: "Produksi selesai dan pesanan sedang disiapkan untuk pengiriman.",
-  SELESAI: "Batch PO telah selesai.",
+const PAYMENT_STATUS: Record<string, { label: string; tone: "good" | "warn" | "danger" | "muted" }> = {
+  PAID: { label: "Diterima", tone: "good" },
+  TERVERIFIKASI: { label: "Diterima", tone: "good" },
+  PENDING: { label: "Menunggu dibayar", tone: "warn" },
+  MENUNGGU_PEMBAYARAN: { label: "Menunggu dibayar", tone: "warn" },
+  MENUNGGU_VERIFIKASI: { label: "Diperiksa Seller", tone: "warn" },
+  FAILED: { label: "Gagal", tone: "danger" },
+  DITOLAK: { label: "Ditolak", tone: "danger" },
+  EXPIRED: { label: "Kedaluwarsa", tone: "muted" },
+  KEDALUWARSA: { label: "Kedaluwarsa", tone: "muted" },
 };
 
 export default async function PortalPage({
@@ -174,9 +154,6 @@ export default async function PortalPage({
   }
 
   const { campaign, billing } = order;
-  const campaignStatus = campaign.status ?? "DRAFT";
-  const productionStatus = campaign.productionStatus ?? "NOT_STARTED";
-  const totalQty = order.items.reduce((s, it) => s + it.jumlah, 0);
   const shopeeTotal = (order.shopeeCheckouts ?? [])
     .filter((checkout) => checkout.statusVerifikasi === "TERVERIFIKASI")
     .reduce((sum, checkout) => sum + checkout.jumlah, 0);
@@ -250,511 +227,234 @@ export default async function PortalPage({
   const tagihanAktif = lanjutGateway ? gatewayPendingAmount ?? paymentDue : paymentDue;
   const adaTagihan = Boolean(lanjutGateway) || bisaLunasSebagian || bisaBayarTahapIni;
 
+  const closed = dibatalkan || ditolak;
+  const isBuyer = session?.role === "BUYER";
+  const hasDownPayment = campaign.paymentScheme === "DP_PELUNASAN" && billing.dpTarget > 0 && billing.dpTarget < billing.total;
+  const dueLabel = bisaLunasSebagian ? "Sisa pelunasan" : hasDownPayment && !isPelunasan ? "DP yang harus dibayar" : "Tagihan";
+  const paidHere = billing.dibayar - shopeeTotal;
+  const latestPayment = [...order.payments].sort((a, b) => b.tanggal.localeCompare(a.tanggal))[0];
+  const rejected = latestPayment?.statusVerifikasi === "DITOLAK" && (bisaLunasSebagian || bisaBayarTahapIni) ? latestPayment : null;
+  const history = [
+    ...order.payments.map((item) => ({
+      id: item.id,
+      title: item.jenis === "DP" ? "DP" : item.jenis === "LUNAS" ? "Bayar penuh" : "Pelunasan",
+      detail: `${item.channel === "GATEWAY" ? paymentMethodLabel(item.gatewayMethod) ?? "Bayar otomatis" : "Transfer manual"} · ${formatTanggal(item.paidAt ?? item.tanggal)}`,
+      amount: item.jumlah,
+      status: item.channel === "GATEWAY" ? item.gatewayStatus ?? item.statusVerifikasi : item.statusVerifikasi,
+      deadline: item.gatewayStatus === "PENDING" ? item.expiresAt : null,
+    })),
+    ...(order.shopeeCheckouts ?? []).map((item) => ({
+      id: item.id,
+      title: "Shopee",
+      detail: formatTanggal(item.submittedAt),
+      amount: item.jumlah,
+      status: item.statusVerifikasi,
+      deadline: null,
+    })),
+  ];
+
   return (
-    <div className="bg-cream-soft min-h-full">
-      <IconSprite />
+    <div className="flex min-h-full flex-1 flex-col bg-cream-soft">
+      <BuyerHeader />
 
-      {/* Header + hero pakai chrome revamp (sama dengan /po/[token]).
-          PortalPaymentForm/PortalSettlementForm di bawah SENGAJA ada di LUAR
-          .rv-scope — form itu interaktif (upload bukti, pilih metode kirim,
-          preview pelunasan per-item) yang styling-nya Tailwind murni lewat
-          komponen @/components/ui (Button/Field/Input — sudah pill/rounded
-          konsisten tema revamp). Bila dibungkus .rv-scope, reset
-          `.rv-scope button{background:none}` di revamp.css (unlayered,
-          selalu menang atas utility Tailwind ber-@layer) akan menghapus bg
-          semua tombol polos di form ini — bug yang sama persis dengan yang
-          sudah diperbaiki di AuthForm/SellerAuthForm/404. IconSprite di atas
-          tetap berlaku untuk <Icon> di luar .rv-scope karena
-          <use href="#i-..."> SVG resolve ID di seluruh dokumen, tidak terikat
-          ancestor. */}
-      <div className="rv-scope js is-loaded">
-        <RevampHeader
-          navLinks={[]}
-          loggedIn={Boolean(session)}
-          role={session?.role}
+      <main className="dashboard-main mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6 lg:py-8">
+        <PageHeader
+          back={isBuyer ? { href: "/account", label: "Pesanan saya" } : undefined}
+          title={campaign.namaProduk}
+          description={campaign.estimasiPengiriman && !closed ? `Perkiraan kirim ${formatTanggal(campaign.estimasiPengiriman).replace(/,.*$/, "")}` : undefined}
+          badge={<Pill tone={closed ? "muted" : orderPaymentTone(order.paymentStatus)}>{closed ? (ditolak ? "Ditolak" : "Dibatalkan") : ORDER_PAYMENT_LABEL[order.paymentStatus]}</Pill>}
         />
-        <section className="po-hero" aria-labelledby="portal-title">
-          <div className="po-hero__inner">
-            <p className="po-hero__status"><span className="k-hero__dot" aria-hidden="true" />Status Pesanan</p>
-            <h1 className="po-hero__title" id="portal-title">{campaign.namaProduk}</h1>
-            <p className="po-hero__price">{order.items.length} varian · {totalQty} unit</p>
-          </div>
-        </section>
-      </div>
 
-      <main className="relative mx-auto min-w-0 max-w-2xl space-y-6 px-4 pb-10 pt-7 sm:px-6">
         {payment === "fallback" && (
-          <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            Pesanan berhasil dibuat, tetapi tagihan otomatis belum siap. Perbarui status terlebih dahulu. Jika tagihan gateway dipastikan gagal atau kedaluwarsa, Anda dapat memilih transfer manual di bawah.
-          </div>
+          <Notice tone="warn">Pesanan sudah tercatat, tetapi tagihan QRIS belum siap. Tekan Perbarui status dulu. Jika tetap tidak muncul, pilih transfer manual di bawah.</Notice>
         )}
-        {/* Status */}
-        <div className="overflow-hidden rounded-2xl border border-sand-200 bg-white text-center shadow-lg">
-          <div aria-hidden="true" className="bg-serahin-ribbon h-1.5 w-full" />
-          <div className="p-6">
-          <p className="text-xs font-bold uppercase tracking-wider text-sand-500">
-            Status pembayaran dan pesanan
-          </p>
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
-            <span className="rounded-full bg-sun-100 px-3 py-1 text-xs font-bold text-sun-900 ring-1 ring-inset ring-sun-500/25">
-              Pembayaran: {PAYMENT_PROGRESS_LABEL[order.paymentStatus]}
-            </span>
-            <span className="rounded-full bg-brand-100 px-3 py-1 text-xs font-bold text-brand-900 ring-1 ring-inset ring-brand-600/25">
-              Pesanan: {ORDER_PROGRESS_LABEL[order.orderProgressStatus]}
-            </span>
-          </div>
-          {(dibatalkan || ditolak) && order.alasanBatal && (
-            <p className="mt-3 rounded-lg bg-sand-100 px-4 py-2 text-sm text-sand-600">
-              {ditolak ? "Pesanan ditolak" : "Pesanan dibatalkan"}. Alasan:{" "}
-              {order.alasanBatal}
-            </p>
-          )}
-          {baruMasuk && (
-            <p className="mt-3 rounded-lg bg-brand-50 px-4 py-2 text-sm text-brand-800">
-              Pesanan Anda sudah kami terima dan sedang menunggu verifikasi
-              Admin. Status akan diperbarui setelah diverifikasi.
-            </p>
-          )}
-          <section className="mt-5 border-t border-sand-100 pt-4 text-left" aria-labelledby="campaign-status-title">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="campaign-status-title" className="text-sm font-bold text-sand-900">
-                Status Batch PO
-              </h2>
-              <span className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset ${CAMPAIGN_STATUS_BADGE[campaignStatus]}`}>
-                {CAMPAIGN_STATUS_LABEL[campaignStatus]}
-              </span>
-            </div>
-            <p className="mt-1 text-sm leading-5 text-sand-600">
-              {CAMPAIGN_STATUS_DESCRIPTION[campaignStatus]}
-            </p>
-            {campaignStatus !== "DRAFT" && (
-              <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Tahapan Batch PO">
-                {CAMPAIGN_STATUS_ORDER.map((status, index) => {
-                  const currentIndex = CAMPAIGN_STATUS_ORDER.indexOf(campaignStatus);
-                  const isComplete = index < currentIndex;
-                  const isCurrent = status === campaignStatus;
-                  return (
-                    <li
-                      key={status}
-                      aria-current={isCurrent ? "step" : undefined}
-                      className={`flex min-h-11 items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold leading-4 ring-1 ring-inset ${
-                        isCurrent
-                          ? "bg-brand-50 text-brand-900 ring-brand-300"
-                          : isComplete
-                            ? "bg-brand-100/70 text-brand-800 ring-brand-200"
-                            : "bg-sand-50 text-sand-500 ring-sand-200"
-                      }`}
-                    >
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/80 text-[10px] ring-1 ring-inset ring-current">
-                        {isComplete ? "✓" : index + 1}
-                      </span>
-                      <span>{CAMPAIGN_STATUS_LABEL[status]}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
-              <span className="text-sand-500">Progres produksi:</span>
-              <span className="rounded-full bg-accent-50 px-2.5 py-1 font-semibold text-accent-800 ring-1 ring-inset ring-accent-200">
-                {PRODUCTION_STATUS_LABEL[productionStatus]}
-              </span>
-            </div>
-            {(campaign.estimasiProduksi || campaign.estimasiPengiriman) && (
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-sand-500">
-                {campaign.estimasiProduksi && <span>Estimasi produksi: {formatTanggal(campaign.estimasiProduksi)}</span>}
-                {campaign.estimasiPengiriman && <span>Estimasi pengiriman: {formatTanggal(campaign.estimasiPengiriman)}</span>}
-              </div>
-            )}
-          </section>
-          </div>
-        </div>
+        {closed && <Notice tone={ditolak ? "danger" : "default"}>{ditolak ? "Seller menolak pesanan ini" : "Pesanan ini dibatalkan"}{order.alasanBatal ? `: ${order.alasanBatal}` : "."}</Notice>}
+        {baruMasuk && !adaTagihan && billing.menungguVerifikasi === 0 && <Notice>Pesanan Anda sudah masuk dan menunggu persetujuan Seller.</Notice>}
+        {billing.menungguVerifikasi > 0 && !closed && <Notice>Pembayaran {formatRupiah(billing.menungguVerifikasi)} sedang diperiksa Seller. Anda tidak perlu mengirim ulang.</Notice>}
 
-        {/* Rincian item (FR-3.4) */}
-        <div className="rounded-2xl border border-sand-200 bg-white shadow-sm">
-          <div className="border-b border-sand-100 px-5 py-3">
-            <h2 className="font-head text-base font-semibold text-sand-900">
-              Rincian pesanan
-            </h2>
-          </div>
-          <div className="divide-y divide-sand-100">
-            {order.items.map((it) => (
-              <div
-                key={it.id}
-                className="flex items-center justify-between gap-3 px-5 py-3"
-              >
-                <div className="flex items-center gap-3">
-                  {it.variant.gambarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={it.variant.gambarUrl}
-                      alt={it.variant.namaVarian}
-                      className="h-12 w-12 rounded-xl object-cover ring-1 ring-sand-200"
-                    />
-                  ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sand-100 text-xs text-sand-400">
-                      —
+        {rejected?.channel === "GATEWAY" && <Notice>Pembayaran sebelumnya tidak berhasil. Silakan bayar lagi lewat formulir di bawah.</Notice>}
+        {rejected && rejected.channel !== "GATEWAY" && (
+          <Notice tone="danger">
+            <b>Pembayaran {formatRupiah(rejected.jumlah)} ditolak Seller.</b>
+            {rejected.rejectionReason && <span className="block">Alasan: {rejected.rejectionReason}</span>}
+            <span className="block">Kirim ulang lewat formulir di bawah.</span>
+          </Notice>
+        )}
+
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+          <div className="min-w-0 space-y-5">
+            {!closed && <Card className="p-4 sm:p-5"><OrderProgress status={buyerProgress(order)} /></Card>}
+
+            {!lanjutGateway && (hasPendingGateway || payment === "fallback") && <Card><PaymentStatusRefresh pending={hasPendingGateway} /></Card>}
+
+            {lanjutGateway && (
+              <Card id="bayar" className="scroll-mt-6 lg:scroll-mt-24">
+                <CardHeader title={qrCodeDataUrl ? "Bayar dengan QRIS" : "Selesaikan pembayaran"} subtitle={lanjutGateway.expiresAt ? `Bayar sebelum ${formatTanggal(lanjutGateway.expiresAt)}` : undefined} />
+                <div className="space-y-4 px-4 py-5 sm:px-5">
+                  {lanjutGateway.amount != null && (
+                    <div className="text-center">
+                      <p className="text-sm text-sand-500">Jumlah yang harus dibayar</p>
+                      <p className="mt-0.5 text-3xl font-extrabold tracking-tight tabular-nums text-sand-900">{formatRupiah(lanjutGateway.amount)}</p>
                     </div>
                   )}
-                  <div>
-                    <p className="font-medium text-sand-900">
-                      {it.variant.namaVarian}
-                      {it.warna && (
-                        <span className="ml-2 rounded-full bg-sand-100 px-2 py-0.5 text-xs font-medium text-sand-600">
-                          {it.warna}
-                        </span>
-                      )}
-                      {it.ukuran && <span className="text-xs text-sand-500">Ukuran: {it.ukuran}</span>}
-                    </p>
-                    <p className="text-xs text-sand-500">
-                      {it.jumlah} × {it.hargaSebelumPromo != null && (
-                        <span className="mr-1 line-through">{formatRupiah(it.hargaSebelumPromo)}</span>
-                      )}{formatRupiah(it.hargaSaatPesan)}
-                    </p>
-                  </div>
-                </div>
-                <span className="text-sm font-medium text-sand-800">
-                  {formatRupiah(Number(it.hargaSaatPesan) * it.jumlah)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Ringkasan pembayaran */}
-        <div className="rounded-2xl border border-sand-200 bg-white shadow-sm">
-          <div className="border-b border-sand-100 px-5 py-3">
-            <h2 className="font-head text-base font-semibold text-sand-900">
-              Ringkasan pembayaran
-            </h2>
-            <p className="text-xs text-sand-500">
-              Skema: {PAYMENT_SCHEME_LABEL[campaign.paymentScheme]}
-            </p>
-          </div>
-          <dl className="grid grid-cols-3 divide-x divide-sand-100">
-            <div className="min-w-0 px-1.5 py-4 text-center sm:px-5">
-              <dt className="text-xs uppercase tracking-wide text-sand-500">
-                Total
-              </dt>
-              <dd className="mt-1 break-words text-sm font-semibold sm:text-base text-sand-900">
-                {formatRupiah(billing.total)}
-              </dd>
-            </div>
-            <div className="min-w-0 px-1.5 py-4 text-center sm:px-5">
-              <dt className="text-xs uppercase tracking-wide text-sand-500">
-                Terbayar
-              </dt>
-              <dd className="mt-1 break-words text-sm font-semibold sm:text-base text-brand-700">
-                {formatRupiah(billing.dibayar)}
-              </dd>
-            </div>
-            <div className="min-w-0 px-1.5 py-4 text-center sm:px-5">
-              <dt className="text-xs uppercase tracking-wide text-sand-500">
-                Sisa
-              </dt>
-              <dd
-                className={`mt-1 break-words text-sm font-semibold sm:text-base ${billing.sisa > 0 ? "text-rose-600" : "text-brand-700"}`}
-              >
-                {billing.sisa > 0 ? formatRupiah(billing.sisa) : "Lunas"}
-              </dd>
-            </div>
-          </dl>
-          {order.promotion && (
-            <div className="border-t border-emerald-100 bg-emerald-50 px-5 py-3 text-sm text-emerald-950">
-              <div className="flex flex-wrap justify-between gap-2">
-                <span>Harga sebelum promo</span><span>{formatRupiah(order.promotion.originalTotal)}</span>
-              </div>
-              <div className="mt-1 flex flex-wrap justify-between gap-2 font-semibold">
-                <span>{order.promotion.name}</span><span>−{formatRupiah(order.promotion.discountTotal)}</span>
-              </div>
-              <p className="mt-1 text-xs text-emerald-800">Total dan sisa tagihan di atas sudah termasuk potongan promo. DP terbayar mengurangi total tersebut.</p>
-            </div>
-          )}
-          {shopeeTotal > 0 && (
-            <div className="border-t border-orange-100 bg-orange-50 px-5 py-3 text-sm text-orange-950">
-              <div className="flex flex-wrap justify-between gap-2"><span>Dibayar di Shopee</span><strong>{formatRupiah(shopeeTotal)}</strong></div>
-              <p className="mt-1 text-xs text-orange-800">Bagian ini dibayar lewat checkout Shopee, jadi tidak ditagih lagi di sini.</p>
-            </div>
-          )}
-          {billing.menungguVerifikasi > 0 && (
-            <p className="border-t border-sand-100 px-5 py-2 text-center text-xs text-amber-700">
-              {formatRupiah(billing.menungguVerifikasi)} sedang menunggu
-              verifikasi Admin.
-            </p>
-          )}
-          {gatewayPendingAmount != null && gatewayPendingAmount > 0 && (
-            <p className="border-t border-sand-100 px-5 py-2 text-center text-xs text-sky-800">
-              {formatRupiah(gatewayPendingAmount)} menunggu pembayaran
-              {gatewayPendingMethod ? ` via ${gatewayPendingMethod}` : " melalui payment gateway"}.
-            </p>
-          )}
-          {order.metodePengiriman && (
-            <div className="border-t border-sand-100 px-5 py-3 text-sm">
-              <p className="text-xs uppercase tracking-wide text-sand-500">
-                Metode pengiriman
-              </p>
-              <p className="mt-0.5 font-medium text-sand-800">
-                {METODE_PENGIRIMAN_LABEL[order.metodePengiriman]}
-              </p>
-              {order.metodePengiriman === "EKSPEDISI" && order.alamatPengiriman && (
-                <p className="mt-0.5 whitespace-pre-wrap text-sand-600">
-                  {order.alamatPengiriman}
-                </p>
-              )}
-              {order.metodePengiriman === "SHOPEE" && campaign.linkCheckoutShopee && (
-                <a
-                  href={campaign.linkCheckoutShopee}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 font-medium text-orange-600 underline"
-                >
-                  Checkout di Shopee →
-                </a>
-              )}
-            </div>
-          )}
-          <PaymentStatusRefresh pending={hasPendingGateway} />
-        </div>
-
-        {/* Riwayat semua percobaan/pembayaran agar Buyer bisa membedakan
-            tagihan yang masih pending dari pembayaran yang sudah lunas. */}
-        <section className="overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-sm" aria-labelledby="payment-history-title">
-          <div className="border-b border-sand-100 px-5 py-3">
-            <h2 id="payment-history-title" className="font-head text-base font-semibold text-sand-900">
-              Riwayat pembayaran
-            </h2>
-            <p className="text-xs text-sand-500">Lihat status, nominal, dan waktu setiap pembayaran.</p>
-          </div>
-          {order.payments.length > 0 || (order.shopeeCheckouts?.length ?? 0) > 0 ? (
-            <div className="divide-y divide-sand-100">
-              {order.payments.map((payment) => {
-                const status = payment.channel === "GATEWAY"
-                  ? payment.gatewayStatus ?? payment.statusVerifikasi
-                  : payment.statusVerifikasi;
-                const statusLabel: Record<string, string> = {
-                  PAID: "Berhasil dibayar",
-                  PENDING: "Menunggu pembayaran",
-                  MENUNGGU_PEMBAYARAN: "Menunggu pembayaran",
-                  FAILED: "Pembayaran gagal",
-                  EXPIRED: "Kedaluwarsa",
-                  TERVERIFIKASI: "Terverifikasi",
-                  MENUNGGU_VERIFIKASI: "Menunggu verifikasi",
-                  DITOLAK: "Ditolak",
-                  KEDALUWARSA: "Kedaluwarsa",
-                };
-                const statusTone = status === "PAID" || status === "TERVERIFIKASI"
-                  ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
-                  : status === "FAILED" || status === "EXPIRED" || status === "DITOLAK" || status === "KEDALUWARSA"
-                    ? "bg-rose-50 text-rose-800 ring-rose-200"
-                    : "bg-amber-50 text-amber-800 ring-amber-200";
-                return (
-                  <article key={payment.id} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold text-sand-900">{payment.jenis === "DP" ? "Uang muka (DP)" : payment.jenis === "LUNAS" ? "Pembayaran lunas" : "Pelunasan"}</h3>
-                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${statusTone}`}>
-                          {statusLabel[status] ?? status}
-                        </span>
+                  {qrCodeDataUrl && (
+                    <div className="flex flex-col items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- generated data URI, not an optimizable remote asset */}
+                      <img src={qrCodeDataUrl} alt="Kode QRIS untuk pembayaran" width={240} height={240} className="h-60 w-60 rounded-2xl border border-sand-200 bg-white p-2" />
+                      <p className="max-w-xs text-center text-sm leading-6 text-sand-600">Pindai lewat aplikasi bank atau e-wallet. Membayar dari HP yang sama? Simpan gambar layar, lalu unggah di aplikasi tersebut.</p>
+                    </div>
+                  )}
+                  {lanjutGateway.vaNumber && (
+                    <div className="flex items-center gap-3 rounded-xl border border-sand-200 bg-cream-soft p-4">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-sand-600">Nomor {paymentMethodLabel(gatewayPendingMethod) ?? "Virtual Account"}</p>
+                        <p className="break-all text-lg font-extrabold tabular-nums text-sand-900">{lanjutGateway.vaNumber}</p>
                       </div>
-                      <p className="mt-1 text-xs text-sand-500">
-                        {payment.channel === "GATEWAY"
-                          ? [paymentMethodLabel(payment.gatewayMethod), payment.gatewayProvider?.toUpperCase(), payment.attemptNumber ? `Percobaan #${payment.attemptNumber}` : null].filter(Boolean).join(" · ") || "Pembayaran online"
-                          : "Transfer manual"}
-                        {` · ${formatTanggal(payment.tanggal)}`}
-                      </p>
-                      {status === "PENDING" && payment.expiresAt && (
-                        <p className="mt-1 text-xs text-amber-700">Batas pembayaran: {formatTanggal(payment.expiresAt)}</p>
-                      )}
-                      {status === "PAID" && payment.paidAt && (
-                        <p className="mt-1 text-xs text-emerald-700">Dibayar: {formatTanggal(payment.paidAt)}</p>
-                      )}
+                      <CopyButton text={lanjutGateway.vaNumber} />
                     </div>
-                    <strong className="shrink-0 text-base text-sand-900">{formatRupiah(payment.jumlah)}</strong>
-                  </article>
-                );
-              })}
-              {order.shopeeCheckouts?.map((checkout) => (
-                <article key={checkout.id} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-semibold text-sand-900">Checkout Shopee</h3>
-                      <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-800 ring-1 ring-inset ring-orange-200">
-                        {checkout.statusVerifikasi === "TERVERIFIKASI" ? "Dialihkan ke Shopee" : checkout.statusVerifikasi === "DITOLAK" ? "Ditolak" : "Menunggu verifikasi"}
-                      </span>
-                    </div>
-                    <p className="mt-1 break-all text-xs text-sand-500">Transaksi {checkout.externalReference} · {formatTanggal(checkout.submittedAt)}</p>
-                  </div>
-                  <strong className="shrink-0 text-base text-sand-900">{formatRupiah(checkout.jumlah)}</strong>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="px-5 py-6 text-sm text-sand-500">Belum ada pembayaran tercatat.</p>
-          )}
-        </section>
+                  )}
+                  {lanjutGateway.paymentUrl && (
+                    <a href={lanjutGateway.paymentUrl} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-brand-600 px-4 text-sm font-bold text-white shadow-brand hover:bg-brand-700">Lanjutkan pembayaran</a>
+                  )}
+                  {order.manualTransfer && <p className="text-center text-sm text-sand-500">Transfer manual bisa dipilih setelah tagihan ini kedaluwarsa, supaya Anda tidak membayar dua kali.</p>}
+                </div>
+                <PaymentStatusRefresh pending={hasPendingGateway} />
+              </Card>
+            )}
 
-        {/* v2.1 — pembayaran gateway masih berjalan: tawarkan lanjutkan */}
-        {lanjutGateway && (
-          <div id="bayar" className="scroll-mt-20 rounded-2xl border border-brand-200 bg-white shadow-sm">
-            <div className="border-b border-sand-100 px-5 py-3">
-              <h2 className="font-head text-base font-semibold text-sand-900">
-                Selesaikan pembayaran
-              </h2>
-              <p className="text-xs text-sand-500">
-                Anda punya pembayaran otomatis yang belum selesai. Lanjutkan atau
-                tunggu konfirmasi.
-              </p>
-            </div>
-            <div className="space-y-3 px-5 py-4">
-              {lanjutGateway.amount != null && (
-                <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-center">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-brand-800">
-                    Nominal yang harus dibayar
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-brand-900">
-                    {formatRupiah(lanjutGateway.amount)}
-                  </p>
-                  <p className="mt-1 text-xs text-brand-800">
-                    Pastikan nominal ini sesuai sebelum mengonfirmasi pembayaran.
-                  </p>
-                </div>
-              )}
-              {qrCodeDataUrl && (
-                <div className="flex flex-col items-center gap-2 rounded-xl bg-sand-50 px-4 py-4 ring-1 ring-inset ring-sand-200">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- generated data URI, not an optimizable remote asset */}
-                  <img
-                    src={qrCodeDataUrl}
-                    alt="QRIS untuk pembayaran"
-                    width={240}
-                    height={240}
-                    className="h-60 w-60"
-                  />
-                  <p className="text-xs text-sand-500">
-                    Pindai dengan aplikasi e-wallet atau m-banking apa pun yang mendukung QRIS.
-                  </p>
-                </div>
-              )}
-              {lanjutGateway.vaNumber && (
-                <div className="flex items-center gap-3 rounded-xl bg-sand-50 px-4 py-3 text-sm ring-1 ring-inset ring-sand-200">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-sand-600">Nomor {paymentMethodLabel(gatewayPendingMethod) ?? "Virtual Account"}</p>
-                    <p className="break-all font-mono text-base font-bold text-sand-900">{lanjutGateway.vaNumber}</p>
-                  </div>
-                  <CopyButton text={lanjutGateway.vaNumber} className="min-h-11 shrink-0 px-4 font-bold" />
-                </div>
-              )}
-              {lanjutGateway.paymentUrl && (
-                <a
-                  href={lanjutGateway.paymentUrl}
-                  className="inline-flex w-full items-center justify-center rounded-full bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-brand hover:bg-brand-700"
-                >
-                  Lanjutkan pembayaran
-                </a>
-              )}
-              <p className="text-center text-xs text-sand-500">
-                Halaman ini memeriksa status otomatis. Kamu juga bisa menekan tombol “Perbarui status” di ringkasan pembayaran.
-              </p>
-              {order.manualTransfer && (
-                <p className="text-center text-xs text-amber-800">
-                  Transfer manual dapat dipilih setelah tagihan QRIS/VA ini kedaluwarsa atau gagal, agar pembayaran tidak tercatat dua kali.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Pembayaran mandiri pembeli (pelunasan) */}
-        {bisaLunasSebagian && (
-          <div id="bayar" className="scroll-mt-20 rounded-2xl border border-sand-200 bg-white shadow-sm">
-            <div className="border-b border-sand-100 px-5 py-3">
-              <h2 className="font-head text-base font-semibold text-sand-900">
-                Lakukan pelunasan
-              </h2>
-              <p className="text-xs text-sand-500">
-                Pilih produk yang mau dilunasi dulu — nominal menyesuaikan produk yang dipilih.
-              </p>
-            </div>
-            <div className="px-5 py-4">
-              {campaign.deskripsiPelunasan && (
-                <div className="mb-4 min-w-0 overflow-hidden rounded-xl bg-sand-50 p-4 ring-1 ring-inset ring-sand-200">
-                  <RichText
-                    html={campaign.deskripsiPelunasan}
-                    className="break-words"
+            {bisaLunasSebagian && (
+              <Card id="bayar" className="scroll-mt-6 lg:scroll-mt-24">
+                <CardHeader title="Bayar pelunasan" subtitle={order.items.length > 1 ? "Bisa dilunasi sekaligus atau per produk." : undefined} />
+                <div className="space-y-5 px-4 py-5 sm:px-5">
+                  {campaign.deskripsiPelunasan && (
+                    <div className="min-w-0 overflow-hidden rounded-xl border border-sand-200 bg-cream-soft p-4 text-sm"><RichText html={campaign.deskripsiPelunasan} className="break-words" /></div>
+                  )}
+                  <PortalSettlementForm
+                    token={token}
+                    items={order.items}
+                    unsettledItemIds={order.settlement.unsettledItemIds}
+                    pendingItemIds={order.settlement.pendingItemIds}
+                    gatewayAvailable={Boolean(order.gatewayEnabled)}
+                    manualTransfer={order.manualTransfer}
+                    manualTransfers={order.manualTransfers}
+                    shopeeEnabled={Boolean(campaign.linkCheckoutShopee && campaign.nominalCheckoutShopee)}
+                    linkCheckoutShopee={campaign.linkCheckoutShopee}
                   />
                 </div>
-              )}
-              <PortalSettlementForm
-                token={token}
-                items={order.items}
-                unsettledItemIds={order.settlement.unsettledItemIds}
-                pendingItemIds={order.settlement.pendingItemIds}
-                gatewayAvailable={Boolean(order.gatewayEnabled)}
-                manualTransfer={order.manualTransfer}
-                manualTransfers={order.manualTransfers}
-                shopeeEnabled={Boolean(campaign.linkCheckoutShopee && campaign.nominalCheckoutShopee)}
-                linkCheckoutShopee={campaign.linkCheckoutShopee}
-              />
-            </div>
-          </div>
-        )}
+              </Card>
+            )}
 
-        {bisaBayarTahapIni && (
-          <div id="bayar" className="scroll-mt-20 rounded-2xl border border-sand-200 bg-white shadow-sm">
-            <div className="border-b border-sand-100 px-5 py-3">
-              <h2 className="font-head text-base font-semibold text-sand-900">
-                Kirim pembayaran
-              </h2>
-              <p className="text-xs text-sand-500">
-                {campaign.paymentScheme === "DP_PELUNASAN" ? "DP yang perlu dibayar" : "Tagihan"}{" "}
-                {formatRupiah(paymentDue)}.
-              </p>
-            </div>
-            <div className="px-5 py-4">
-              <PortalPaymentForm
-                token={token}
-                amountDue={paymentDue}
-                isPelunasan={false}
-                initialPaymentChannel={order.paymentChannel}
-                lockInitialChannel={order.paymentChannel === "MANUAL_TRANSFER" && order.payments.length === 0}
-                gatewayAvailable={Boolean(order.gatewayEnabled)}
-                manualTransfer={order.manualTransfer}
-                manualTransfers={order.manualTransfers}
-                linkCheckoutShopee={campaign.linkCheckoutShopee}
-                checkoutShopeeAmount={campaign.nominalCheckoutShopee}
-                totalQuantity={totalQty}
-                resumePayment={payment === "1"}
-              />
-            </div>
-          </div>
-        )}
+            {bisaBayarTahapIni && (
+              <Card id="bayar" className="scroll-mt-6 lg:scroll-mt-24">
+                <CardHeader title={hasDownPayment && !isPelunasan ? "Bayar DP" : "Bayar pesanan"} />
+                <div className="px-4 py-5 sm:px-5">
+                  <PortalPaymentForm
+                    token={token}
+                    amountDue={paymentDue}
+                    amountLabel={dueLabel}
+                    initialPaymentChannel={order.paymentChannel}
+                    lockInitialChannel={order.paymentChannel === "MANUAL_TRANSFER" && order.payments.length === 0}
+                    gatewayAvailable={Boolean(order.gatewayEnabled)}
+                    manualTransfer={order.manualTransfer}
+                    manualTransfers={order.manualTransfers}
+                    resumePayment={payment === "1"}
+                  />
+                </div>
+              </Card>
+            )}
 
-        <div className="rounded-2xl border border-brand-200 bg-brand-50 p-5 text-center">
-          <p className="text-sm font-semibold text-brand-900">
-            Ingin melihat semua pesanan dan profil Anda?
-          </p>
-          <p className="mt-1 text-xs text-brand-700">
-            <Link href="/account" className="font-bold underline hover:text-brand-900">
-              Kembali ke Dashboard Buyer
-            </Link>{" "}
-            untuk mengelola pesanan Anda.
-          </p>
+          </div>
+
+          <aside className="min-w-0 space-y-5 lg:sticky lg:top-[5.5rem]">
+            <Card>
+              <CardHeader title="Pesanan Anda" />
+              <ul className="divide-y divide-sand-100">
+                {order.items.map((item) => (
+                  <li key={item.id} className="flex gap-3 px-4 py-3.5 text-sm sm:px-5">
+                    {item.variant.gambarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={item.variant.gambarUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-sand-100 object-cover" />
+                    ) : (
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-sand-100 text-sand-400"><PageIcon name="bag" className="h-4 w-4" /></span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-bold text-sand-900">{item.variant.namaVarian}</p>
+                      <p className="text-sand-500">{[item.warna, item.ukuran].filter(Boolean).join(", ")}{(item.warna || item.ukuran) && " · "}{item.jumlah} × {formatRupiah(item.hargaSebelumPromo ?? item.hargaSaatPesan)}</p>
+                    </div>
+                    <span className="shrink-0 tabular-nums text-sand-900">{formatRupiah(Number(item.hargaSebelumPromo ?? item.hargaSaatPesan) * item.jumlah)}</span>
+                  </li>
+                ))}
+              </ul>
+              <dl className="space-y-2 border-t border-sand-100 px-4 py-4 text-sm sm:px-5">
+                {order.promotion && <SummaryRow label={`Promo ${order.promotion.name}`} value={`−${formatRupiah(order.promotion.discountTotal)}`} />}
+                <SummaryRow label="Total pesanan" value={formatRupiah(billing.total)} />
+                {paidHere > 0 && <SummaryRow label="Sudah dibayar" value={`−${formatRupiah(paidHere)}`} />}
+                {shopeeTotal > 0 && <SummaryRow label="Dibayar di Shopee" value={`−${formatRupiah(shopeeTotal)}`} />}
+                <div className="flex items-baseline justify-between gap-4 border-t border-sand-100 pt-3">
+                  <dt className="font-bold text-sand-900">Sisa tagihan</dt>
+                  <dd className="text-lg font-extrabold tabular-nums text-sand-900">{billing.sisa > 0 ? formatRupiah(billing.sisa) : "Lunas"}</dd>
+                </div>
+              </dl>
+            </Card>
+
+            {order.metodePengiriman && (
+              <Card>
+                <CardHeader title="Pengiriman" />
+                <div className="space-y-1.5 px-4 py-4 text-sm sm:px-5">
+                  <p className="font-bold text-sand-900">{METODE_PENGIRIMAN_LABEL[order.metodePengiriman]}</p>
+                  {order.metodePengiriman === "EKSPEDISI" && order.alamatPengiriman && <p className="whitespace-pre-wrap leading-6 text-sand-600">{order.alamatPengiriman}</p>}
+                  {order.metodePengiriman === "SHOPEE" && campaign.linkCheckoutShopee && (
+                    <>
+                      <p className="leading-6 text-sand-600">Checkout juga di Shopee supaya pesanan bisa dikirim.</p>
+                      <a href={campaign.linkCheckoutShopee} target="_blank" rel="noopener noreferrer" className="inline-block font-bold text-brand-700 hover:text-brand-900">Buka Shopee</a>
+                    </>
+                  )}
+                </div>
+              </Card>
+            )}
+
+            {history.length > 0 && (
+              <Card>
+                <CardHeader title="Riwayat pembayaran" />
+                <ul className="divide-y divide-sand-100">
+                  {history.map((item) => {
+                    const status = PAYMENT_STATUS[item.status] ?? { label: item.status, tone: "muted" as const };
+                    return (
+                      <li key={item.id} className="flex items-start justify-between gap-3 px-4 py-3 text-sm sm:px-5">
+                        <div className="min-w-0">
+                          <p className="font-bold text-sand-900">{item.title}</p>
+                          <p className="text-xs leading-5 text-sand-500">{item.detail}</p>
+                          {item.deadline && <p className="text-xs leading-5 text-sand-500">Bayar sebelum {formatTanggal(item.deadline)}</p>}
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1"><strong className="tabular-nums text-sand-900">{formatRupiah(item.amount)}</strong><Pill tone={status.tone}>{status.label}</Pill></div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
+            )}
+          </aside>
         </div>
 
-        <p className="text-center text-xs text-sand-400">
-          Halaman ini hanya untuk melihat status. Untuk perubahan, hubungi
-          penjual. Jangan bagikan tautan ini ke orang lain.
+        <p className="text-sm leading-6 text-sand-500">
+          Link halaman ini khusus untuk pesanan Anda, jadi jangan dibagikan.
+          {!session && <> Punya akun? <Link href="/account" className="font-bold text-brand-700 hover:text-brand-900">Lihat semua pesanan</Link>.</>}
         </p>
       </main>
 
       {adaTagihan && (
         <MobileActionBar
-          label={lanjutGateway ? "Menunggu pembayaran" : bisaLunasSebagian ? "Sisa pelunasan" : campaign.paymentScheme === "DP_PELUNASAN" ? "DP yang perlu dibayar" : "Tagihan"}
+          label={lanjutGateway ? "Menunggu pembayaran" : dueLabel}
           value={formatRupiah(tagihanAktif)}
-          action={lanjutGateway ? "Lihat cara bayar" : "Bayar sekarang"}
+          action={lanjutGateway ? "Lihat cara bayar" : "Bayar"}
           targetId="bayar"
         />
       )}
       <PublicFooter />
     </div>
   );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return <div className="flex items-baseline justify-between gap-4"><dt className="text-sand-600">{label}</dt><dd className="font-bold tabular-nums text-sand-900">{value}</dd></div>;
 }

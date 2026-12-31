@@ -1,101 +1,70 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { SerahinMark } from "@/components/brand";
+import { SerahinLogo } from "@/components/brand";
+import { PageIcon } from "@/components/page";
 import { PublicFooter } from "@/components/PublicFooter";
-import { IconSprite, Icon } from "@/components/revamp/IconSprite";
+import { IconSprite } from "@/components/revamp/IconSprite";
 
-/**
- * Shell auth bersama — dipakai Admin (/login), Buyer
- * (login/register/activate/forgot/reset-password), dan Seller
- * (seller/login). Campuran dua model (lihat catatan panjang di
- * revamp.css bagian "Auth pages"): kartu putih + pita aksen di puncak
- * sendirian di mobile, ditambah panel brand dekoratif di kiri khusus
- * desktop/tablet ≥900px. Panel kiri murni dekoratif (aria-hidden,
- * tanpa logo sendiri) supaya logo tetap satu-satunya instance di
- * DOM — logo dobel pernah jadi bug saat kolom kiri ditumpuk di mobile.
- * <AuthForm> (fields, submit, validasi, Google sign-in) dirender apa
- * adanya lewat {children} — TIDAK direstyle di sini, lihat AuthForm.tsx.
- */
+const SIDE = {
+  buyer: { image: "/revamp/hero-buyer.webp", title: "Pesan sekarang, pantau sampai barang tiba.", copy: "Tagihan, pembayaran, dan pengiriman semua pesanan Anda ada di satu akun.", back: { href: "/catalog", label: "Kembali belanja" } },
+  seller: { image: "/revamp/girl-seller-img.webp", title: "Kelola pre-order dari satu tempat.", copy: "Pesanan, pembayaran, dan produksi tercatat rapi tanpa spreadsheet.", back: { href: "/", label: "Kembali ke beranda" } },
+  admin: { image: null, title: "Panel pengelola Serahin", copy: "Khusus tim internal.", back: { href: "/", label: "Kembali ke beranda" } },
+} as const;
+
+/** Kerangka halaman masuk, daftar, aktivasi, dan atur ulang kata sandi untuk ketiga peran. */
 export function AuthShell({
   title,
   copy,
+  audience = "buyer",
+  legal = false,
   children,
 }: {
   title: ReactNode;
   copy: string;
+  audience?: keyof typeof SIDE;
+  /** Kalimat persetujuan kebijakan di bawah form masuk. */
+  legal?: boolean;
   children: ReactNode;
 }) {
+  const side = SIDE[audience];
   return (
-    <div
-      className="rv-scope js is-ready flex min-h-full flex-1 flex-col"
-      style={{ background: "#e4f0e2" }}
-    >
+    <div className="flex min-h-full flex-1 flex-col bg-cream-soft">
       <IconSprite />
-      <main className="auth">
-        <aside className="auth__media" aria-hidden="true">
-          <span className="auth__media-grid" />
-          <span className="auth__media-glow" />
-          <div className="auth__media-copy">
-            <h2 className="auth__media-title">Kelola pre-order dari satu tempat yang rapi.</h2>
-            <p className="auth__media-lead">Kampanye, pembayaran, dan pengiriman tersusun dalam satu alur — tanpa spreadsheet dan chat yang tercecer.</p>
-          </div>
-          <div className="auth__media-stats">
-            <div className="auth__media-stat">
-              <span className="auth__media-stat-icon"><Icon name="check" /></span>
-              <span>
-                <span className="auth__media-stat-value">Real-time</span>
-                <span className="auth__media-stat-label">Status pesanan terpantau</span>
-              </span>
-            </div>
-            <div className="auth__media-stat">
-              <span className="auth__media-stat-icon"><Icon name="wallet" /></span>
-              <span>
-                <span className="auth__media-stat-value">Fleksibel</span>
-                <span className="auth__media-stat-label">DP &amp; pelunasan</span>
-              </span>
-            </div>
+      <main className="dashboard-main mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-2 lg:py-8">
+        <aside aria-hidden="true" className={`relative hidden min-h-[36rem] overflow-hidden rounded-3xl lg:block ${side.image ? "bg-brand-200" : "bg-gradient-to-br from-sun-200 via-sun-300 to-sun-400"}`}>
+          {side.image && (
+            <>
+              <Image src={side.image} alt="" fill sizes="(min-width: 1024px) 36rem, 1px" className="object-cover" />
+              <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-brand-900 via-brand-900/70 to-transparent" />
+            </>
+          )}
+          <div className={`absolute inset-x-0 bottom-0 p-8 ${side.image ? "text-white" : "text-sand-900"}`}>
+            <p className="font-head max-w-md text-3xl font-bold leading-tight">{side.title}</p>
+            <p className={`mt-2 max-w-md text-base leading-7 ${side.image ? "text-white/85" : "text-sand-800"}`}>{side.copy}</p>
           </div>
         </aside>
 
-        <section className="auth__panel" aria-labelledby="auth-title">
-          <div className="auth__inner">
-            <div className="bg-serahin-ribbon h-1.5 w-full" aria-hidden="true" />
-            <div className="auth__card-body">
-              <Link className="auth__brand" href="/" aria-label="Serahin — ke beranda" data-step style={{ "--i": 0 } as React.CSSProperties}>
-                <SerahinMark className="h-14 w-14" />
-              </Link>
-
-              <Link className="auth__back" href="/" data-step style={{ "--i": 0 } as React.CSSProperties}>
-                <Icon name="arrow" />Kembali ke Beranda
-              </Link>
-
-              <h1 className="auth__title auth__title--first" id="auth-title" data-step style={{ "--i": 1 } as React.CSSProperties}>
-                {title}
-              </h1>
-              <p className="lead" style={{ margin: "-16px 0 20px", textAlign: "center" }} data-step>{copy}</p>
-
+        <section className="flex flex-col" aria-labelledby="auth-title">
+          <div className="flex items-center justify-between gap-4">
+            <SerahinLogo href="/" size="sm" />
+            <Link href={side.back.href} className="inline-flex min-h-10 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-900"><PageIcon name="back" className="h-4 w-4" />{side.back.label}</Link>
+          </div>
+          <div className="mx-auto my-auto w-full max-w-md py-6 lg:py-10">
+            <div className="rounded-2xl border border-sand-200 bg-white p-5 shadow-sm sm:p-8">
+              <h1 id="auth-title" className="text-2xl font-extrabold tracking-tight text-sand-900 sm:text-[1.75rem] sm:leading-9">{title}</h1>
+              <p className="mb-6 mt-1.5 text-sm leading-6 text-sand-600">{copy}</p>
               {children}
-
-              <p className="auth__legal" data-step style={{ "--i": 12 } as React.CSSProperties}>
-                Dengan masuk, Anda menyetujui <Link href="/terms">Syarat &amp; Ketentuan</Link> dan <Link href="/privacy">Kebijakan Privasi</Link> Serahin.
-              </p>
             </div>
+            {legal && (
+              <p className="mt-4 text-center text-sm leading-6 text-sand-500">
+                Dengan masuk, Anda menyetujui <Link href="/terms" className="font-semibold text-sand-700 underline underline-offset-2">Syarat &amp; Ketentuan</Link> dan <Link href="/privacy" className="font-semibold text-sand-700 underline underline-offset-2">Kebijakan Privasi</Link>.
+              </p>
+            )}
           </div>
         </section>
       </main>
       <PublicFooter />
     </div>
-  );
-}
-
-/** "Masuk sebagai <AuthWord>Buyer</AuthWord>" — kata beraksen hijau + garis bawah swoosh. */
-export function AuthWord({ children }: { children: ReactNode }) {
-  return (
-    <span className="auth__word">
-      <span>{children}</span>
-      <svg className="auth__swoosh" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M3 11C35 4 80 3 117 9" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-      </svg>
-    </span>
   );
 }

@@ -1,7 +1,8 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { api, ApiError } from "@/lib/api";
-import { SerahinLogo } from "@/components/brand";
+import { BuyerHeader } from "@/components/buyer/BuyerHeader";
+import { PageIcon } from "@/components/page";
+import { LinkButton } from "@/components/ui";
 import { PublicFooter } from "@/components/PublicFooter";
 import { ConversionEvent } from "@/components/ConversionEvent";
 
@@ -49,80 +50,26 @@ export default async function PaymentReturnPage({
   const paid = result?.status === "PAID";
   const failed = result?.status === "EXPIRED" || result?.status === "FAILED";
 
-  const { judul, pesan, tone } = paid
-    ? {
-        judul: "Pembayaran berhasil",
-        pesan:
-          "Terima kasih! Pembayaran Anda sudah kami terima dan pesanan otomatis diperbarui.",
-        tone: "emerald" as const,
-      }
+  const view = paid
+    ? { title: "Pembayaran berhasil", copy: "Terima kasih. Pesanan Anda sudah diperbarui.", icon: "check" as const, tone: "bg-brand-100 text-brand-700" }
     : failed
-      ? {
-          judul: "Pembayaran tidak selesai",
-          pesan:
-            "Pembayaran gagal atau tautannya kedaluwarsa. Anda bisa mengulang pembayaran dari halaman pesanan.",
-          tone: "rose" as const,
-        }
-      : {
-          judul: "Pembayaran sedang diproses",
-          pesan:
-            "Kami belum menerima konfirmasi dari penyedia pembayaran. Ini biasanya hanya sebentar — buka halaman pesanan Anda untuk memeriksa lagi.",
-          tone: "amber" as const,
-        };
-
-  const toneRing = {
-    emerald: "ring-emerald-200 bg-emerald-50 text-emerald-800",
-    rose: "ring-rose-200 bg-rose-50 text-rose-800",
-    amber: "ring-amber-200 bg-amber-50 text-amber-800",
-  }[tone];
+      ? { title: "Pembayaran belum berhasil", copy: "Waktu bayar habis atau pembayaran ditolak. Anda bisa mencoba lagi dari halaman pesanan.", icon: "alert" as const, tone: "bg-rose-100 text-rose-700" }
+      : { title: "Pembayaran sedang diperiksa", copy: "Biasanya hanya beberapa menit. Buka halaman pesanan untuk melihat hasilnya.", icon: "clock" as const, tone: "bg-sun-100 text-sun-900" };
 
   return (
-    <div className="bg-serahin-dots relative min-h-full py-10">
+    <div className="flex min-h-full flex-1 flex-col bg-cream-soft">
       <ConversionEvent name={paid ? "payment_paid" : failed ? "payment_failed" : "payment_pending"} />
-      <div
-        aria-hidden="true"
-        className="bg-serahin-sunburst pointer-events-none absolute inset-x-0 top-0 h-72"
-      />
-      <div className="relative mx-auto max-w-md space-y-6 px-4">
-        <div className="flex flex-col items-center text-center">
-          <SerahinLogo size="md" layout="stacked" />
-        </div>
-
-        <div className="overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-lg">
-          <div aria-hidden="true" className="bg-serahin-ribbon h-1.5 w-full" />
-          <div className="space-y-4 p-6 text-center">
-            <h1 className="text-xl font-extrabold tracking-tight text-sand-900">
-              {judul}
-            </h1>
-            <p
-              className={`rounded-xl px-4 py-3 text-sm ring-1 ring-inset ${toneRing}`}
-            >
-              {pesan}
-            </p>
-            {errorMsg && (
-              <p className="text-xs text-sand-500">{errorMsg}</p>
-            )}
-
-            <div className="flex flex-col gap-2 pt-2">
-              {orderToken ? (
-                <Link
-                  href={`/portal/${orderToken}`}
-                  className="inline-flex w-full items-center justify-center rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-brand hover:bg-brand-700"
-                >
-                  Lihat status pesanan
-                </Link>
-              ) : (
-                <p className="text-xs text-sand-500">
-                  Buka kembali tautan pantau pesanan yang Anda terima untuk
-                  memeriksa status.
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <PublicFooter />
-      </div>
+      <BuyerHeader />
+      <main className="dashboard-main mx-auto w-full max-w-lg flex-1 px-4 py-8 sm:py-12">
+        <section className="rounded-3xl border border-sand-200 bg-gradient-to-br from-brand-50 via-white to-sun-50 p-6 text-center shadow-sm sm:p-8">
+          <span className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${view.tone}`}><PageIcon name={view.icon} className="h-7 w-7" /></span>
+          <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-sand-900">{view.title}</h1>
+          <p className="mt-2 text-sm leading-6 text-sand-600">{view.copy}</p>
+          {errorMsg && <p className="mt-2 text-sm text-sand-500">{errorMsg}</p>}
+          <LinkButton href={orderToken ? `/portal/${orderToken}` : "/account"} className="mt-6 min-h-12 w-full text-base">Lihat pesanan</LinkButton>
+        </section>
+      </main>
+      <PublicFooter />
     </div>
   );
 }
