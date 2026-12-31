@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <PublicPageShell
-      eyebrow={`Legal · Versi ${publicSite.policyVersion}`}
+      note={`Versi ${publicSite.policyVersion}`}
       title="Syarat dan Ketentuan"
       intro="Berlaku 10 September 2026. Ketentuan ini mengatur penggunaan Serahin dan pemesanan produk melalui kampanye pre-order."
     >

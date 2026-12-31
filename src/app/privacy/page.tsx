@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <PublicPageShell
-      eyebrow={`Legal · Versi ${publicSite.policyVersion}`}
+      note={`Versi ${publicSite.policyVersion}`}
       title="Kebijakan Privasi"
       intro="Berlaku 10 September 2026. Kebijakan ini menjelaskan pemrosesan data ketika Anda menggunakan katalog, membuat pesanan, melakukan pembayaran, atau menghubungi Serahin."
     >

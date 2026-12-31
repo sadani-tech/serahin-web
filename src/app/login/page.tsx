@@ -11,15 +11,16 @@ export default async function LoginPage({
   const callbackUrl = params.callbackUrl ?? "/dashboard";
 
   return (
-    <AuthShell title="Masuk ke Panel Admin" copy="Akses internal untuk mengelola dan mengawasi operasional platform Serahin.">
+    <AuthShell audience="admin" title="Masuk ke panel Admin" copy="Khusus tim internal Serahin.">
       <AuthForm
         action={loginAction}
         hidden={{ callbackUrl }}
         submit="Masuk"
         fields={[
-          { name: "email", label: "Email", type: "email", autoComplete: "email", placeholder: "admin@serahin.id" },
+          { name: "email", label: "Email", type: "email", autoComplete: "email" },
           { name: "password", label: "Kata sandi", type: "password", autoComplete: "current-password" },
         ]}
+        footer={{ text: "Bukan tim Serahin?", href: "/seller/login", label: "Masuk sebagai Seller" }}
       />
     </AuthShell>
   );

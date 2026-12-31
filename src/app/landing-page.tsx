@@ -4,7 +4,7 @@ import { LandingView } from "@/components/revamp/LandingView";
 
 export const metadata: Metadata = {
   title: "Serahin — Kelola Pre-Order dalam Satu Alur",
-  description: "Kelola kampanye PO, pesanan, pembayaran, produksi, dan pengalaman pembeli dalam satu tempat yang rapi.",
+  description: "Kelola Batch PO, pesanan, pembayaran, produksi, dan pengalaman pembeli dalam satu tempat yang rapi.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
