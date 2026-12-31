@@ -94,6 +94,7 @@ export default async function CatalogPage({
     ),
   ]);
   const catalog = catalogResult.data;
+  const selectedStore = params.seller ? catalog?.filters.sellers.find((seller) => seller.slug === params.seller) : undefined;
   const hasFilter = Boolean(params.campaign || params.seller || params.category || params.q || (params.sort && params.sort !== "default"));
   const resetHref = showClosed ? "/catalog?status=closed" : "/catalog";
 
@@ -118,7 +119,7 @@ export default async function CatalogPage({
       <main id="main" className="dashboard-main mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6 lg:py-8">
         <PageHeader
           title={showClosed ? "Batch PO yang sudah ditutup" : "Belanja pre-order"}
-          description={showClosed ? "Bisa dilihat sebagai referensi, tetapi belum bisa dipesan lagi." : "Pesan sebelum Batch PO ditutup, lalu pantau sampai barang dikirim."}
+          description={<>{showClosed ? "Bisa dilihat sebagai referensi, tetapi belum bisa dipesan lagi." : "Pesan sebelum Batch PO ditutup, lalu pantau sampai barang dikirim."} <Link href="/store" className="whitespace-nowrap font-bold text-brand-700 hover:underline">Lihat daftar toko</Link></>}
           actions={<Tabs label="Status Batch PO" items={[
             { href: statusHref(params, "open"), label: "Sedang dibuka", active: !showClosed },
             { href: statusHref(params, "closed"), label: "Sudah ditutup", active: showClosed },
@@ -151,6 +152,13 @@ export default async function CatalogPage({
             </nav>
           )}
         </div>
+
+        {selectedStore && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-sand-200 bg-white px-4 py-3 shadow-sm">
+            <p className="text-sm text-sand-600">Menampilkan produk dari <b className="text-sand-900">{selectedStore.label}</b>.</p>
+            <LinkButton href={`/store/${selectedStore.slug}`} variant="secondary">Kunjungi toko</LinkButton>
+          </div>
+        )}
 
         <ToastFeedback error={catalogResult.error} />
 

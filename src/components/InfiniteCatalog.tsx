@@ -107,7 +107,7 @@ function ProductCard({ card: { campaign, variant }, role, closed, storefront }: 
         {variant.label && <span className="absolute left-2.5 top-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-sun-300 px-2.5 py-1 text-xs font-bold text-sand-900">{variant.label}</span>}
       </Link>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <p className="truncate text-xs text-sand-500">{storefront ? campaign.namaProduk : `${campaign.seller.businessName} · ${campaign.namaProduk}`}</p>
+        <p className="truncate text-xs text-sand-500">{!storefront && <><Link href={`/store/${campaign.seller.slug}`} className="-my-1.5 inline-block py-1.5 font-bold text-sand-700 hover:text-brand-700 hover:underline">{campaign.seller.businessName}</Link> · </>}{campaign.namaProduk}</p>
         <h3 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-sand-900 sm:text-base"><Link href={detailHref} className="hover:text-brand-700">{variant.namaVarian}</Link></h3>
         <UnitPrice price={variant.harga} resellerPrice={closed ? null : variant.hargaReseller} />
         {promo && <p className="mt-1 text-xs font-bold text-accent-700">{promo}</p>}
