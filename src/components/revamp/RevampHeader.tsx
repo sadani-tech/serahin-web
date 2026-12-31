@@ -47,7 +47,7 @@ export function RevampHeader({
 
   const accountHref = !loggedIn ? "/account/login" : role === "BUYER" ? "/account" : role === "SELLER" ? "/seller/dashboard" : "/dashboard";
 
-  const accountLabel = !loggedIn ? "Masuk" : role === "BUYER" ? "Pesanan saya" : "Buka dashboard";
+  const accountLabel = !loggedIn ? "Masuk" : role === "BUYER" ? "Pesanan" : "Buka dashboard";
 
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`} data-header>

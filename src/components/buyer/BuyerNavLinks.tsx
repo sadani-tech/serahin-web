@@ -8,8 +8,7 @@ const STORES = { href: "/store", label: "Toko", active: (path: string) => path =
 const BUYER_LINKS = [
   SHOP,
   STORES,
-  { href: "/account", label: "Pesanan", active: (path: string) => path === "/account" || path.startsWith("/account/orders") || path.startsWith("/portal") },
-  { href: "/account/checkout-groups", label: "Checkout gabungan", active: (path: string) => path.startsWith("/account/checkout-groups") },
+  { href: "/account", label: "Pesanan", active: (path: string) => path === "/account" || path.startsWith("/account/orders") || path.startsWith("/account/checkout-groups") || path.startsWith("/portal") },
   { href: "/account/reseller", label: "Reseller", active: (path: string) => path.startsWith("/account/reseller") },
 ];
 const GUEST_LINKS = [SHOP, STORES, { href: "/contact", label: "Bantuan", active: () => false }];

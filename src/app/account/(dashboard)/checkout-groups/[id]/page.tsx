@@ -39,7 +39,7 @@ export default async function CheckoutGroupDetailPage({ params }: { params: Prom
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
-      <PageHeader back={{ href: "/account/checkout-groups", label: "Checkout gabungan" }} title={`${group.orders.length} pesanan, satu transfer`} description={`Dibuat ${formatTanggal(group.createdAt)}`} badge={<Pill tone={status.tone}>{status.label}</Pill>} />
+      <PageHeader back={{ href: "/account/checkout-groups", label: "Bayar sekaligus" }} title={`${group.orders.length} pesanan, satu transfer`} description={`Dibuat ${formatTanggal(group.createdAt)}`} badge={<Pill tone={status.tone}>{status.label}</Pill>} />
 
       {group.status === "REJECTED" && <Notice tone="danger">Bukti transfer ditolak{group.rejectionReason ? `: ${group.rejectionReason}` : "."} Kirim ulang bukti yang benar di bawah.</Notice>}
       {group.status === "PENDING_VERIFICATION" && <Notice>Seller sedang memeriksa bukti transfer Anda. {group.paymentProofFile && <ProofViewerButton url={group.paymentProofFile} className="font-bold text-brand-700 hover:text-brand-900" />}</Notice>}

@@ -6,7 +6,6 @@ import { PageHeader, PageIcon } from "@/components/page";
 import { AvatarForm, ProfileForms } from "./ProfileForms";
 
 const ACCOUNT_LINKS = [
-  { href: "/account/checkout-groups", label: "Checkout gabungan" },
   { href: "/account/reseller", label: "Reseller" },
   { href: "/contact", label: "Bantuan dan kontak" },
   { href: "/refund-policy", label: "Kebijakan pengembalian dana" },
@@ -19,7 +18,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   ]);
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
-      <PageHeader title="Akun saya" />
+      <PageHeader title="Akun" />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[21rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start">
       <AvatarForm name={profile.name} email={profile.email} avatarUrl={profile.avatarUrl} />
       <div className="min-w-0 space-y-5 lg:row-span-2"><ProfileForms profile={profile} callbackUrl={callbackUrl} /></div>

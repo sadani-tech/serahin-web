@@ -118,7 +118,7 @@ export default async function CatalogPage({
       <BuyerHeader />
       <main id="main" className="dashboard-main mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6 lg:py-8">
         <PageHeader
-          title={showClosed ? "Batch PO yang sudah ditutup" : "Belanja pre-order"}
+          title={showClosed ? "Batch PO yang sudah ditutup" : "Belanja"}
           description={<>{showClosed ? "Bisa dilihat sebagai referensi, tetapi belum bisa dipesan lagi." : "Pesan sebelum Batch PO ditutup, lalu pantau sampai barang dikirim."} <Link href="/store" className="whitespace-nowrap font-bold text-brand-700 hover:underline">Lihat daftar toko</Link></>}
           actions={<Tabs label="Status Batch PO" items={[
             { href: statusHref(params, "open"), label: "Sedang dibuka", active: !showClosed },

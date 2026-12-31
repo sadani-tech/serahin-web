@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { api } from "@/lib/api";
+import { formatRupiah } from "@/lib/format";
 import { Card, EmptyState, LinkButton } from "@/components/ui";
-import { PageHeader, Tabs } from "@/components/page";
+import { PageHeader, PageIcon, Tabs } from "@/components/page";
 import type { BuyerBilling } from "@/lib/buyer-order";
 import { MoreBuyerOrders, OrderCard } from "./MoreBuyerOrders";
 
@@ -38,12 +40,16 @@ const FILTERS = [
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const query = await searchParams;
   const status = FILTERS.find((item) => item.key === query.status)?.key ?? "ALL";
-  const data = await api.get<Dashboard>("/buyer/dashboard", { page: 1, limit: 10, statusGroup: status === "ALL" ? undefined : status });
+  const [data, groups] = await Promise.all([
+    api.get<Dashboard>("/buyer/dashboard", { page: 1, limit: 10, statusGroup: status === "ALL" ? undefined : status }),
+    api.get<Array<{ id: string; status: string; orders: unknown[]; totalAmountTarget: number }>>("/buyer/checkout-groups"),
+  ]);
+  const unpaidGroups = groups.filter((group) => group.status === "AWAITING_PAYMENT" || group.status === "REJECTED");
   const active = FILTERS.find((item) => item.key === data.activeStatusGroup) ?? FILTERS[0];
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
-      <PageHeader title="Pesanan saya" />
+      <PageHeader title="Pesanan" />
       <Tabs
         label="Status pesanan"
         items={FILTERS.map((item) => ({
@@ -54,6 +60,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           quiet: item.key !== "TO_PAY",
         }))}
       />
+      {groups.length > 0 && (
+        <Link href={unpaidGroups.length === 1 ? `/account/checkout-groups/${unpaidGroups[0].id}` : "/account/checkout-groups"} className={`flex min-h-13 items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm sm:px-5 ${unpaidGroups.length ? "border-sun-300 bg-sun-50 hover:bg-sun-100" : "border-sand-200 bg-white hover:bg-sand-50"}`}>
+          <span className="min-w-0">
+            <b className="block text-sand-900">{unpaidGroups.length === 1 ? `Bayar ${unpaidGroups[0].orders.length} pesanan sekaligus` : unpaidGroups.length ? `${unpaidGroups.length} pembayaran sekaligus menunggu transfer` : "Pesanan yang dibayar sekaligus"}</b>
+            {unpaidGroups.length === 1 && <span className="text-sand-600">Satu transfer {formatRupiah(unpaidGroups[0].totalAmountTarget)}</span>}
+          </span>
+          <PageIcon name="arrow" className="h-4 w-4 shrink-0 text-sand-500" />
+        </Link>
+      )}
       {data.orders.length > 0 ? (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">{data.orders.map((order) => <OrderCard key={order.id} order={order} />)}</div>
       ) : (
