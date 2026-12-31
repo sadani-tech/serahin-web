@@ -291,7 +291,7 @@ export function DashboardSidebar({ role }: { role: "ADMIN" | "SELLER" }) {
                 const active = isActive(link.href, link.exact);
                 return (
                   <li key={link.href}>
-                    <Link href={link.href} className={`flex min-h-10 items-center gap-3 rounded-full px-3 text-sm font-bold transition ${active ? "bg-brand-600 text-white shadow-brand" : "text-sand-600 hover:bg-brand-50 hover:text-brand-700"}`}>
+                    <Link href={link.href} className={`nav-spin flex min-h-10 items-center gap-3 rounded-full px-3 text-sm font-bold transition ${active ? "bg-brand-600 text-white shadow-brand" : "text-sand-600 hover:bg-brand-50 hover:text-brand-700"}`}>
                       <span className={active ? "text-sun-300" : "text-sand-400"}>{link.icon}</span>
                       {link.label}
                     </Link>
@@ -508,7 +508,7 @@ export function BottomNav({ role }: { role?: "ADMIN" | "BUYER" | "SELLER" }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`flex flex-1 flex-col items-center gap-0.5 pb-2 pt-1.5 text-[11px] font-bold transition-colors ${
+                className={`nav-spin flex flex-1 flex-col items-center gap-0.5 pb-2 pt-1.5 text-[11px] font-bold transition-colors ${
                   active ? "text-brand-700" : "text-sand-500"
                 }`}
               >

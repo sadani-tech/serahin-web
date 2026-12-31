@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { CartIcon } from "@/components/brand";
 import { QuantityStepper } from "@/components/buyer/QuantityStepper";
 import { UnitPrice } from "@/components/buyer/UnitPrice";
@@ -13,6 +12,7 @@ import { ImagePreviewModal } from "@/components/ImagePreviewModal";
 import { useCart } from "@/components/CartProvider";
 import { useToast } from "@/components/Toast";
 import { Button, Select } from "@/components/ui";
+import { useNavLoading } from "@/hooks/useNavLoading";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import type { PublicProduct } from "@/lib/public-product";
 import { pickPricing, promoCanWin, promoText } from "@/lib/quantity-promo";
@@ -36,7 +36,7 @@ export function ProductDetailClient({
   role?: string;
   description?: ReactNode;
 }) {
-  const router = useRouter();
+  const { navigate } = useNavLoading();
   const available = product.variants.filter((variant) => variant.offering);
   const initialVariant = available.find((variant) => variant.id === initialVariantId);
   const [variantId, setVariantId] = useState(
@@ -100,7 +100,7 @@ export function ProductDetailClient({
       sizes: variant.sizes,
     });
     if (!ok) return;
-    if (goToCheckout) router.push("/cart?checkout=1");
+    if (goToCheckout) navigate("/cart?checkout=1");
   }
 
   async function share() {
