@@ -11,8 +11,7 @@ import { UnitPrice } from "@/components/buyer/UnitPrice";
 import { SHOP_SEARCH_INPUT, SHOP_SELECT, ShopFilterRow } from "@/components/buyer/ShopFilterRow";
 import { FileUploadField } from "@/components/FileUploadField";
 import { withUploadGuard } from "@/lib/upload";
-import { ProductImage } from "@/components/ProductImage";
-import { ProductThumb } from "@/components/ProductThumb";
+import { GRID_PHOTO_SIZES, ProductThumb } from "@/components/ProductThumb";
 import { VariantThumbs } from "@/components/buyer/VariantThumbs";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
 import { formatRupiah } from "@/lib/format";
@@ -574,10 +573,10 @@ export function PublicOrderForm({
                   <div className={`relative aspect-square bg-sand-100 ${habis ? "opacity-60" : ""}`}>
                     {images.length ? (
                       <button type="button" onClick={() => setPreview({ images, title: v.namaVarian, start: activeImageIndex })} className="block h-full w-full" aria-label={`Perbesar gambar ${activeImageIndex + 1} ${v.namaVarian}`}>
-                        <ProductImage key={gambarUtama} src={gambarUtama} alt={`${v.namaVarian} gambar ${activeImageIndex + 1}`} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
+                        <ProductThumb key={gambarUtama} size={400} sizes={GRID_PHOTO_SIZES} src={gambarUtama} alt={`${v.namaVarian} gambar ${activeImageIndex + 1}`} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
                       </button>
                     ) : (
-                      <ProductImage src={gambarUtama} alt={v.namaVarian} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
+                      <ProductThumb size={400} sizes={GRID_PHOTO_SIZES} src={gambarUtama} alt={v.namaVarian} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
                     )}
                     {v.label && <span className="pointer-events-none absolute left-2.5 top-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-sun-300 px-2.5 py-1 text-xs font-bold text-sand-900">{v.label}</span>}
                     {images.length > 1 && (

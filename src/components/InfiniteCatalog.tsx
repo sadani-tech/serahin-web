@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CatalogQuickAdd } from "@/components/CatalogQuickAdd";
 import { UnitPrice } from "@/components/buyer/UnitPrice";
 import { VariantName, VariantThumbs } from "@/components/buyer/VariantThumbs";
-import { ProductImage } from "@/components/ProductImage";
+import { GRID_PHOTO_SIZES, ProductThumb } from "@/components/ProductThumb";
 import { Button, LinkButton } from "@/components/ui";
 import { cardKey, type CatalogCard, type CatalogCardsPage } from "@/lib/catalog-cards";
 import { formatTanggalPendek } from "@/lib/format";
@@ -107,7 +107,7 @@ function ProductCard({ card: { campaign, variant }, role, closed, storefront }: 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-sm transition hover:border-sand-300 hover:shadow-md">
       <Link href={detailHref} tabIndex={-1} aria-hidden="true" className="relative block aspect-square overflow-hidden bg-sand-100">
-        <ProductImage key={image} src={image} alt={variant.namaVarian} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" iconClassName="h-12 w-12" />
+        <ProductThumb key={image} size={400} sizes={GRID_PHOTO_SIZES} src={image} alt={variant.namaVarian} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" iconClassName="h-12 w-12" />
         {variant.label && <span className="absolute left-2.5 top-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-sun-300 px-2.5 py-1 text-xs font-bold text-sand-900">{variant.label}</span>}
         <VariantName>{picked}</VariantName>
       </Link>
