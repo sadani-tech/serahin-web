@@ -7,7 +7,7 @@ import { ChoiceGroup } from "@/components/buyer/ChoiceGroup";
 import { QuantityStepper } from "@/components/buyer/QuantityStepper";
 import { UnitPrice } from "@/components/buyer/UnitPrice";
 import { PageIcon } from "@/components/page";
-import { ProductImage } from "@/components/ProductImage";
+import { ProductThumb } from "@/components/ProductThumb";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
 import { useCart } from "@/components/CartProvider";
 import { useToast } from "@/components/Toast";
@@ -112,7 +112,7 @@ export function ProductDetailClient({
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
       <div className="space-y-3 lg:sticky lg:top-[5.5rem]">
         <button type="button" className="relative block aspect-square w-full overflow-hidden rounded-2xl border border-sand-200 bg-white" onClick={() => images.length && setPreview(true)} aria-label={images.length ? "Perbesar foto produk" : "Belum ada foto produk"}>
-          <ProductImage key={image} src={image} alt={product.name} className="h-full w-full object-cover" iconClassName="h-20 w-20" />
+          <ProductThumb key={image} size={640} sizes="(min-width: 1024px) 560px, 100vw" src={image} alt={product.name} className="h-full w-full object-cover" iconClassName="h-20 w-20" />
           {images.length > 1 && <span className="absolute bottom-3 right-3 rounded-full bg-sand-900/60 px-2.5 py-1 text-xs font-bold tabular-nums text-white">{Math.min(imageIndex, images.length - 1) + 1}/{images.length}</span>}
         </button>
         {images.length > 1 && (
@@ -120,7 +120,7 @@ export function ProductDetailClient({
             {images.map((src, index) => (
               <li key={src} className="shrink-0">
                 <button type="button" onClick={() => setImageIndex(index)} aria-label={`Lihat foto ${index + 1}`} aria-pressed={index === imageIndex} className={`h-16 w-16 overflow-hidden rounded-xl border-2 bg-white ${index === imageIndex ? "border-brand-600" : "border-transparent hover:border-sand-300"}`}>
-                  <ProductImage src={src} alt="" className="h-full w-full object-cover" />
+                  <ProductThumb size={64} src={src} alt="" className="h-full w-full object-cover" />
                 </button>
               </li>
             ))}
