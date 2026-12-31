@@ -31,10 +31,10 @@ export default async function BuyerResellerPage() {
   const rows = (await api.get<BuyerReseller[]>("/buyer/resellers")).sort((a, b) => ORDER[a.status] - ORDER[b.status]);
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
-      <PageHeader title="Reseller" description="Toko yang memberi Anda harga khusus. Anda bisa menjadi reseller di banyak toko." />
+      <PageHeader title="Reseller" description="Toko yang memberi Anda harga khusus. Anda bisa menjadi reseller di banyak toko." actions={rows.length > 0 && <LinkButton href="/store" variant="secondary">Cari toko</LinkButton>} />
       <Card>
         {rows.length === 0 ? (
-          <EmptyState title="Anda belum menjadi reseller" description="Buka halaman toko, lalu pilih Ajukan jadi reseller. Toko juga bisa menunjuk Anda langsung." action={<LinkButton href="/catalog">Cari toko</LinkButton>} />
+          <EmptyState title="Anda belum menjadi reseller" description="Buka halaman toko, lalu pilih Ajukan jadi reseller. Toko juga bisa menunjuk Anda langsung." action={<LinkButton href="/store">Cari toko</LinkButton>} />
         ) : (
           <ul className="divide-y divide-sand-100">
             {rows.map((row) => {

@@ -12,7 +12,9 @@ type Props = {
   action: string;
   q?: string;
   placeholder: string;
-  selects: FilterSelect[];
+  /** Kosong = hanya pencarian. */
+  selects?: FilterSelect[];
+  searchLabel?: string;
   /** Filter lain di URL yang harus ikut terbawa saat mencari. */
   keep?: Record<string, string | undefined>;
   resetHref?: string;
@@ -20,11 +22,11 @@ type Props = {
 
 export function CatalogFilters(props: Props) {
   // Isian mengikuti URL: pasang ulang saat URL berubah (reset, tombol Kembali).
-  const key = JSON.stringify([props.q, props.selects.map((select) => select.value)]);
+  const key = JSON.stringify([props.q, props.selects?.map((select) => select.value)]);
   return <FilterForm key={key} {...props} />;
 }
 
-function FilterForm({ action, q, placeholder, selects, keep = {}, resetHref }: Props) {
+function FilterForm({ action, q, placeholder, selects = [], searchLabel = "Cari produk", keep = {}, resetHref }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [search, setSearch] = useState(q ?? "");
@@ -43,9 +45,9 @@ function FilterForm({ action, q, placeholder, selects, keep = {}, resetHref }: P
       <ShopFilterRow
         active={active}
         label={selects.length > 1 ? "Filter" : "Urutkan"}
-        search={<input type="search" name="q" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={120} placeholder={placeholder} aria-label="Cari produk" enterKeyHint="search" className={SHOP_SEARCH_INPUT} />}
+        search={<input type="search" name="q" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={120} placeholder={placeholder} aria-label={searchLabel} enterKeyHint="search" className={SHOP_SEARCH_INPUT} />}
       >
-        {selects.map((select) => (
+        {selects.length > 0 && <>{selects.map((select) => (
           <Select
             key={select.name}
             aria-label={select.label}
@@ -56,7 +58,7 @@ function FilterForm({ action, q, placeholder, selects, keep = {}, resetHref }: P
             {select.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </Select>
         ))}
-        {resetHref && <Link href={resetHref} scroll={false} className="inline-flex min-h-11 items-center justify-center px-2 text-sm font-bold text-brand-700 hover:underline">Hapus filter</Link>}
+        {resetHref && <Link href={resetHref} scroll={false} className="inline-flex min-h-11 items-center justify-center px-2 text-sm font-bold text-brand-700 hover:underline">Hapus filter</Link>}</>}
       </ShopFilterRow>
     </form>
   );

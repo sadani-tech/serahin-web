@@ -47,6 +47,7 @@ export default async function proxy(req: NextRequest) {
     pathname.startsWith("/po/") ||
     pathname.startsWith("/halaman/") ||
     pathname.startsWith("/payment/return") ||
+    pathname === "/store" ||
     pathname.startsWith("/store/") ||
     pathname.startsWith("/katalog/") ||
     pathname === "/katalog" ||
