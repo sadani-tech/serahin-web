@@ -106,7 +106,7 @@ const buttonStyles: Record<ButtonVariant, string> = {
 };
 
 const buttonBase =
-  "inline-flex min-h-[2.25rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-all duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:translate-y-0";
+  "inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-all duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:translate-y-0";
 
 function Spinner() {
   return (
