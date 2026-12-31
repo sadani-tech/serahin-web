@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ProductImage } from "@/components/ProductImage";
+import { ProductThumb } from "@/components/ProductThumb";
 import { MobileActionBar } from "@/components/mobile/MobileActionBar";
 import { useCart, type CartDraft } from "@/components/CartProvider";
 import { ToastFeedback } from "@/components/Toast";
@@ -240,7 +240,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
                 return (
                   <li key={JSON.stringify([item.variantId, item.selectedColor, item.selectedSize])} className="flex gap-3.5 px-4 py-4 sm:gap-4 sm:px-5">
                     <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-sand-100 sm:h-24 sm:w-24">
-                      <ProductImage key={image} src={image} alt={item.name} className="h-full w-full object-cover" />
+                      <ProductThumb key={image} size={96} src={image} alt={item.name} className="h-full w-full object-cover" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="sm:flex sm:items-start sm:justify-between sm:gap-4">

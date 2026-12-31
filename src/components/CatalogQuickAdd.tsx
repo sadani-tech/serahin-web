@@ -7,7 +7,7 @@ import { QuantityStepper } from "@/components/buyer/QuantityStepper";
 import { UnitPrice } from "@/components/buyer/UnitPrice";
 import { useCart } from "@/components/CartProvider";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
-import { ProductImage } from "@/components/ProductImage";
+import { ProductThumb } from "@/components/ProductThumb";
 import { useToast } from "@/components/Toast";
 import { Button } from "@/components/ui";
 import { WorkspaceDialog } from "@/components/ui/WorkspaceDialog";
@@ -86,7 +86,7 @@ function AddToCartSheet({ event, item, picked, onClose }: Props & { onClose: () 
     >
       <div className="flex gap-4">
         <button type="button" onClick={() => setPreview(true)} disabled={!image} aria-label="Perbesar foto" className="h-28 w-28 shrink-0 overflow-hidden rounded-xl border border-sand-200 bg-sand-100">
-          <ProductImage key={image} src={image} alt="" className="h-full w-full object-cover" iconClassName="h-10 w-10" />
+          <ProductThumb key={image} size={112} src={image} alt="" className="h-full w-full object-cover" iconClassName="h-10 w-10" />
         </button>
         <div className="min-w-0 self-center">
           <UnitPrice size="lg" price={item.price} resellerPrice={item.resellerPrice} />
