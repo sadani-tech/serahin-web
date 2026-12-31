@@ -4,19 +4,20 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { IconSprite, Icon } from "./IconSprite";
+import { RevampFooter } from "./RevampFooter";
 import { RevampHeader } from "./RevampHeader";
 import { usePageLoaded, useReveal, usePinnedSteps, usePinnedTestimonials, usePlayground } from "./hooks";
 
 const NAV_LINKS = [
   { href: "#kenapa", label: "Kenapa Serahin" },
   { href: "#fitur", label: "Fitur" },
-  { href: "#cara-kerja", label: "Cara Kerja" },
-  { href: "#testimonial", label: "Testimonial" },
+  { href: "#cara-kerja", label: "Cara kerja" },
+  { href: "#testimonial", label: "Testimoni" },
   { href: "#faq", label: "FAQ" },
 ];
 
 const MODULES = [
-  { icon: "/revamp/modules/mod-icon-kampanye.svg", label: "Kampanye" },
+  { icon: "/revamp/modules/mod-icon-kampanye.svg", label: "Batch PO" },
   { icon: "/revamp/modules/mod-icon-pesanan.svg", label: "Pesanan" },
   { icon: "/revamp/modules/mod-icon-pembayaran.svg", label: "Pembayaran" },
   { icon: "/revamp/modules/mod-icon-produksi.svg", label: "Produksi" },
@@ -44,24 +45,24 @@ const COMPARE = {
 };
 
 const FEATURES_SELLER = [
-  { icon: "f-kampanye", kicker: "Kampanye & Kuota", title: "Atur sekali, berjalan rapi", text: "Tentukan periode, varian, harga, warna, gambar, dan kuota dalam satu kampanye. Kuota aktif dihitung otomatis untuk membantu mencegah oversell.", img: "/revamp/fitur-seller-kampanye.webp" },
+  { icon: "f-kampanye", kicker: "Batch PO & Kuota", title: "Atur sekali, berjalan rapi", text: "Tentukan periode, varian, harga, warna, gambar, dan kuota dalam satu Batch PO. Kuota aktif dihitung otomatis untuk membantu mencegah oversell.", img: "/revamp/fitur-seller-kampanye.webp" },
   { icon: "f-pesanan", kicker: "Pesanan Terpusat", title: "Tetap terkendali saat order ramai", text: "Kelola pesanan multi-varian, status, pembatalan, dan riwayat buyer dari satu layar. Filter dan aksi massal mempercepat pekerjaan.", img: "/revamp/fitur-seller-pesanan-terpusat.webp" },
-  { icon: "f-dp", kicker: "DP & Pelunasan", title: "Skema pembayaran sesuai kebutuhanmu", text: "Pilih lunas langsung, DP persentase, atau DP nominal. Sisa tagihan mengikuti pembayaran yang sudah benar-benar terverifikasi.", img: "/revamp/fitur-seller-dp-pelunasan.webp" },
+  { icon: "f-dp", kicker: "DP & Pelunasan", title: "Skema pembayaran sesuai kebutuhan", text: "Pilih lunas langsung, DP persentase, atau DP nominal. Sisa tagihan mengikuti pembayaran yang sudah benar-benar terverifikasi.", img: "/revamp/fitur-seller-dp-pelunasan.webp" },
   { icon: "f-timeline", kicker: "Timeline Produksi", title: "Update tanpa harus dijelaskan", text: "Catat progres dari PO ditutup, produksi, siap kirim, hingga selesai. Riwayat status terbaca jelas oleh tim maupun buyer.", img: "/revamp/fitur-seller-timeline.webp" },
 ];
 
 const FEATURES_BUYER = [
-  { icon: "f-tanpa-akun", kicker: "Pesan Tanpa Akun", title: "Satu tautan, langsung pesan", text: "Pilih varian, isi data pengiriman, dan pesananmu langsung tercatat. Tidak perlu mendaftar atau mengingat kata sandi.", img: "/revamp/fitur-buyer-tanpa-akun.webp" },
+  { icon: "f-tanpa-akun", kicker: "Pesan dari satu tautan", title: "Pilih dulu, masuk belakangan", text: "Pilih produk dan jumlahnya langsung dari tautan Batch PO. Akun baru diperlukan saat membayar, dan pilihan Anda tetap tersimpan.", img: "/revamp/fitur-buyer-tanpa-akun.webp" },
   { icon: "f-portal", kicker: "Portal Pribadi", title: "Semua info pesanan di satu tempat", text: "Setiap pesanan punya tautan pribadi berisi rincian, status terbaru, dan sisa tagihan. Buka kapan saja dari ponsel.", img: "/revamp/fitur-buyer-portal-pribadi.webp" },
   { icon: "f-bukti", kicker: "Bukti Pembayaran", title: "Kirim bukti DP tanpa chat bolak-balik", text: "Unggah bukti transfer langsung dari portal. Status berubah begitu seller memverifikasi, dan sisa tagihan ikut diperbarui.", img: "/revamp/fitur-buyer-bukti-pembayaran.webp" },
   { icon: "f-progress", kicker: "Progres & Pengiriman", title: "Tahu progres tanpa harus bertanya", text: "Ikuti tahap produksi hingga pengiriman, lengkap dengan nomor resi saat paket sudah dalam perjalanan.", img: "/revamp/fitur-buyer-progress.webp" },
 ];
 
 const STEPS = [
-  { title: "Buat kampanye", text: "Isi produk, varian, kuota, harga, dan skema pembayaran." },
-  { title: "Bagikan link Pre-Order", text: "Sebarkan lewat Instagram, WhatsApp, atau kanal lain. Buyer bisa langsung memesan tanpa mendaftar." },
-  { title: "Pantau dari dashboard", text: "Verifikasi pembayaran, cek kuota, dan lihat tagihan dalam sekali pandang." },
-  { title: "Selesaikan dengan tenang", text: "Bagikan progres, catat pengiriman, dan tutup kampanye dengan riwayat yang tertata." },
+  { title: "Buat Batch PO", text: "Isi produk, varian, kuota, harga, dan skema pembayaran." },
+  { title: "Bagikan link Pre-Order", text: "Sebarkan lewat Instagram, WhatsApp, atau kanal lain. Buyer memilih produk dulu, lalu masuk saat membayar." },
+  { title: "Pantau dari dashboard", text: "Periksa pembayaran, cek kuota, dan lihat tagihan dalam sekali pandang." },
+  { title: "Selesaikan dengan tenang", text: "Bagikan progres, catat pengiriman, dan tutup Batch PO dengan riwayat yang tertata." },
 ];
 
 const TESTIMONIALS = [
@@ -73,9 +74,9 @@ const TESTIMONIALS = [
 
 const FAQS = [
   { q: "Serahin cocok untuk bisnis apa?", a: "Untuk semua penjualan berbasis pre-order, seperti fesyen, merchandise, kerajinan, atau produk batch lain yang memiliki periode, varian, dan kuota." },
-  { q: "Apakah buyer harus membuat akun?", a: "Tidak. Buyer cukup membuka tautan pre-order, memilih varian, dan mengisi data pengiriman. Setelah memesan, buyer mendapat tautan pribadi untuk memantau pesanannya." },
-  { q: "Apakah mendukung pembayaran DP?", a: "Ya. Kamu bisa memilih lunas langsung, DP persentase, atau DP nominal. Sisa tagihan dihitung otomatis dari pembayaran yang sudah terverifikasi." },
-  { q: "Bagaimana dengan notifikasi WhatsApp?", a: "Serahin menyiapkan pesan update yang bisa langsung kamu teruskan lewat WhatsApp, misalnya saat pembayaran terverifikasi atau produksi selesai. Buyer juga selalu bisa melihat status terbaru dari tautan pribadinya." },
+  { q: "Apakah buyer harus membuat akun?", a: "Ya, saat membayar. Buyer bebas melihat dan memilih produk tanpa akun, lalu masuk atau mendaftar untuk menyelesaikan pesanan. Semua pesanan, tagihan, dan statusnya terkumpul di akun itu." },
+  { q: "Apakah mendukung pembayaran DP?", a: "Ya. Anda bisa memilih lunas langsung, DP persentase, atau DP nominal. Sisa tagihan dihitung otomatis dari pembayaran yang sudah terverifikasi." },
+  { q: "Bagaimana dengan notifikasi WhatsApp?", a: "Serahin menyiapkan pesan update yang bisa langsung Anda teruskan lewat WhatsApp, misalnya saat pembayaran terverifikasi atau produksi selesai. Buyer juga selalu bisa melihat status terbaru dari tautan pribadinya." },
 ];
 
 const CHIPS: { text?: string; x: number; y: number; r: number; logo?: boolean }[] = [
@@ -84,7 +85,7 @@ const CHIPS: { text?: string; x: number; y: number; r: number; logo?: boolean }[
   { x: 0.455, y: 0.55, r: 0, logo: true },
   { text: "Bayar terverifikasi", x: 0.58, y: 0.3, r: 7 },
   { text: "DP fleksibel", x: 0.71, y: 0.72, r: 0 },
-  { text: "Buyer tanpa akun", x: 0.855, y: 0.3, r: 6 },
+  { text: "Status selalu jelas", x: 0.855, y: 0.3, r: 6 },
 ];
 
 export function LandingView({
@@ -108,18 +109,6 @@ export function LandingView({
   const [tab, setTab] = useState<0 | 1>(0);
   const [compareActive, setCompareActive] = useState<0 | 1>(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [subscribeState, setSubscribeState] = useState<"idle" | "error" | "ok">("idle");
-
-  function handleSubscribe(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const input = e.currentTarget.elements.namedItem("email") as HTMLInputElement;
-    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(input.value.trim());
-    setSubscribeState(ok ? "ok" : "error");
-    if (ok) {
-      e.currentTarget.reset();
-      setTimeout(() => setSubscribeState("idle"), 6000);
-    }
-  }
 
   const features = tab === 0 ? FEATURES_SELLER : FEATURES_BUYER;
 
@@ -160,29 +149,29 @@ export function LandingView({
               </span>
             </h1>
             <p className="hero__lead" data-reveal style={{ "--d": ".35s" } as React.CSSProperties}>
-              Dari kampanye dibuka sampai barang terkirim, semua tersusun dalam satu alur. Kamu tidak perlu lagi membagi waktu antara spreadsheet, chat, dan bukti transfer.
+              Dari Batch PO dibuka sampai barang terkirim, semua tersusun dalam satu alur. Anda tidak perlu lagi membagi waktu antara spreadsheet, chat, dan bukti transfer.
             </p>
 
             <div className="btn-row" data-reveal style={{ "--d": ".45s" } as React.CSSProperties}>
-              <Link href="/seller/login" className="btn btn--primary">
-                <span>Mulai Jualan</span>
+              <Link href="/seller" className="btn btn--primary">
+                <span>Mulai jualan</span>
                 <span className="btn__icon"><Icon name="arrow" /></span>
               </Link>
               <Link href="/catalog" className="btn btn--ghost">
-                <span>Lihat Katalog<span className="hide-sm"> Serahin</span></span>
+                <span>Belanja pre-order</span>
                 <span className="btn__icon"><Icon name="arrow" /></span>
               </Link>
             </div>
 
             <ul className="hero__chips" aria-label="Keunggulan singkat">
-              <li className="tag" data-reveal style={{ "--d": ".55s" } as React.CSSProperties}><span className="tag__check"><Icon name="check" /></span>Buyer tidak perlu membuat akun</li>
+              <li className="tag" data-reveal style={{ "--d": ".55s" } as React.CSSProperties}><span className="tag__check"><Icon name="check" /></span>Kuota dan tagihan terhitung otomatis</li>
               <li className="tag" data-reveal style={{ "--d": ".62s" } as React.CSSProperties}><span className="tag__check"><Icon name="check" /></span>Nyaman diakses dari ponsel</li>
               <li className="tag" data-reveal style={{ "--d": ".69s" } as React.CSSProperties}><span className="tag__check"><Icon name="check" /></span>DP &amp; pelunasan fleksibel</li>
             </ul>
           </div>
         </section>
 
-        {/* ===== Semua yang kamu butuhkan ===== */}
+        {/* ===== Semua yang Anda butuhkan ===== */}
         <section className="modules" aria-labelledby="modules-title">
           <div className="modules__grid" aria-hidden="true">
             {Array.from({ length: 8 }).map((_, i) => <span key={i} />)}
@@ -196,7 +185,7 @@ export function LandingView({
               </li>
             ))}
           </ul>
-          <h2 className="modules__title" id="modules-title" data-reveal>Semua yang kamu<br /> butuhkan terpenuhi</h2>
+          <h2 className="modules__title" id="modules-title" data-reveal>Semua yang Anda<br /> butuhkan terpenuhi</h2>
         </section>
 
         {/* ===== Kenapa Serahin ===== */}
@@ -280,10 +269,10 @@ export function LandingView({
             <div className="cara__inner">
               <div className="cara__intro">
                 <p className="eyebrow eyebrow--left" data-reveal>Cara Kerja Serahin</p>
-                <h2 className="h2 h2--left" id="cara-title" data-reveal style={{ "--d": ".08s" } as React.CSSProperties}>Empat langkah dari kampanye hingga pesanan sampai</h2>
-                <p className="lead" data-reveal style={{ "--d": ".14s" } as React.CSSProperties}>Serahin mengikuti cara kerja PO yang sudah kamu kenal, lalu merapikannya.</p>
-                <Link href="/seller/login" className="btn btn--ghost" data-reveal style={{ "--d": ".2s" } as React.CSSProperties}>
-                  <span>Buat Kampanye Pertamamu</span>
+                <h2 className="h2 h2--left" id="cara-title" data-reveal style={{ "--d": ".08s" } as React.CSSProperties}>Empat langkah dari Batch PO hingga pesanan sampai</h2>
+                <p className="lead" data-reveal style={{ "--d": ".14s" } as React.CSSProperties}>Serahin mengikuti cara kerja PO yang sudah Anda kenal, lalu merapikannya.</p>
+                <Link href="/seller" className="btn btn--ghost" data-reveal style={{ "--d": ".2s" } as React.CSSProperties}>
+                  <span>Ajukan toko Anda</span>
                   <span className="btn__icon"><Icon name="arrow" /></span>
                 </Link>
               </div>
@@ -331,15 +320,15 @@ export function LandingView({
             </div>
 
             <div className="buyer__copy">
-              <p className="eyebrow eyebrow--left" data-reveal>Etalase Untuk Produkmu</p>
-              <h2 className="h2 h2--left" id="buyer-title" data-reveal style={{ "--d": ".08s" } as React.CSSProperties}>Produkmu punya etalase sendiri</h2>
-              <p className="lead" data-reveal style={{ "--d": ".14s" } as React.CSSProperties}>Setiap kampanye yang kamu buat bisa muncul di Katalog Serahin lengkap dengan harga, kuota, dan periode PO, sehingga buyer dapat memilih dengan yakin sebelum melanjutkan ke pembayaran.</p>
+              <p className="eyebrow eyebrow--left" data-reveal>Etalase untuk produk Anda</p>
+              <h2 className="h2 h2--left" id="buyer-title" data-reveal style={{ "--d": ".08s" } as React.CSSProperties}>Produk Anda punya etalase sendiri</h2>
+              <p className="lead" data-reveal style={{ "--d": ".14s" } as React.CSSProperties}>Setiap Batch PO yang Anda buat bisa muncul di Katalog Serahin lengkap dengan harga, kuota, dan periode PO, sehingga buyer dapat memilih dengan yakin sebelum melanjutkan ke pembayaran.</p>
 
               <ul className="points">
                 <li className="point" data-reveal style={{ "--d": ".18s" } as React.CSSProperties}>
                   <p className="point__kicker">Katalog Lintas Seller</p>
                   <h3 className="point__title"><Icon name="check-circle" />Tampil di satu etalase bersama</h3>
-                  <p className="point__text">Produk PO-mu hadir di katalog yang mudah dijelajahi buyer, bukan hanya lewat satu tautan.</p>
+                  <p className="point__text">Produk Anda hadir di katalog yang mudah dijelajahi buyer, bukan hanya lewat satu tautan.</p>
                 </li>
                 <li className="point" data-reveal style={{ "--d": ".24s" } as React.CSSProperties}>
                   <p className="point__kicker">Harga &amp; Kuota Jelas</p>
@@ -349,7 +338,7 @@ export function LandingView({
                 <li className="point" data-reveal style={{ "--d": ".3s" } as React.CSSProperties}>
                   <p className="point__kicker">Kategori &amp; Pencarian</p>
                   <h3 className="point__title"><Icon name="check-circle" />Mudah ditemukan oleh buyer yang tepat</h3>
-                  <p className="point__text">Produkmu muncul di kategori seperti Fashion, Aksesori, dan Merchandise, dan bisa dicari langsung lewat kolom pencarian.</p>
+                  <p className="point__text">Produk Anda muncul di kategori seperti Fashion, Aksesori, dan Merchandise, dan bisa dicari langsung lewat kolom pencarian.</p>
                 </li>
               </ul>
             </div>
@@ -390,7 +379,7 @@ export function LandingView({
 
         {/* ===== FAQ ===== */}
         <section className="panel faq" id="faq" aria-labelledby="faq-title">
-          <h2 className="h2" id="faq-title" data-reveal>Yang mungkin ingin<br /> kamu tanyakan</h2>
+          <h2 className="h2" id="faq-title" data-reveal>Yang mungkin ingin<br /> Anda tanyakan</h2>
           <div className="accordion">
             {FAQS.map((f, i) => (
               <div key={f.q} className={`acc${openFaq === i ? " is-open" : ""}`} data-reveal style={{ "--d": `${i * 0.05}s` } as React.CSSProperties}>
@@ -412,12 +401,12 @@ export function LandingView({
         <section className="cta" aria-labelledby="cta-title">
           <div>
             <h2 className="h2 h2--left cta__title" id="cta-title" data-reveal>PO berikutnya, jalankan dengan lebih tenang.</h2>
-            <p className="lead" data-reveal style={{ "--d": ".08s" } as React.CSSProperties}>Buka kampanye pertamamu hari ini dan rasakan bedanya mengelola pre-order yang rapi.</p>
+            <p className="lead" data-reveal style={{ "--d": ".08s" } as React.CSSProperties}>Buka Batch PO pertama Anda hari ini dan rasakan bedanya mengelola pre-order yang rapi.</p>
           </div>
           <div className="btn-row" data-reveal style={{ "--d": ".14s" } as React.CSSProperties}>
-            <Link href="/seller/login" className="btn btn--primary"><span>Mulai Jualan</span><span className="btn__icon"><Icon name="arrow" /></span></Link>
+            <Link href="/seller" className="btn btn--primary"><span>Mulai jualan</span><span className="btn__icon"><Icon name="arrow" /></span></Link>
             <Link href="/catalog" className="btn btn--ghost">
-              <span>Lihat Katalog<span className="hide-sm"> Serahin</span></span>
+              <span>Belanja pre-order</span>
               <span className="btn__icon"><Icon name="arrow" /></span>
             </Link>
           </div>
@@ -440,47 +429,11 @@ export function LandingView({
               </span>
             ))}
           </div>
-          <p className="sr-only">Pre-order lebih rapi, kuota real-time, bayar terverifikasi, DP fleksibel, buyer tanpa akun.</p>
+          <p className="sr-only">Pre-order lebih rapi, kuota real-time, bayar terverifikasi, DP fleksibel, status selalu jelas.</p>
         </section>
       </main>
 
-      {/* ===== Footer ===== */}
-      <footer className="footer">
-        <div className="footer__top">
-          <div className="footer__brand">
-            <img src="/revamp/serahin-logo.webp" alt="Serahin" width={244} height={56} loading="lazy" />
-            <p>Kelola pre-order dari kampanye dibuka sampai barang diserahkan.</p>
-          </div>
-          <form className="subscribe" onSubmit={handleSubscribe} noValidate>
-            <label className="subscribe__label" htmlFor="sub-email">Subscribe</label>
-            <div className="subscribe__field">
-              <input id="sub-email" name="email" type="email" placeholder="Email address..." autoComplete="email" required />
-              <button type="submit" className="subscribe__btn">Subscribe <Icon name="arrow-right" /></button>
-            </div>
-            <p className={`subscribe__note${subscribeState === "error" ? " is-error" : ""}${subscribeState === "ok" ? " is-ok" : ""}`} aria-live="polite">
-              {subscribeState === "error"
-                ? "Masukkan alamat email yang valid, misalnya nama@email.com."
-                : subscribeState === "ok"
-                  ? "Terima kasih! Kabar terbaru Serahin akan dikirim ke email kamu."
-                  : (<>Dengan berlangganan, Anda menyetujui <a href="/privacy"><em>Kebijakan Privasi</em></a> kami.</>)}
-            </p>
-          </form>
-        </div>
-
-        <div className="footer__cols">
-          <nav aria-labelledby="f-menu"><h2 className="footer__h" id="f-menu">Menu</h2><ul><li><a href="#kenapa">Kenapa Serahin</a></li><li><a href="#fitur">Fitur</a></li><li><a href="#cara-kerja">Cara Kerja</a></li><li><a href="#testimonial">Testimonial</a></li><li><a href="#faq">FAQ</a></li></ul></nav>
-          <nav aria-labelledby="f-seller"><h2 className="footer__h" id="f-seller">Untuk Seller</h2><ul><li><Link href="/seller/login">Mulai Jualan</Link></li><li><Link href="/seller">Ajukan Sebagai Seller</Link></li></ul></nav>
-          <nav aria-labelledby="f-buyer"><h2 className="footer__h" id="f-buyer">Untuk Buyer</h2><ul><li><Link href="/catalog">Katalog Serahin</Link></li><li><Link href="/account/login">Masuk Sebagai Buyer</Link></li></ul></nav>
-          <nav aria-labelledby="f-legal"><h2 className="footer__h" id="f-legal">Legalitas</h2><ul><li><Link href="/privacy">Kebijakan Privasi</Link></li><li><Link href="/terms">Ketentuan Penggunaan</Link></li></ul></nav>
-          <div><h2 className="footer__h">Kontak</h2>
-            <address><ul>
-              <li><a href="tel:+6285111510038" className="footer__contact"><Icon name="phone" />(+62) 851 1151 0038</a></li>
-              <li><a href="mailto:sadanitech@gmail.com" className="footer__contact"><Icon name="mail" />sadanitech@gmail.com</a></li>
-            </ul></address>
-          </div>
-        </div>
-        <p className="footer__copy">© {new Date().getFullYear()} Serahin. Dibuat dengan hati di Indonesia.</p>
-      </footer>
+      <RevampFooter />
     </div>
   );
 }

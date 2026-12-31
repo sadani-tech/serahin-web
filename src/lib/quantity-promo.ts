@@ -69,3 +69,9 @@ export function promoText(promo: PromoFields | null | undefined): string | null 
   const rules = promoRulesText(promo);
   return rules && discount > 0 ? `${rules}, hemat ${formatRupiah(discount)} per unit` : null;
 }
+
+/** Versi pendek untuk kartu produk; syaratnya ditulis lengkap di halaman detail. */
+export function promoShortText(promo: PromoFields | null | undefined): string | null {
+  const discount = Number(promo?.promoDiscountPerUnit ?? 0);
+  return discount > 0 && promoRules(promo).length ? `Bisa hemat ${formatRupiah(discount)}/unit` : null;
+}

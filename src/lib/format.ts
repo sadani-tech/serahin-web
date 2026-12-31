@@ -32,6 +32,11 @@ export function formatTanggal(value: Date | string | null | undefined): string {
   }).format(d);
 }
 
+/** Format tanggal pendek untuk kartu, contohnya "4 Jan 2027" (WIB). */
+export function formatTanggalPendek(value: Date | string | null | undefined): string {
+  return value ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: WIB_TZ }).format(new Date(value)) : "-";
+}
+
 /** Format tanggal + waktu presisi WIB, mis. "25 Jul 2026, 14:30 WIB". */
 export function formatWaktu(value: Date | string | null | undefined): string {
   if (!value) return "-";

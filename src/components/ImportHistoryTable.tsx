@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -7,8 +7,7 @@ import { formatWaktu } from "@/lib/format";
 import { IMPORT_MODE_LABEL, IMPORT_STATUS_LABEL } from "@/lib/import-labels";
 import type { ImportMode, ImportStatus } from "@/lib/types";
 import { RollbackButton } from "@/app/(app)/import/riwayat/RollbackButton";
-import { useSort } from "@/hooks/useSort";
-import { SortableTh } from "@/components/SortableTh";
+import { DataTable, Pill } from "@/components/page";
 
 type CampaignRef = { id: string; namaProduk: string };
 type ImportLogRow = {
@@ -27,105 +26,29 @@ interface Props {
   logs: ImportLogRow[];
 }
 
+const PAGE_SIZE = 20;
+
 export default function ImportHistoryTable({ logs }: Props) {
-  const PAGE_SIZE = 10;
-  const [page, setPage] = useState(1);
-
-  const { sorted, sortKey, direction, toggle: toggleSort } = useSort(logs, (l, key) => {
-    switch (key) {
-      case "waktu": return l.createdAt;
-      case "mode": return IMPORT_MODE_LABEL[l.mode];
-      case "file": return l.namaFile;
-      case "batchPo": return (l.createdCampaigns[0] ?? l.targetCampaign)?.namaProduk ?? null;
-      case "sukses": return l.jumlahSukses;
-      case "status": return IMPORT_STATUS_LABEL[l.status];
-      default: return null;
-    }
-  });
-  const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
-  const start = (page - 1) * PAGE_SIZE;
-  const end = start + PAGE_SIZE;
-  const pageLogs = sorted.slice(start, end);
-
+  const [shown, setShown] = useState(PAGE_SIZE);
   return (
     <Card>
       {logs.length === 0 ? (
-        <EmptyState
-          title="Belum ada sesi import"
-          description="Sesi import yang Anda lakukan akan tercatat di sini."
-        />
+        <EmptyState title="Belum pernah impor" description="Impor yang Anda lakukan tercatat di sini." />
       ) : (
-        <div className="overflow-x-auto max-h-96">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-sand-200 text-left text-xs uppercase tracking-wide text-sand-500">
-                <SortableTh label="Waktu" sortKey="waktu" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <SortableTh label="Mode" sortKey="mode" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <SortableTh label="File" sortKey="file" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <SortableTh label="Batch PO" sortKey="batchPo" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <SortableTh label="Sukses / Lewat" sortKey="sukses" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <SortableTh label="Status" sortKey="status" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                <th className="px-5 py-3 font-medium"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-sand-100">
-              {pageLogs.map((l) => {
-                const kampanye = l.createdCampaigns[0] ?? l.targetCampaign ?? null;
-                return (
-                  <tr key={l.id} className="hover:bg-sand-50">
-                    <td className="px-5 py-3 text-sand-600">{formatWaktu(l.createdAt)}</td>
-                    <td className="px-5 py-3 text-sand-700">{IMPORT_MODE_LABEL[l.mode]}</td>
-                    <td className="px-5 py-3 text-sand-700">{l.namaFile}</td>
-                    <td className="px-5 py-3">
-                      {kampanye ? (
-                        <Link href={`/pre-orders/${kampanye.id}`} className="text-sand-900 hover:underline">
-                          {kampanye.namaProduk}
-                        </Link>
-                      ) : (
-                        <span className="text-sand-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3 text-sand-700">{l.jumlahSukses} / {l.jumlahDilewati}</td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                          l.status === "BERHASIL"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-sand-200 text-sand-600"
-                        }`}
-                      >
-                        {IMPORT_STATUS_LABEL[l.status]}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      {l.status === "BERHASIL" && <RollbackButton importLogId={l.id} />}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <div className="flex justify-center items-center gap-3 py-3">
-            <button
-              onClick={() => setPage((p) => Math.max(p - 1, 1))}
-              disabled={page === 1}
-              className="rounded-lg px-4 py-2 text-sm bg-sand-100 text-sand-700 disabled:opacity-50 hover:bg-sand-200"
-            >
-              ← Prev
-            </button>
-            <span className="text-sm text-sand-600">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-              disabled={page === totalPages}
-              className="rounded-lg px-4 py-2 text-sm bg-sand-100 text-sand-700 disabled:opacity-50 hover:bg-sand-200"
-            >
-              Next →
-            </button>
-          </div>
-        </div>
+        <DataTable
+          rows={logs.slice(0, shown)}
+          rowKey={(log) => log.id}
+          columns={[
+            { key: "file", header: "File", mobile: "title", cell: (log) => <><b className="break-all text-sand-900">{log.namaFile}</b><p className="text-xs text-sand-500">{formatWaktu(log.createdAt)}</p></> },
+            { key: "jenis", header: "Jenis", cell: (log) => IMPORT_MODE_LABEL[log.mode] },
+            { key: "po", header: "Batch PO", cell: (log) => { const po = log.createdCampaigns[0] ?? log.targetCampaign; return po ? <Link href={`/pre-orders/${po.id}`} className="font-bold text-brand-700 hover:underline">{po.namaProduk}</Link> : "—"; } },
+            { key: "hasil", header: "Hasil", cell: (log) => <>{log.jumlahSukses} masuk{log.jumlahDilewati > 0 && <span className="text-sand-500">, {log.jumlahDilewati} dilewati</span>}</> },
+            { key: "status", header: "Status", mobile: "aside", cell: (log) => <Pill tone={log.status === "BERHASIL" ? "good" : "muted"}>{IMPORT_STATUS_LABEL[log.status]}</Pill> },
+            { key: "aksi", header: "Aksi", align: "right", mobile: "actions", cell: (log) => log.status === "BERHASIL" ? <RollbackButton importLogId={log.id} /> : null },
+          ]}
+        />
       )}
+      {logs.length > shown && <div className="border-t border-sand-100 p-3 text-center"><button type="button" onClick={() => setShown((n) => n + PAGE_SIZE)} className="min-h-10 rounded-full px-4 text-sm font-bold text-brand-700 hover:bg-brand-50">Tampilkan lebih banyak</button></div>}
     </Card>
   );
 }

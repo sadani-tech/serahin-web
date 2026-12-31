@@ -17,7 +17,7 @@ type NavLink = {
   group?: string;
 };
 
-// Navigasi utama (tampil sebagai teks di header desktop).
+// Navigasi utama (sidebar desktop, laci dan bilah bawah di HP).
 const links: NavLink[] = [
   {
     href: "/dashboard",
@@ -192,7 +192,7 @@ const links: NavLink[] = [
   },
   {
     href: "/seller/profile",
-    label: "Pengaturan",
+    label: "Profil toko",
     roles: ["SELLER"],
     group: "Pengaturan",
     icon: (
@@ -268,22 +268,19 @@ export function DashboardSidebar({ role }: { role: "ADMIN" | "SELLER" }) {
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sand-200 bg-white lg:flex">
       <div aria-hidden="true" className="bg-serahin-ribbon h-1 w-full" />
-      <div className="border-b border-sand-100 px-5 py-5">
+      <div className="flex h-16 items-center border-b border-sand-100 px-5">
         <SerahinLogo href={role === "SELLER" ? "/seller/dashboard" : "/dashboard"} size="sm" />
-        <p className="mt-3 text-[10px] font-extrabold uppercase tracking-[.18em] text-brand-700">
-          {role === "SELLER" ? "Seller workspace" : "Admin internal"}
-        </p>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Navigasi dashboard">
         {sections.map(({ group, items }) => (
-          <div key={group} className="mb-6 last:mb-0">
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-sand-400">{group}</p>
+          <div key={group} className="mb-5 last:mb-0">
+            <p className="mb-1.5 px-3 text-xs font-bold text-sand-500">{group}</p>
             <ul className="space-y-1">
               {items.map((link) => {
                 const active = isActive(link.href, link.exact);
                 return (
                   <li key={link.href}>
-                    <Link href={link.href} className={`flex min-h-11 items-center gap-3 rounded-full px-3 text-sm font-bold transition ${active ? "bg-brand-600 text-white shadow-brand" : "text-sand-600 hover:bg-brand-50 hover:text-brand-700"}`}>
+                    <Link href={link.href} className={`flex min-h-10 items-center gap-3 rounded-full px-3 text-sm font-bold transition ${active ? "bg-brand-600 text-white shadow-brand" : "text-sand-600 hover:bg-brand-50 hover:text-brand-700"}`}>
                       <span className={active ? "text-sun-300" : "text-sand-400"}>{link.icon}</span>
                       {link.label}
                     </Link>
@@ -294,18 +291,15 @@ export function DashboardSidebar({ role }: { role: "ADMIN" | "SELLER" }) {
           </div>
         ))}
       </nav>
-      <div className="border-t border-sand-100 px-5 py-4 text-xs leading-5 text-sand-400">
-        Serahin · Sistem Manajemen Pre-Order
-      </div>
     </aside>
   );
 }
 
-// Aksi utilitas — hanya ikon di header (kanan atas), tetap muncul di menu mobile.
+// Menu yang tampil di akhir kelompoknya pada sidebar.
 const utilityLinks: NavLink[] = [
   {
     href: "/import",
-    label: "Import",
+    label: "Impor data",
     roles: ["ADMIN", "SELLER"],
     group: "Pengaturan",
     icon: (
@@ -316,7 +310,7 @@ const utilityLinks: NavLink[] = [
   },
   {
     href: "/export",
-    label: "Export",
+    label: "Ekspor data",
     roles: ["ADMIN", "SELLER"],
     group: "Pengaturan",
     icon: (
@@ -338,9 +332,11 @@ const utilityLinks: NavLink[] = [
   },
 ];
 
-const bottomNavLinks = links.slice(0, 4);
-// Menu "Lainnya" di mobile: sisa navigasi utama + aksi utilitas.
-const moreLinks = [...links.slice(4), ...utilityLinks];
+// Empat halaman yang paling sering dibuka di HP; sisanya ada di "Lainnya".
+const BOTTOM_NAV: Record<"ADMIN" | "SELLER", string[]> = {
+  SELLER: ["/seller/dashboard", "/pesanan", "/verifikasi", "/pre-orders"],
+  ADMIN: ["/dashboard", "/verifikasi", "/pre-orders", "/penjual"],
+};
 // Semua menu untuk drawer mobile.
 const drawerLinks = [...links, ...utilityLinks];
 
@@ -348,61 +344,6 @@ function useActiveLink() {
   const pathname = usePathname();
   return (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-}
-
-export function NavLinks({ role }: { role?: "ADMIN" | "BUYER" | "SELLER" }) {
-  const isActive = useActiveLink();
-  const roleLinks = visibleLinks(links, role);
-
-  return (
-    <nav className="hidden items-center gap-0.5 lg:flex">
-      {roleLinks.map((link) => {
-        const active = isActive(link.href, link.exact);
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors ${
-              active
-                ? "bg-brand-600 text-white shadow-brand"
-                : "text-sand-600 hover:bg-brand-50 hover:text-brand-700"
-            }`}
-          >
-            {link.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
-// Ikon aksi utilitas (Import / Export) di kanan header — desktop.
-export function NavIconActions({ role }: { role?: "ADMIN" | "BUYER" | "SELLER" }) {
-  const isActive = useActiveLink();
-  const roleLinks = visibleLinks(utilityLinks, role);
-
-  return (
-    <div className="hidden items-center gap-1 lg:flex">
-      {roleLinks.map((link) => {
-        const active = isActive(link.href, link.exact);
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            title={link.label}
-            aria-label={link.label}
-            className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-              active
-                ? "bg-brand-600 text-white shadow-brand"
-                : "text-sand-500 hover:bg-brand-50 hover:text-brand-700"
-            }`}
-          >
-            {link.icon}
-          </Link>
-        );
-      })}
-    </div>
-  );
 }
 
 export function MobileMenuButton({
@@ -461,8 +402,8 @@ export function MobileDrawer({
 
       {/* Drawer */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-white shadow-2xl transition-transform duration-300 ease-in-out lg:hidden ${
-          open ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-white transition-transform duration-300 ease-in-out lg:hidden ${
+          open ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
       >
         {/* Drawer header */}
@@ -482,7 +423,7 @@ export function MobileDrawer({
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           {groupSidebarLinks(roleLinks).map(({ group, items }) => (
             <div key={group} className="mb-5 last:mb-0">
-              <p className="mb-2 px-3 text-xs font-bold uppercase tracking-widest text-sand-400">{group}</p>
+              <p className="mb-1.5 px-3 text-xs font-bold text-sand-500">{group}</p>
               <ul className="space-y-0.5">
                 {items.map((link) => {
                   const active = isActive(link.href, link.exact);
@@ -535,8 +476,11 @@ export function BottomNav({ role }: { role?: "ADMIN" | "BUYER" | "SELLER" }) {
   const isActive = useActiveLink();
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
-  const roleBottomLinks = visibleLinks(bottomNavLinks, role);
-  const roleMoreLinks = visibleLinks(moreLinks, role);
+  const bottomHrefs = BOTTOM_NAV[role === "SELLER" ? "SELLER" : "ADMIN"];
+  const roleLinks = visibleLinks(drawerLinks, role);
+  const roleBottomLinks = bottomHrefs.flatMap((href) => roleLinks.filter((link) => link.href === href));
+  const roleMoreLinks = roleLinks.filter((link) => !bottomHrefs.includes(link.href));
+  const moreActive = roleMoreLinks.some((link) => isActive(link.href, link.exact));
 
   useEffect(() => {
     const timer = window.setTimeout(() => setMenuOpen(false), 0);
@@ -553,13 +497,13 @@ export function BottomNav({ role }: { role?: "ADMIN" | "BUYER" | "SELLER" }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors ${
-                  active ? "text-brand-700" : "text-sand-400"
+                className={`flex flex-1 flex-col items-center gap-0.5 pb-2 pt-1.5 text-[11px] font-bold transition-colors ${
+                  active ? "text-brand-700" : "text-sand-500"
                 }`}
               >
                 <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-full transition-all ${
-                    active ? "bg-brand-600 text-white scale-110" : ""
+                  className={`flex h-7 w-11 items-center justify-center rounded-full transition-all ${
+                    active ? "bg-brand-600 text-white" : ""
                   }`}
                 >
                   {link.icon}
@@ -572,13 +516,13 @@ export function BottomNav({ role }: { role?: "ADMIN" | "BUYER" | "SELLER" }) {
           {/* More button */}
           <button
             onClick={() => setMenuOpen((o) => !o)}
-            className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors ${
-              menuOpen ? "text-brand-700" : "text-sand-400"
+            className={`flex flex-1 flex-col items-center gap-0.5 pb-2 pt-1.5 text-[11px] font-bold transition-colors ${
+              menuOpen || moreActive ? "text-brand-700" : "text-sand-500"
             }`}
           >
             <span
-              className={`flex h-6 w-6 items-center justify-center rounded-full transition-all ${
-                menuOpen ? "bg-brand-600 text-white scale-110" : ""
+              className={`flex h-7 w-11 items-center justify-center rounded-full transition-all ${
+                menuOpen || moreActive ? "bg-brand-600 text-white" : ""
               }`}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="h-5 w-5">
@@ -592,11 +536,11 @@ export function BottomNav({ role }: { role?: "ADMIN" | "BUYER" | "SELLER" }) {
 
       {/* More panel */}
       <div
-        className={`fixed inset-x-0 bottom-[57px] z-20 border-t border-sand-200 bg-white shadow-lg transition-all duration-200 lg:hidden ${
+        className={`fixed inset-x-0 bottom-[60px] z-20 max-h-[70dvh] overflow-y-auto rounded-t-3xl border-t border-sand-200 bg-white p-3 shadow-2xl transition-all duration-200 lg:hidden ${
           menuOpen ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0 pointer-events-none"
         }`}
       >
-        <div className="grid grid-cols-3 gap-px bg-sand-100 p-px">
+        <div className="grid grid-cols-3 gap-1 min-[420px]:grid-cols-4">
           {roleMoreLinks.map((link) => {
             const active = isActive(link.href, link.exact);
             return (
@@ -604,8 +548,8 @@ export function BottomNav({ role }: { role?: "ADMIN" | "BUYER" | "SELLER" }) {
                 key={link.href}
                 href={link.href}
                 onClick={() => setMenuOpen(false)}
-                className={`flex flex-col items-center gap-2 bg-white px-3 py-4 text-xs font-medium transition-colors ${
-                  active ? "text-brand-700" : "text-sand-500"
+                className={`flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center text-xs font-bold transition-colors ${
+                  active ? "bg-brand-50 text-brand-800" : "text-sand-600 hover:bg-sand-50"
                 }`}
               >
                 <span className={`rounded-full p-2 ${active ? "bg-brand-600 text-white" : "bg-sand-100 text-sand-600"}`}>
@@ -618,7 +562,7 @@ export function BottomNav({ role }: { role?: "ADMIN" | "BUYER" | "SELLER" }) {
         </div>
         <button
           onClick={() => setMenuOpen(false)}
-          className="w-full py-2 text-center text-xs font-semibold text-sand-400"
+          className="mt-1 min-h-10 w-full text-center text-sm font-bold text-sand-500"
         >
           Tutup
         </button>
@@ -626,7 +570,7 @@ export function BottomNav({ role }: { role?: "ADMIN" | "BUYER" | "SELLER" }) {
 
       {menuOpen && (
         <div
-          className="fixed inset-0 z-10 lg:hidden"
+          className="fixed inset-0 z-10 bg-sand-900/40 lg:hidden"
           onClick={() => setMenuOpen(false)}
         />
       )}

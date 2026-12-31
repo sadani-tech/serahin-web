@@ -14,7 +14,7 @@ type ProfileUser = {
 };
 
 const roleLabel: Record<UserRole, string> = {
-  ADMIN: "Admin internal",
+  ADMIN: "Admin",
   SELLER: "Seller",
   BUYER: "Buyer",
 };
@@ -27,12 +27,12 @@ const roleLinks: Record<UserRole, Array<{ href: string; label: string }>> = {
   SELLER: [
     { href: "/seller/dashboard", label: "Dashboard" },
     { href: "/seller/promotions", label: "Promo" },
-    { href: "/seller/profile", label: "Pengaturan" },
+    { href: "/seller/profile", label: "Profil toko" },
   ],
   BUYER: [
-    { href: "/account", label: "Pesanan" },
-    { href: "/account/checkout-groups", label: "Checkout" },
-    { href: "/account/profile", label: "Profile" },
+    { href: "/account", label: "Pesanan saya" },
+    { href: "/account/checkout-groups", label: "Checkout gabungan" },
+    { href: "/account/profile", label: "Akun saya" },
   ],
 };
 
@@ -79,7 +79,7 @@ export function ProfileMenu({ user, align = "right" }: { user: ProfileUser; alig
         )}
         <span className="hidden min-w-0 sm:block">
           <span className="block max-w-36 truncate text-xs font-extrabold text-sand-900">{user.name ?? user.email ?? roleLabel[user.role]}</span>
-          <span className="block text-[10px] font-bold uppercase tracking-wide text-sand-400">{roleLabel[user.role]}</span>
+          <span className="block text-[10px] font-bold text-sand-400">{roleLabel[user.role]}</span>
         </span>
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className={`hidden h-4 w-4 text-sand-400 transition sm:block ${open ? "rotate-180" : ""}`}>
           <path d="m5 7.5 5 5 5-5" />

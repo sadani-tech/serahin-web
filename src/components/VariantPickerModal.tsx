@@ -62,12 +62,12 @@ export function VariantPickerModal({
       />
       <div className="relative flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-sand-200">
         <div className="flex items-center justify-between border-b border-sand-100 px-5 py-4">
-          <h3 className="text-base font-semibold text-sand-900">Pilih varian</h3>
+          <h3 className="text-base font-extrabold text-sand-900">Pilih produk</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-sand-400 hover:bg-sand-100"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-sand-500 hover:bg-sand-100"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" className="h-4 w-4">
               <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
@@ -80,14 +80,14 @@ export function VariantPickerModal({
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari varian…"
+            placeholder="Cari nama produk"
           />
         </div>
 
         <ScrollList maxRows={8} rowHeight={4} className="divide-y divide-sand-100">
           {filtered.length === 0 ? (
             <p className="px-5 py-10 text-center text-sm text-sand-500">
-              Tidak ada varian yang cocok.
+              Tidak ada produk yang cocok.
             </p>
           ) : (
             filtered.map((v) => {
@@ -102,7 +102,7 @@ export function VariantPickerModal({
                   className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition hover:bg-sand-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-sand-900">
+                    <p className="font-bold text-sand-900">
                       {v.namaVarian}
                     </p>
                     <p className="text-xs text-sand-500">
@@ -110,15 +110,15 @@ export function VariantPickerModal({
                     </p>
                   </div>
                   {added ? (
-                    <span className="shrink-0 text-xs font-medium text-emerald-600">
-                      ✓ Di keranjang
+                    <span className="shrink-0 text-sm font-bold text-brand-700">
+                      Sudah dipilih
                     </span>
                   ) : habis ? (
-                    <span className="shrink-0 text-xs font-medium text-rose-600">
+                    <span className="shrink-0 text-sm font-bold text-sand-500">
                       Habis
                     </span>
                   ) : (
-                    <span className="shrink-0 rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-medium text-white">
+                    <span className="shrink-0 rounded-full bg-brand-600 px-4 py-1.5 text-sm font-bold text-white">
                       Tambah
                     </span>
                   )}
@@ -128,11 +128,11 @@ export function VariantPickerModal({
           )}
         </ScrollList>
 
-        <div className="border-t border-sand-100 px-5 py-3 text-right">
+        <div className="border-t border-sand-100 p-3">
           <button
             type="button"
             onClick={onClose}
-            className="text-sm font-medium text-sand-600 hover:text-sand-900"
+            className="min-h-11 w-full rounded-full border border-sand-300 text-sm font-bold text-sand-800 hover:bg-sand-50"
           >
             Selesai
           </button>

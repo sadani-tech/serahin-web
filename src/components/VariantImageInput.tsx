@@ -57,7 +57,7 @@ export function VariantImageInput({
               setMode(m);
               setError(null);
             }}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+            className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
               mode === m
                 ? "bg-brand-600 text-white"
                 : "bg-sand-100 text-sand-600 hover:bg-sand-200"
@@ -80,7 +80,6 @@ export function VariantImageInput({
           accept="image/jpeg,image/png,image/webp"
           onChange={handleFile}
           disabled={uploading}
-          className="file:mr-3 file:rounded-md file:border-0 file:bg-sand-100 file:px-3 file:py-1 file:text-sm"
         />
       )}
 

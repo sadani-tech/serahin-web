@@ -21,7 +21,10 @@ import { usePathname, useSearchParams } from "next/navigation";
 //   2. Aksi/API   — dihitung dengan counter via startLoading()/stopLoading()
 //      (dipakai useOverlayWhilePending / useApiTransition / SubmitButton).
 //
-// Overlay tampil bila salah satu aktif. Counter (bukan boolean) supaya beberapa
+// Navigasi hanya menampilkan garis progres di tepi atas supaya halaman tetap
+// bisa dipakai; overlay yang menutup layar khusus untuk aksi yang mengirim data.
+//
+// Aksi dihitung dengan counter (bukan boolean) supaya beberapa
 // aksi bersamaan tidak saling mematikan overlay.
 
 type NavLoadingContextValue = {
@@ -120,7 +123,8 @@ export function NavLoadingProvider({ children }: { children: ReactNode }) {
   return (
     <NavLoadingContext.Provider value={{ pending, startLoading, stopLoading }}>
       {children}
-      <LoadingOverlay show={pending} />
+      <NavigationBar show={navPending && actionCount === 0} />
+      <LoadingOverlay show={actionCount > 0} />
     </NavLoadingContext.Provider>
   );
 }
@@ -169,6 +173,15 @@ export function useApiTransition() {
   }, []);
 
   return { pending, run };
+}
+
+function NavigationBar({ show }: { show: boolean }) {
+  return (
+    <div role="status" aria-hidden={!show} className={`pointer-events-none fixed inset-x-0 top-0 z-[100] h-1 overflow-hidden transition-opacity duration-200 ${show ? "opacity-100" : "opacity-0"}`}>
+      <div className={`h-full w-2/5 rounded-full bg-accent-500 ${show ? "nav-progress" : ""}`} />
+      {show && <span className="sr-only">Memuat halaman</span>}
+    </div>
+  );
 }
 
 function LoadingOverlay({ show }: { show: boolean }) {

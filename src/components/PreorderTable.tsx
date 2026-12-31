@@ -15,7 +15,8 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { useNavLoading } from "@/hooks/useNavLoading";
 import { useSort } from "@/hooks/useSort";
-import { SortableTh } from "@/components/SortableTh";
+import { DataTable } from "@/components/page";
+import { QuotaBar } from "@/components/QuotaBar";
 
 export type CampaignStatus =
   "DRAFT" | "OPEN" | "CLOSED" | "PRODUKSI" | "SIAP_KIRIM" | "SELESAI";
@@ -33,8 +34,6 @@ export type CampaignRow = {
   needsBankAccount?: boolean;
 };
 
-const PAGE_SIZE = 10;
-
 function rentangHarga(variants: { harga: string }[]): string {
   if (variants.length === 0) return "-";
   const hargas = variants.map((v) => toNumber(v.harga));
@@ -47,10 +46,12 @@ function rentangHarga(variants: { harga: string }[]): string {
 
 export default function PreorderTable({
   campaigns,
+  filtered = false,
 }: {
   campaigns: CampaignRow[];
+  /** Daftar sedang difilter: hasil kosong bukan berarti belum ada Batch PO. */
+  filtered?: boolean;
 }) {
-  const [page, setPage] = useState(1);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const { confirm } = useConfirm();
   const toast = useToast();
@@ -66,11 +67,6 @@ export default function PreorderTable({
       default: return null;
     }
   });
-  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
-  const start = (page - 1) * PAGE_SIZE;
-  const end = start + PAGE_SIZE;
-  const pageCampaigns = sorted.slice(start, end);
-
   async function handleDelete(id: string, namaProduk: string) {
     const ok = await confirm({
       title: `Hapus Batch PO "${namaProduk}"?`,
@@ -97,189 +93,31 @@ export default function PreorderTable({
   return (
     <Card>
       {campaigns.length === 0 ? (
-        <EmptyState
-          title="Belum ada Batch PO"
-          description="Mulai dengan membuat Batch PO pertama Anda."
-          action={
-            <LinkButton href="/pre-orders/baru">+ Buat Batch PO</LinkButton>
-          }
-        />
+        filtered
+          ? <EmptyState title="Tidak ada Batch PO yang cocok" description="Ubah kata kunci atau hapus filter." />
+          : <EmptyState title="Belum ada Batch PO" description="Mulai dengan membuat Batch PO pertama Anda." action={<LinkButton href="/pre-orders/baru">+ Buat Batch PO</LinkButton>} />
       ) : (
-        <>
-          {/* Mobile: card list */}
-          <ul className="divide-y divide-sand-100 md:hidden">
-            {pageCampaigns.map((c) => {
-              const persen =
-                c.kuotaTotal > 0
-                  ? Math.round((c.terisi / c.kuotaTotal) * 100)
-                  : 0;
-              return (
-                <li key={c.id}>
-                  <Link
-                    href={`/pre-orders/${c.id}`}
-                    className="block px-4 py-4 hover:bg-sand-50 active:bg-sand-100"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sand-900 truncate">
-                          {c.namaProduk}
-                        </p>
-                        <p className="mt-0.5 text-sm text-sand-500">
-                          {rentangHarga(c.variants)}
-                        </p>
-                      </div>
-                      <CampaignBadge status={c.status} />
-                    </div>
-                    <div className="mt-3 flex items-center justify-between text-xs text-sand-500">
-                      <span>
-                        {c.terisi} / {c.kuotaTotal} kuota
-                      </span>
-                      <span>
-                        {c._count.orders} pesanan · tutup{" "}
-                        {formatTanggal(c.tanggalTutup)}
-                      </span>
-                    </div>
-                    {c.needsProducts && (
-                      <p className="mt-2 text-xs font-bold text-amber-700">
-                        Perlu tambah Produk sebelum dibuka
-                      </p>
-                    )}
-                    {c.needsBankAccount && (
-                      <p className="mt-1 text-xs font-bold text-amber-700">
-                        Rekening utama belum diatur
-                      </p>
-                    )}
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-sand-100">
-                      <div
-                        className={`h-full rounded-full transition-all ${
-                          persen >= 90
-                            ? "bg-rose-500"
-                            : persen >= 60
-                              ? "bg-amber-500"
-                              : "bg-emerald-500"
-                        }`}
-                        style={{ width: `${Math.min(100, persen)}%` }}
-                      />
-                    </div>
-                  </Link>
-                  <div className="flex justify-end px-4 pb-3">
-                    <DeleteIconButton
-                      onClick={() => handleDelete(c.id, c.namaProduk)}
-                      loading={deletingId === c.id}
-                      title="Hapus Batch PO"
-                    />
-                  </div>
-                </li>
-              );
-            })}
-            {/* pagination */}
-            {campaigns.length > PAGE_SIZE && (
-              <div className="flex justify-center gap-3 py-3 text-sm">
-                <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="rounded px-3 py-1 text-sand-700 hover:bg-sand-200 disabled:opacity-50"
-                >
-                  ‹
-                </button>
-                <span className="text-sand-600">
-                  {page}/{totalPages}
-                </span>
-                <button
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                  className="rounded px-3 py-1 text-sand-700 hover:bg-sand-200 disabled:opacity-50"
-                >
-                  ›
-                </button>
-              </div>
-            )}
-          </ul>
-
-          {/* Desktop: table */}
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-sand-200 text-left text-xs uppercase tracking-wide text-sand-500">
-                  <SortableTh label="Produk" sortKey="produk" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                  <SortableTh label="Status" sortKey="status" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                  <SortableTh label="Harga" sortKey="harga" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                  <SortableTh label="Kuota" sortKey="kuota" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                  <SortableTh label="Pesanan" sortKey="pesanan" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                  <SortableTh label="Tutup PO" sortKey="tutup" activeKey={sortKey} direction={direction} onSort={toggleSort} />
-                  <th className="px-5 py-3 font-medium"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-sand-100">
-                {pageCampaigns.map((c) => (
-                  <tr key={c.id} className="hover:bg-sand-50">
-                    <td className="px-5 py-3">
-                      <Link
-                        href={`/pre-orders/${c.id}`}
-                        className="font-medium text-sand-900 hover:underline"
-                      >
-                        {c.namaProduk}
-                      </Link>
-                    </td>
-                    <td className="px-5 py-3">
-                      <CampaignBadge status={c.status} />
-                      {c.needsProducts && (
-                        <p className="mt-1 text-xs font-bold text-amber-700">
-                          Perlu Produk
-                        </p>
-                      )}
-                      {c.needsBankAccount && (
-                        <p className="mt-1 text-xs font-bold text-amber-700">
-                          Perlu rekening
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-5 py-3 text-sand-700">
-                      {rentangHarga(c.variants)}
-                    </td>
-                    <td className="px-5 py-3 text-sand-700">
-                      {c.terisi} / {c.kuotaTotal}
-                    </td>
-                    <td className="px-5 py-3 text-sand-700">
-                      {c._count.orders}
-                    </td>
-                    <td className="px-5 py-3 text-sand-700">
-                      {formatTanggal(c.tanggalTutup)}
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <DeleteIconButton
-                        onClick={() => handleDelete(c.id, c.namaProduk)}
-                        loading={deletingId === c.id}
-                        title="Hapus Batch PO"
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {campaigns.length > PAGE_SIZE && (
-              <div className="flex justify-center gap-3 py-3 text-sm">
-                <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="rounded px-3 py-1 text-sand-700 hover:bg-sand-200 disabled:opacity-50"
-                >
-                  ‹
-                </button>
-                <span className="text-sand-600">
-                  {page}/{totalPages}
-                </span>
-                <button
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                  className="rounded px-3 py-1 text-sand-700 hover:bg-sand-200 disabled:opacity-50"
-                >
-                  ›
-                </button>
-              </div>
-            )}
-          </div>
-        </>
+        <DataTable
+          rows={sorted}
+          rowKey={(c) => c.id}
+          sort={{ active: sortKey, direction, onSort: toggleSort }}
+          flagged={(c) => !!c.needsProducts || !!c.needsBankAccount}
+          columns={[
+            { key: "produk", header: "Batch PO", sortKey: "produk", mobile: "title", className: "min-w-56", cell: (c) => (
+              <>
+                <Link href={`/pre-orders/${c.id}`} className="font-bold text-sand-900 hover:text-brand-700 hover:underline">{c.namaProduk}</Link>
+                <p className="text-xs text-sand-500">{rentangHarga(c.variants)}</p>
+                {c.needsProducts && <Link href={`/pre-orders/${c.id}?tab=produk`} className="mt-1 block text-xs font-bold text-accent-700 hover:underline">Tambah Produk dulu sebelum dibuka</Link>}
+                {c.needsBankAccount && <Link href="/rekening" className="mt-1 block text-xs font-bold text-accent-700 hover:underline">Atur rekening utama</Link>}
+              </>
+            ) },
+            { key: "status", header: "Status", sortKey: "status", mobile: "aside", cell: (c) => <CampaignBadge status={c.status} /> },
+            { key: "kuota", header: "Kuota terisi", sortKey: "kuota", className: "min-w-36", cell: (c) => <QuotaBar filled={c.terisi} quota={c.kuotaTotal} /> },
+            { key: "pesanan", header: "Pesanan", sortKey: "pesanan", align: "right", mobile: "none", cell: (c) => c._count.orders },
+            { key: "tutup", header: "Tutup PO", sortKey: "tutup", className: "whitespace-nowrap", cell: (c) => formatTanggal(c.tanggalTutup) },
+            { key: "aksi", header: "Aksi", align: "right", mobile: "actions", cell: (c) => <DeleteIconButton onClick={() => handleDelete(c.id, c.namaProduk)} loading={deletingId === c.id} title={`Hapus Batch PO ${c.namaProduk}`} /> },
+          ]}
+        />
       )}
     </Card>
   );

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getFooterPages } from "@/lib/cms";
-import { SerahinMark } from "@/components/brand";
+import { SerahinLogo } from "@/components/brand";
 import { publicSite, requiredLegalLinks } from "@/lib/public-site";
 
 /** Footer publik dengan tautan legal stabil serta halaman CMS tambahan. */
@@ -15,49 +15,22 @@ export async function PublicFooter() {
     "data-deletion",
   ]);
 
+  const links = [...requiredLegalLinks, ...pages.filter((page) => !reserved.has(page.slug)).map((page) => ({ href: `/halaman/${page.slug}`, label: page.judul }))];
+
   return (
-    <footer className="mt-10 border-t border-sand-200 bg-white/70 py-7">
-      <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 px-4 text-center">
-        <SerahinMark className="h-8 w-8" />
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">
-          Pesan hari ini, terima dengan hati
-        </p>
-        <p className="max-w-xl text-xs leading-5 text-sand-500">
-          {publicSite.name} dioperasikan oleh {publicSite.legalName}. Dukungan:{" "}
-          <a
-            className="font-bold text-brand-700 hover:underline"
-            href={`mailto:${publicSite.email}`}
-          >
-            {publicSite.email}
-          </a>
-        </p>
-        <nav
-          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
-          aria-label="Informasi dan kebijakan"
-        >
-          {requiredLegalLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-xs font-medium text-sand-600 hover:text-brand-700 hover:underline"
-            >
-              {link.label}
-            </Link>
-          ))}
-          {pages
-            .filter((page) => !reserved.has(page.slug))
-            .map((page) => (
-              <Link
-                key={page.slug}
-                href={`/halaman/${page.slug}`}
-                className="text-xs font-medium text-sand-600 hover:text-brand-700 hover:underline"
-              >
-                {page.judul}
-              </Link>
-            ))}
-        </nav>
-        <p className="text-xs text-sand-500">
-          © {new Date().getFullYear()} {publicSite.legalName} · Serahin
+    <footer className="mt-10 border-t border-sand-200 bg-white py-8 text-sm text-sand-500">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 sm:px-6">
+        <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+          <div className="max-w-xs">
+            <SerahinLogo href="/" size="sm" />
+            <p className="mt-2 leading-6">Pesan hari ini, terima dengan hati.</p>
+          </div>
+          <nav aria-label="Informasi dan kebijakan" className="flex max-w-xl flex-wrap gap-x-5 gap-y-1 md:justify-end">
+            {links.map((link) => <Link key={link.href} href={link.href} className="inline-flex min-h-9 items-center font-semibold text-sand-600 hover:text-brand-700 hover:underline">{link.label}</Link>)}
+          </nav>
+        </div>
+        <p className="border-t border-sand-100 pt-5 leading-6">
+          © {new Date().getFullYear()} {publicSite.legalName}. Butuh bantuan? <a className="font-semibold text-sand-600 hover:text-brand-700 hover:underline" href={`mailto:${publicSite.email}`}>{publicSite.email}</a>
         </p>
       </div>
     </footer>

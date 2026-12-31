@@ -90,7 +90,6 @@ export function FileUploadField({
         required={required}
         disabled={disabled}
         onChange={handleChange}
-        className="file:mr-3 file:rounded-md file:border-0 file:bg-sand-100 file:px-3 file:py-1 file:text-sm"
       />
       {preparing && <p className="mt-2 text-xs text-sand-500" role="status">Menyiapkan file…</p>}
       {fileName ? (
@@ -104,7 +103,7 @@ export function FileUploadField({
             />
           ) : (
             <div className="rounded-lg border border-sand-200 bg-sand-50 px-3 py-2 text-sm text-sand-700">
-              📄 {fileName}
+              {fileName}
             </div>
           )}
           {!disabled && (
