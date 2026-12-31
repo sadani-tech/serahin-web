@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import { deleteBankAccount, saveBankAccount } from "./actions";
 import { DeleteBankAccountButton } from "./DeleteBankAccountButton";
 import { Pill } from "@/components/page";
-import { Select } from "@/components/ui";
+import { FileUploadField } from "@/components/FileUploadField";
+import { ProductImage } from "@/components/ProductImage";
+import { useToast } from "@/components/Toast";
+import { Button, FormError, Select } from "@/components/ui";
 import { WorkspaceDialog } from "@/components/ui/WorkspaceDialog";
+import { withUploadGuard } from "@/lib/upload";
 
 type BankAccount = {
   id: string;
@@ -15,14 +19,33 @@ type BankAccount = {
   accountHolderName: string;
   isPrimary: boolean;
   isActive: boolean;
+  qrImageUrl: string | null;
 };
 
 const inputClass = "mt-1 block min-h-11 w-full rounded-xl border border-sand-300 bg-white px-3 font-normal";
 const TYPE_LABEL: Record<BankAccount["accountType"], string> = { BANK: "Bank", EWALLET: "E-wallet" };
 
-function EditForm({ account, onCancel, isFirst }: { account?: BankAccount; onCancel: () => void; isFirst: boolean }) {
+function EditForm({ account, onClose, isFirst }: { account?: BankAccount; onClose: () => void; isFirst: boolean }) {
+  const [state, formAction, pending] = useActionState(withUploadGuard(saveBankAccount), undefined);
+  const toast = useToast();
+
+  useEffect(() => {
+    if (!state?.success && !state?.warning) return;
+    if (state.warning) toast.warning(state.warning);
+    else toast.success(state.success!);
+    onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sekali per hasil simpan
+  }, [state]);
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => formAction(data));
+  }
+
   return (
-    <form action={saveBankAccount} className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
+      {state?.error && <div className="sm:col-span-2"><FormError message={state.error} /></div>}
       <input type="hidden" name="id" value={account?.id ?? ""} />
       <label className="text-sm font-bold text-sand-700">
         Jenis tujuan
@@ -37,12 +60,21 @@ function EditForm({ account, onCancel, isFirst }: { account?: BankAccount; onCan
       </label>
       <label className="text-sm font-bold text-sand-700">
         Nomor rekening
-        <input name="accountNumber" required inputMode="numeric" pattern="[0-9 .-]{5,40}" defaultValue={account?.accountNumber ?? ""} placeholder="Nomor rekening tujuan" className={inputClass} />
+        <input name="accountNumber" required inputMode="numeric" pattern="[0-9 .\-]{5,40}" defaultValue={account?.accountNumber ?? ""} placeholder="Nomor rekening tujuan" className={inputClass} />
       </label>
       <label className="text-sm font-bold text-sand-700">
         Nama pemilik
         <input name="accountHolderName" required minLength={2} maxLength={120} defaultValue={account?.accountHolderName ?? ""} placeholder="Sesuai nama di rekening" className={inputClass} />
       </label>
+      <div className="space-y-3 sm:col-span-2">
+        {account?.qrImageUrl && (
+          <div className="flex items-center gap-4 rounded-xl border border-sand-200 p-3">
+            <ProductImage src={account.qrImageUrl} alt={`QRIS ${account.bankName}`} className="h-24 w-24 shrink-0 rounded-lg bg-white object-contain" />
+            <label className="flex min-h-11 items-center gap-2 text-sm font-bold text-sand-700"><input type="checkbox" name="removeQr" value="1" /> Hapus foto QRIS ini</label>
+          </div>
+        )}
+        <FileUploadField name="qr" label={account?.qrImageUrl ? "Ganti foto QRIS" : "Foto QRIS (opsional)"} hint="Foto kode QRIS milik rekening ini, supaya Buyer tinggal scan. JPG, PNG, atau WEBP, maks 4 MB." accept="image/jpeg,image/png,image/webp" />
+      </div>
       <label className="flex items-center gap-2 text-sm font-bold text-sand-700 sm:col-span-2">
         {account?.isPrimary && <input type="hidden" name="isPrimary" value="1" />}
         <input type="checkbox" name="isPrimary" value="1" defaultChecked={account?.isPrimary ?? isFirst} disabled={account?.isPrimary} />
@@ -50,10 +82,8 @@ function EditForm({ account, onCancel, isFirst }: { account?: BankAccount; onCan
       </label>
       {account && <label className="flex items-center gap-2 text-sm font-bold text-sand-700 sm:col-span-2"><input type="checkbox" name="isActive" value="1" defaultChecked={account.isActive} /> Tampilkan ke Buyer (aktif)</label>}
       <div className="flex justify-end gap-2 sm:col-span-2">
-        <button type="button" onClick={onCancel} className="min-h-10 rounded-xl px-4 text-sm font-bold text-sand-600 hover:bg-sand-100">
-          Batal
-        </button>
-        <button className="min-h-11 rounded-full bg-brand-600 px-4 text-sm font-extrabold text-white">{account ? "Simpan perubahan" : "Tambah rekening"}</button>
+        <Button type="button" variant="ghost" onClick={onClose} className="min-h-11">Batal</Button>
+        <Button type="submit" loading={pending} className="min-h-11">{account ? "Simpan perubahan" : "Tambah rekening"}</Button>
       </div>
     </form>
   );
@@ -64,6 +94,7 @@ function Badges({ account }: { account: BankAccount }) {
     <span className="flex flex-wrap gap-1.5">
       <Pill>{TYPE_LABEL[account.accountType]}</Pill>
       {account.isPrimary && <Pill tone="warn">Utama</Pill>}
+      {account.qrImageUrl && <Pill tone="info">QRIS terpasang</Pill>}
       <Pill tone={account.isActive ? "good" : "muted"}>{account.isActive ? "Aktif" : "Nonaktif"}</Pill>
     </span>
   );
@@ -96,7 +127,7 @@ export function BankAccountsTable({ accounts }: { accounts: BankAccount[] }) {
           </li>
         ))}
       </ul>
-      {editingId && <WorkspaceDialog title={editingAccount ? `Ubah ${editingAccount.bankName}` : "Tambah rekening"} onClose={() => setEditingId(null)}><p className="mb-5 text-sm leading-6 text-sand-600">{editingAccount ? "Perubahan rekening aktif akan terlihat saat Buyer memilih transfer manual." : "Pastikan nomor dan nama pemilik sesuai agar Buyer dapat mentransfer dengan benar."}</p><EditForm key={editingId} account={editingAccount} isFirst={accounts.length === 0} onCancel={() => setEditingId(null)} /></WorkspaceDialog>}
+      {editingId && <WorkspaceDialog title={editingAccount ? `Ubah ${editingAccount.bankName}` : "Tambah rekening"} onClose={() => setEditingId(null)}><p className="mb-5 text-sm leading-6 text-sand-600">{editingAccount ? "Perubahan rekening aktif akan terlihat saat Buyer memilih transfer manual." : "Pastikan nomor dan nama pemilik sesuai agar Buyer dapat mentransfer dengan benar."}</p><EditForm key={editingId} account={editingAccount} isFirst={accounts.length === 0} onClose={() => setEditingId(null)} /></WorkspaceDialog>}
     </>
   );
 }

@@ -15,6 +15,7 @@ import { Notice, PageHeader, PageIcon, Pill } from "@/components/page";
 import { Card, CardHeader } from "@/components/ui";
 import { PublicFooter } from "@/components/PublicFooter";
 import { RichText } from "@/components/RichText";
+import type { TransferAccount } from "@/components/TransferAccountList";
 import { PortalPaymentForm } from "./PortalPaymentForm";
 import { PortalSettlementForm } from "./PortalSettlementForm";
 import { PaymentStatusRefresh } from "./PaymentStatusRefresh";
@@ -77,14 +78,7 @@ type PortalOrder = {
     accountNumber: string | null;
     accountHolderName: string | null;
   } | null;
-  manualTransfers?: {
-    id: string;
-    accountType: "BANK" | "EWALLET";
-    bankName: string;
-    accountNumber: string;
-    accountHolderName: string;
-    isPrimary: boolean;
-  }[];
+  manualTransfers?: TransferAccount[];
   // v2.1 — pembayaran otomatis (payment gateway)
   gatewayEnabled?: boolean;
   pendingGateway?: {
