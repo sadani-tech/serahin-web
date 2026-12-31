@@ -32,6 +32,7 @@ const roleLinks: Record<UserRole, Array<{ href: string; label: string }>> = {
   BUYER: [
     { href: "/account", label: "Pesanan saya" },
     { href: "/account/checkout-groups", label: "Checkout gabungan" },
+    { href: "/account/reseller", label: "Reseller" },
     { href: "/account/profile", label: "Akun saya" },
   ],
 };

@@ -9,6 +9,7 @@ import { getPublicCatalog, type PublicCatalogFilter, getPublicStoreProfile } fro
 import { getSession } from "@/lib/session";
 import { formatTanggalPendek } from "@/lib/format";
 import { ApiError } from "@/lib/api";
+import { StoreReseller } from "./StoreReseller";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +37,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function StorePage({ params, searchParams }: { params: Params; searchParams: Promise<{ q?: string; sort?: string }> }) {
-  const [{ sellerSlug }, { q, sort }] = await Promise.all([params, searchParams]);
+export default async function StorePage({ params, searchParams }: { params: Params; searchParams: Promise<{ q?: string; sort?: string; reseller?: string }> }) {
+  const [{ sellerSlug }, { q, sort, reseller }] = await Promise.all([params, searchParams]);
   const [profile, session] = await Promise.all([loadProfile(sellerSlug), getSession()]);
   const filter: PublicCatalogFilter = { seller: profile.slug, q, sort: sort as PublicCatalogFilter["sort"] };
   const filtered = Boolean(q || (sort && sort !== "default"));
@@ -67,6 +68,16 @@ export default async function StorePage({ params, searchParams }: { params: Para
             <p className="mt-2 text-sm leading-6 text-sand-500">{facts.join(" · ")}</p>
           </div>
         </section>
+
+        {(!session || session.role === "BUYER") && (
+          <StoreReseller
+            store={{ slug: profile.slug, name: profile.businessName }}
+            loggedIn={Boolean(session)}
+            accepts={profile.acceptsResellers}
+            membership={profile.reseller}
+            openForm={reseller === "1"}
+          />
+        )}
 
         <CatalogFilters
           action={`/store/${profile.slug}`}
