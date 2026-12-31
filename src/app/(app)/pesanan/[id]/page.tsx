@@ -195,18 +195,18 @@ export default async function OrderDetailPage({
         <Notice tone={deadlineLewat ? "danger" : "warn"}><b>{deadlineLewat ? "Batas pelunasan sudah lewat" : "Batas pelunasan sudah dekat"}</b>, {formatTanggal(deadline)}. Sisa {formatRupiah(billing.sisa)}.</Notice>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card>
-            <dl className="grid grid-cols-3 divide-x divide-sand-100">
+            <dl className="divide-y divide-sand-100 sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               {[
                 ["Total tagihan", billing.total, "text-sand-900"],
                 ["Sudah dibayar", billing.dibayar, "text-brand-700"],
                 ["Sisa", billing.sisa, billing.sisa > 0 ? "text-rose-700" : "text-brand-700"],
               ].map(([label, value, color]) => (
-                <div key={label} className="min-w-0 px-3 py-4 sm:px-5">
-                  <dt className="text-xs font-bold text-sand-500 sm:text-sm">{label}</dt>
-                  <dd className={`mt-1 text-base font-extrabold tabular-nums tracking-tight sm:text-2xl ${color}`}>{formatRupiah(value)}</dd>
+                <div key={label} className="flex min-w-0 items-baseline justify-between gap-3 px-4 py-3 sm:block sm:px-5 sm:py-4">
+                  <dt className="text-sm font-bold text-sand-500">{label}</dt>
+                  <dd className={`text-base font-extrabold tabular-nums tracking-tight sm:mt-1 sm:text-2xl ${color}`}>{formatRupiah(value)}</dd>
                 </div>
               ))}
             </dl>
@@ -296,7 +296,7 @@ export default async function OrderDetailPage({
                     <img src={it.variant.gambarUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
                   ) : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-sand-100 text-sand-400"><PageIcon name="box" /></span>}
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-sand-900">{it.variant.namaVarian}</p>
+                    <p className="break-words font-bold text-sand-900">{it.variant.namaVarian}</p>
                     <p className="text-sm text-sand-500">{[it.warna, it.ukuran && `ukuran ${it.ukuran}`, `${it.jumlah} × ${formatRupiah(it.hargaSaatPesan)}`].filter(Boolean).join(" · ")}</p>
                   </div>
                   <b className="shrink-0 tabular-nums text-sand-900">{formatRupiah(Number(it.hargaSaatPesan) * it.jumlah)}</b>
