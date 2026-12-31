@@ -59,7 +59,7 @@ export default function PembeliTable({ rows }: { rows: PembeliRow[] }) {
           { key: "total", header: "Total belanja", align: "right", mobile: "aside", mobileCell: (buyer) => <b className="tabular-nums text-sand-900">{formatRupiah(buyer.totalPurchase)}</b>, cell: (buyer) => <b className="text-sand-900">{formatRupiah(buyer.totalPurchase)}</b> },
           { key: "terakhir", header: "Transaksi terakhir", className: "whitespace-nowrap", cell: (buyer) => buyer.lastTransactionAt ? formatTanggal(buyer.lastTransactionAt) : "—" },
           { key: "aksi", header: "Aksi", align: "right", mobile: "actions", cell: (buyer) => (
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2 md:justify-end">
               {buyer.resellerStatus === "PENDING"
                 ? <Link href="/reseller?tab=pengajuan" className={ACTION}>Tinjau pengajuan reseller</Link>
                 : buyer.isRegistered && buyer.isActive && buyer.resellerStatus !== "ACTIVE" && <button type="button" disabled={busyId !== null} onClick={() => void appoint(buyer)} className={ACTION}>{busyId === buyer.id ? "Memproses…" : "Jadikan reseller"}</button>}
