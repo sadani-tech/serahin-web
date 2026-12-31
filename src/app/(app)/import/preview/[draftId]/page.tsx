@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { DataTable, PageHeader } from "@/components/page";
 import { Card, CardHeader } from "@/components/ui";
 import { formatRupiah, formatTanggal } from "@/lib/format";
-import { ORDER_STATUS_LABEL, PAYMENT_TYPE_LABEL } from "@/lib/domain";
+import { ORDER_STATUS_LABEL, PAYMENT_SCHEME_LABEL, PAYMENT_TYPE_LABEL } from "@/lib/domain";
 import { IMPORT_MODE_LABEL } from "@/lib/import-labels";
 import type { ImportMode, OrderStatus, PaymentType } from "@/lib/types";
 import { ConfirmBar } from "./ConfirmBar";
@@ -67,19 +67,8 @@ export default async function ImportPreviewPage({
   const targetNama = draft.targetNama;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link href="/import" className="text-sm text-sand-500 hover:text-sand-700">
-          ← Batal & kembali
-        </Link>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-sand-900">
-          Pratinjau Import
-        </h1>
-        <p className="mt-1 text-sm text-sand-500">
-          {IMPORT_MODE_LABEL[draft.mode]} · {draft.namaFile}
-          {targetNama ? ` · tujuan: ${targetNama}` : ""}
-        </p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader back={{ href: "/import", label: "Impor data lama" }} title="Periksa isi file" description={`${draft.namaFile} · ${IMPORT_MODE_LABEL[draft.mode]}${targetNama ? ` · ${targetNama}` : ""}`} />
 
       <ConfirmBar
         draftId={draftId}
@@ -89,13 +78,9 @@ export default async function ImportPreviewPage({
       />
 
       {v.kuotaWarnings.length > 0 && (
-        <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-inset ring-amber-200">
-          <p className="font-medium">Peringatan kuota (tidak memblokir):</p>
-          <ul className="mt-1 list-inside list-disc">
-            {v.kuotaWarnings.map((w, i) => (
-              <li key={i}>{w}</li>
-            ))}
-          </ul>
+        <div className="rounded-2xl border border-sun-300 bg-sun-50 px-4 py-3 text-sm text-sand-800">
+          <p className="font-bold">Kuota terlampaui, tetapi data tetap bisa diimpor:</p>
+          <ul className="mt-1 list-inside list-disc">{v.kuotaWarnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
         </div>
       )}
 
@@ -103,9 +88,9 @@ export default async function ImportPreviewPage({
       {v.kampanye && (
         <Card>
           <CardHeader title="Batch PO" />
-          <div className="px-5 py-4 text-sm">
+          <div className="px-4 py-4 text-sm sm:px-5">
             {v.kampanye.errors.length > 0 && (
-              <p className="mb-2 text-rose-600">
+              <p className="mb-2 font-bold text-rose-700">
                 {v.kampanye.errors.join(", ")}
               </p>
             )}
@@ -113,7 +98,7 @@ export default async function ImportPreviewPage({
             <p className="text-sand-600">
               {formatRupiah(v.kampanye.harga)} ·{" "}
               {formatTanggal(v.kampanye.tanggalBuka)} –{" "}
-              {formatTanggal(v.kampanye.tanggalTutup)} · {v.kampanye.paymentScheme}
+              {formatTanggal(v.kampanye.tanggalTutup)} · {PAYMENT_SCHEME_LABEL[v.kampanye.paymentScheme as keyof typeof PAYMENT_SCHEME_LABEL] ?? v.kampanye.paymentScheme}
             </p>
           </div>
         </Card>
@@ -137,10 +122,10 @@ export default async function ImportPreviewPage({
       <Card>
         <CardHeader
           title={`Pesanan (${v.pesanan.length})`}
-          subtitle="Baris merah akan dilewati saat konfirmasi."
+          subtitle="Baris bermasalah dilewati saat diimpor."
         />
         <PreviewTable
-          head={["Ref", "Nama", "Kontak", "Status"]}
+          head={["Nomor", "Nama", "Kontak", "Status"]}
           rows={v.pesanan.map((p) => ({
             cells: [
               p.idRef,
@@ -156,9 +141,9 @@ export default async function ImportPreviewPage({
 
       {/* Item Pesanan (keranjang) */}
       <Card>
-        <CardHeader title={`Item Pesanan (${v.items.length})`} />
+        <CardHeader title={`Isi pesanan (${v.items.length})`} />
         <PreviewTable
-          head={["Ref Pesanan", "Varian", "Qty", "Harga"]}
+          head={["Nomor pesanan", "Varian", "Jumlah", "Harga"]}
           rows={v.items.map((it) => ({
             cells: [
               it.idRefPesanan || "—",
@@ -175,7 +160,7 @@ export default async function ImportPreviewPage({
       <Card>
         <CardHeader title={`Pembayaran (${v.pembayaran.length})`} />
         <PreviewTable
-          head={["Ref Pesanan", "Jenis", "Jumlah", "Tanggal"]}
+          head={["Nomor pesanan", "Jenis", "Jumlah", "Tanggal"]}
           rows={v.pembayaran.map((p) => ({
             cells: [
               p.idRefPesanan || "—",
@@ -191,47 +176,17 @@ export default async function ImportPreviewPage({
   );
 }
 
-function PreviewTable({
-  head,
-  rows,
-}: {
-  head: string[];
-  rows: { cells: string[]; error?: string; warning?: string }[];
-}) {
+function PreviewTable({ head, rows }: { head: string[]; rows: { cells: string[]; error?: string; warning?: string }[] }) {
+  if (rows.length === 0) return <p className="px-4 py-6 text-sm text-sand-500 sm:px-5">Tidak ada data.</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-sand-200 text-left text-xs uppercase tracking-wide text-sand-500">
-            {head.map((h) => (
-              <th key={h} className="px-4 py-2 font-medium">
-                {h}
-              </th>
-            ))}
-            <th className="px-4 py-2 font-medium">Keterangan</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-sand-100">
-          {rows.map((r, i) => (
-            <tr key={i} className={r.error ? "bg-rose-50" : ""}>
-              {r.cells.map((c, j) => (
-                <td key={j} className="px-4 py-2 text-sand-700">
-                  {c}
-                </td>
-              ))}
-              <td className="px-4 py-2 text-xs">
-                {r.error && <span className="text-rose-600">{r.error}</span>}
-                {!r.error && r.warning && (
-                  <span className="text-amber-600">⚠ {r.warning}</span>
-                )}
-                {!r.error && !r.warning && (
-                  <span className="text-emerald-600">✓</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      rows={rows.map((row, index) => ({ ...row, index }))}
+      rowKey={(row) => String(row.index)}
+      flagged={(row) => !!row.error || !!row.warning}
+      columns={[
+        ...head.map((header, index) => ({ key: header, header, mobile: index === 0 ? ("title" as const) : ("field" as const), cell: (row: { cells: string[] }) => index === 0 ? <b className="text-sand-900">{row.cells[index]}</b> : row.cells[index] })),
+        { key: "hasil", header: "Hasil", cell: (row) => row.error ? <span className="font-bold text-rose-700">Dilewati: {row.error}</span> : row.warning ? <span className="text-accent-700">{row.warning}</span> : <span className="text-brand-700">Siap diimpor</span> },
+      ]}
+    />
   );
 }

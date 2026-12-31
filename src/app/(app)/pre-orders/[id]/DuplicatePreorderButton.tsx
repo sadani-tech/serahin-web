@@ -2,21 +2,14 @@
 
 import { useActionState } from "react";
 import { duplicatePreorder } from "../actions";
-import { SubmitButton } from "@/components/SubmitButton";
-import { FormError } from "@/components/ui";
+import { ToastFeedback } from "@/components/Toast";
 
 export function DuplicatePreorderButton({ campaignId }: { campaignId: string }) {
-  const action = duplicatePreorder.bind(null, campaignId);
-  const [state, formAction] = useActionState(action, undefined);
-
+  const [state, formAction, pending] = useActionState(duplicatePreorder.bind(null, campaignId), undefined);
   return (
-    <div className="flex flex-col items-end gap-1">
-      <form action={formAction}>
-        <SubmitButton variant="secondary" loadingText="Menduplikasi…">
-          Duplikasi
-        </SubmitButton>
-      </form>
-      {state?.error && <FormError message={state.error} />}
-    </div>
+    <form action={formAction}>
+      <button disabled={pending}>{pending ? "Menduplikasi…" : "Duplikasi Batch PO"}</button>
+      <ToastFeedback error={state?.error} />
+    </form>
   );
 }

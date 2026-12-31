@@ -19,22 +19,19 @@ export function CopyPortalLink({ token }: { token: string }) {
   }
 
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-medium uppercase tracking-wide text-sand-500">
-        Link portal pembeli
-      </p>
-      <p className="text-xs text-sand-500">
-        Bagikan link ini ke pembeli agar bisa cek status sendiri (read-only).
-      </p>
+    <div>
+      <h2 className="text-base font-extrabold text-sand-900">Link untuk pembeli</h2>
+      <p className="mb-3 mt-0.5 text-sm text-sand-500">Pembeli bisa melihat status dan membayar dari link ini tanpa login.</p>
       <div className="flex gap-2">
         <input
           readOnly
           value={url}
           onFocus={(e) => e.currentTarget.select()}
-          className="flex-1 rounded-lg border border-sand-300 bg-sand-50 px-3 py-2 text-xs text-sand-700"
+          aria-label="Link portal pembeli"
+          className="min-w-0 flex-1 rounded-xl border border-sand-300 bg-sand-50 px-3 py-2 text-xs text-sand-700"
         />
         <Button type="button" variant="secondary" onClick={copy}>
-          {copied ? "Tersalin ✓" : "Salin"}
+          {copied ? "Tersalin" : "Salin"}
         </Button>
       </div>
     </div>

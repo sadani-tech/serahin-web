@@ -2,17 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { useOverlayWhilePending } from "@/hooks/useNavLoading";
-import {
-  Button,
-  Card,
-  EmptyState,
-  Field,
-  FormError,
-  Input,
-  ScrollList,
-  Select,
-  Textarea,
-} from "@/components/ui";
+import { FormSection, SaveBar } from "@/components/page";
+import { Button, DeleteIconButton, EmptyState, Field, FormError, Input, Select, Textarea } from "@/components/ui";
 import { FileUploadField } from "@/components/FileUploadField";
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { VariantPickerModal } from "@/components/VariantPickerModal";
@@ -150,235 +141,96 @@ export function OrderForm({
     return v?.ukuranPilihan && v.ukuranPilihan.length > 0 && !r.ukuran;
   });
 
+  const missing = [warnaBelumLengkap && "warna", ukuranBelumLengkap && "ukuran"].filter(Boolean).join(" dan ");
+  const stepper = "grid h-9 w-9 place-items-center rounded-full text-lg text-sand-700 hover:bg-sand-100 disabled:opacity-40";
+
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} className="space-y-5">
       {state?.error && <FormError message={state.error} />}
 
-      <Card className="p-5">
+      <FormSection title="Pembeli">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nama pembeli" required>
-            <Input
-              name="namaPembeli"
-              defaultValue={initial?.namaPembeli}
-              placeholder="Nama lengkap"
-              required
-            />
-          </Field>
-          <Field label="WhatsApp" required>
-            <Input
-              name="wa"
-              defaultValue={initialWa}
-              placeholder="081234567890"
-              required
-            />
-          </Field>
-          <Field label="Email" required>
-            <Input
-              name="email"
-              type="email"
-              defaultValue={initialEmail}
-              required
-              placeholder="email@example.com"
-            />
-          </Field>
-          <div className="sm:col-span-2">
-            <Field label="Catatan">
-              <Textarea
-                name="catatan"
-                rows={2}
-                defaultValue={initial?.catatan}
-                placeholder="Catatan tambahan (opsional)"
-              />
-            </Field>
-          </div>
+          <div className="sm:col-span-2"><Field label="Nama pembeli" required><Input name="namaPembeli" defaultValue={initial?.namaPembeli} placeholder="Nama lengkap" required /></Field></div>
+          <Field label="Nomor WhatsApp" required><Input name="wa" inputMode="tel" defaultValue={initialWa} placeholder="081234567890" required /></Field>
+          <Field label="Email" required hint="Bukti pesanan dan link pembayaran dikirim ke sini."><Input name="email" type="email" defaultValue={initialEmail} required placeholder="nama@email.com" /></Field>
+          <div className="sm:col-span-2"><Field label="Catatan"><Textarea name="catatan" rows={2} defaultValue={initial?.catatan} placeholder="Opsional" /></Field></div>
         </div>
-      </Card>
+      </FormSection>
 
-      <Card className="p-5">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-sand-900">
-            Item pesanan (keranjang)
-          </h3>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setPickerOpen(true)}
-          >
-            + Tambah item
-          </Button>
-        </div>
-
+      <FormSection title="Isi pesanan" action={cart.length > 0 && <Button type="button" variant="secondary" onClick={() => setPickerOpen(true)}>+ Tambah produk</Button>}>
         {cart.length === 0 ? (
-          <EmptyState
-            title="Keranjang masih kosong"
-            description="Klik “Tambah item” untuk memilih varian produk."
-            action={
-              <Button type="button" onClick={() => setPickerOpen(true)}>
-                + Tambah item
-              </Button>
-            }
-          />
+          <EmptyState title="Belum ada produk" description="Pilih produk yang dipesan pembeli." action={<Button type="button" onClick={() => setPickerOpen(true)}>+ Tambah produk</Button>} />
         ) : (
-          <ScrollList maxRows={6} rowHeight={4.5} className="space-y-2 pr-1">
+          <ul className="divide-y divide-sand-100 border-y border-sand-100">
             {cart.map((r) => {
               const v = varById.get(r.variantId);
-              // Baris lain untuk varian yang sama juga menguras kuota yang
-              // sama (v2.3.7 FR-37.18) — kurangi dari batas maksimal baris ini.
-              const othersTotal = cart.reduce(
-                (sum, other) =>
-                  other.rowId !== r.rowId && other.variantId === r.variantId
-                    ? sum + other.jumlah
-                    : sum,
-                0,
-              );
+              // Baris lain untuk varian yang sama memakai kuota yang sama.
+              const othersTotal = cart.reduce((sum, other) => other.rowId !== r.rowId && other.variantId === r.variantId ? sum + other.jumlah : sum, 0);
               const maxQty = v ? Math.max(1, v.sisa - othersTotal) : undefined;
               const atMax = maxQty !== undefined && r.jumlah >= maxQty;
               return (
-                <div
-                  key={r.rowId}
-                  className="flex items-center gap-3 rounded-lg border border-sand-200 p-3"
-                >
+                <li key={r.rowId} className="py-3">
                   <input type="hidden" name="itemVariantId" value={r.variantId} />
                   <input type="hidden" name="itemJumlah" value={r.jumlah} />
                   <input type="hidden" name="itemWarna" value={r.warna ?? ""} />
                   <input type="hidden" name="itemUkuran" value={r.ukuran ?? ""} />
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-sand-900">
-                      {v ? v.namaVarian : "Varian tidak tersedia"}
-                    </p>
-                    <p className="text-xs text-sand-500">
-                      {v ? formatRupiah(unitPrice(r)) : "—"}
-                      {v ? ` · sisa ${Math.max(0, v.sisa)}` : ""}
-                    </p>
-                    {v?.warna && v.warna.length > 0 && (
-                      <Select
-                        value={r.warna ?? ""}
-                        onChange={(e) => setWarna(r.rowId, e.target.value)}
-                        className={`mt-1.5 !py-1 text-xs ${
-                          r.warna ? "" : "!border-rose-300"
-                        }`}
-                      >
-                        <option value="">— pilih warna —</option>
-                        {v.warna.map((w) => (
-                          <option key={w} value={w}>
-                            {w}
-                          </option>
-                        ))}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-sand-900">{v ? v.namaVarian : "Produk tidak tersedia"}</p>
+                      <p className="text-xs text-sand-500">{v ? `${formatRupiah(unitPrice(r))} per unit · sisa ${Math.max(0, v.sisa)}` : "—"}</p>
+                    </div>
+                    <b className="shrink-0 text-sm text-sand-900">{v ? formatRupiah(unitPrice(r) * r.jumlah) : "—"}</b>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {!!v?.warna?.length && (
+                      <Select aria-label={`Warna ${v.namaVarian}`} value={r.warna ?? ""} onChange={(e) => setWarna(r.rowId, e.target.value)} className={`h-10 w-36 ${r.warna ? "" : "!border-accent-400"}`}>
+                        <option value="">Pilih warna</option>
+                        {v.warna.map((w) => <option key={w} value={w}>{w}</option>)}
                       </Select>
                     )}
-                    {v?.ukuranPilihan && v.ukuranPilihan.length > 0 && (
-                      <Select value={r.ukuran ?? ""} onChange={(e) => setUkuran(r.rowId, e.target.value)} className={`mt-1.5 !py-1 text-xs ${r.ukuran ? "" : "!border-rose-300"}`}>
-                        <option value="">— pilih ukuran —</option>
+                    {!!v?.ukuranPilihan?.length && (
+                      <Select aria-label={`Ukuran ${v.namaVarian}`} value={r.ukuran ?? ""} onChange={(e) => setUkuran(r.rowId, e.target.value)} className={`h-10 w-36 ${r.ukuran ? "" : "!border-accent-400"}`}>
+                        <option value="">Pilih ukuran</option>
                         {v.ukuranPilihan.map((size) => <option key={size} value={size}>{size}</option>)}
                       </Select>
                     )}
+                    <div className="ml-auto flex items-center gap-1">
+                      <div className="flex items-center rounded-full border border-sand-300">
+                        <button type="button" onClick={() => setQty(r.rowId, r.jumlah - 1)} disabled={r.jumlah <= 1} className={stepper} aria-label="Kurangi">−</button>
+                        <span className="w-7 text-center text-sm font-bold tabular-nums">{r.jumlah}</span>
+                        <button type="button" onClick={() => setQty(r.rowId, r.jumlah + 1)} disabled={atMax} className={stepper} aria-label="Tambah">+</button>
+                      </div>
+                      <DeleteIconButton title="Hapus dari pesanan" onClick={() => removeItem(r.rowId)} />
+                    </div>
                   </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setQty(r.rowId, r.jumlah - 1)}
-                      disabled={r.jumlah <= 1}
-                      className="flex h-7 w-7 items-center justify-center rounded-md bg-sand-100 text-sand-700 hover:bg-sand-200 disabled:opacity-40"
-                      aria-label="Kurangi"
-                    >
-                      −
-                    </button>
-                    <span className="w-8 text-center text-sm font-medium">
-                      {r.jumlah}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setQty(r.rowId, r.jumlah + 1)}
-                      disabled={atMax}
-                      className="flex h-7 w-7 items-center justify-center rounded-md bg-sand-100 text-sand-700 hover:bg-sand-200 disabled:opacity-40"
-                      aria-label="Tambah"
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  <div className="w-28 text-right text-sm font-medium text-sand-900">
-                    {v ? formatRupiah(unitPrice(r) * r.jumlah) : "—"}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => removeItem(r.rowId)}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sand-400 transition hover:bg-rose-50 hover:text-rose-600"
-                    aria-label="Hapus item"
-                    title="Hapus item"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      <line x1="10" y1="11" x2="10" y2="17" />
-                      <line x1="14" y1="11" x2="14" y2="17" />
-                    </svg>
-                  </button>
-                </div>
+                </li>
               );
             })}
-          </ScrollList>
+          </ul>
         )}
-
-        {promotion?.isActive && (
-          <p className="mt-4 text-sm text-emerald-700">
-            Promo {promotion.name}: {promoText(promotion)}.
-            {promoApplied && originalTotal > total ? ` Hemat ${formatRupiah(originalTotal - total)}.` : ""}
-          </p>
+        {cart.length > 0 && (
+          <div className="mt-3 flex items-end justify-between gap-3">
+            <p className="text-sm text-sand-500">
+              {cart.reduce((s, r) => s + r.jumlah, 0)} unit
+              {promotion?.isActive && <span className="block text-brand-700">Promo {promotion.name}: {promoText(promotion)}.{promoApplied && originalTotal > total ? ` Hemat ${formatRupiah(originalTotal - total)}.` : ""}</span>}
+            </p>
+            <p className="shrink-0 text-right text-sm text-sand-500">Total<b className="block text-xl text-sand-900">{formatRupiah(total)}</b></p>
+          </div>
         )}
-        <div className="mt-4 flex justify-between border-t border-sand-100 pt-3 text-sm">
-          <span className="text-sand-500">
-            {cart.length} item · {cart.reduce((s, r) => s + r.jumlah, 0)} unit
-          </span>
-          <span className="font-medium text-sand-900">
-            Total: {formatRupiah(total)}
-          </span>
-        </div>
-      </Card>
+      </FormSection>
 
       {withBuktiPembayaran && (
-        <Card className="p-5">
-          <h3 className="mb-1 text-sm font-semibold text-sand-900">
-            Pembayaran awal
-          </h3>
-          <p className="mb-4 text-xs text-sand-500">
-            Catat nominal yang sudah dibayar beserta buktinya. Pembayaran akan
-            berstatus menunggu verifikasi.
-          </p>
-          <div className="space-y-4">
-            <Field
-              label="Jumlah dibayar (Rp)"
-              required
-              hint={`Total pesanan: ${formatRupiah(total)}`}
-            >
-              <CurrencyInput name="jumlahBayar" required placeholder="0" />
-            </Field>
-            <FileUploadField
-              name="buktiPembayaran"
-              label="Unggah bukti pembayaran"
-              hint="JPG, PNG, WEBP, atau PDF (maks 4MB)."
-              required
-            />
+        <FormSection title="Pembayaran yang sudah diterima" description="Setelah disimpan, pembayaran ini masuk ke Verifikasi.">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <Field label="Jumlah dibayar (Rp)" required hint={total > 0 ? `Total pesanan ${formatRupiah(total)}.` : undefined}><CurrencyInput name="jumlahBayar" required placeholder="0" /></Field>
+            <FileUploadField name="buktiPembayaran" label="Bukti pembayaran" hint="JPG, PNG, WEBP, atau PDF, maksimal 4 MB." required />
           </div>
-        </Card>
+        </FormSection>
       )}
 
-      <div className="flex flex-col items-end gap-1">
-        {warnaBelumLengkap && (
-          <p className="text-xs text-rose-600">
-            Pilih warna untuk item yang memerlukannya.
-          </p>
-        )}
-        <Button
-          type="submit"
-          disabled={pending || cart.length === 0 || warnaBelumLengkap || ukuranBelumLengkap}
-        >
-          {pending ? "Menyimpan…" : submitLabel}
-        </Button>
-      </div>
+      <SaveBar note={missing ? `Pilih ${missing} dulu.` : undefined}>
+        <Button type="submit" disabled={pending || cart.length === 0 || warnaBelumLengkap || ukuranBelumLengkap}>{pending ? "Menyimpan…" : submitLabel}</Button>
+      </SaveBar>
 
       <VariantPickerModal
         open={pickerOpen}

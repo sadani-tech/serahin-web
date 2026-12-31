@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import { Button, Card, CardHeader, Input } from "@/components/ui";
 import { ToastFeedback } from "@/components/Toast";
 import { uploadSellerLogoAction } from "./actions";
 
@@ -21,11 +22,13 @@ export function LogoForm({ businessName, logoUrl }: { businessName: string; logo
     setLocalError(null);
     if (!file) return;
     if (!LOGO_TYPES.includes(file.type)) {
+      setPreview(null);
       setLocalError("Format harus JPG, PNG, atau WEBP.");
       if (inputRef.current) inputRef.current.value = "";
       return;
     }
     if (file.size > LOGO_MAX_BYTES) {
+      setPreview(null);
       setLocalError("Ukuran file maksimal 2 MB.");
       if (inputRef.current) inputRef.current.value = "";
       return;
@@ -36,35 +39,25 @@ export function LogoForm({ businessName, logoUrl }: { businessName: string; logo
   const shown = preview ?? logoUrl;
 
   return (
-    <section className="rounded-2xl border border-sand-200 bg-white p-6 shadow-sm">
-      <h2 className="text-lg font-extrabold text-sand-900">Logo toko</h2>
-      <p className="mt-1 text-sm text-sand-500">Logo ini tampil di storefront publik dan panel Seller.</p>
+    <Card>
+      <CardHeader title="Logo toko" subtitle="Tampil di halaman toko dan panel Anda." />
       <ToastFeedback error={state?.error} success={state?.success} />
-      {localError && <p className="mt-2 text-sm font-bold text-rose-600">{localError}</p>}
-      <form action={action} className="mt-4 flex items-center gap-4">
-        {shown ? (
-          // eslint-disable-next-line @next/next/no-img-element -- logo Seller bisa dari S3/CDN eksternal
-          <img src={shown} alt={businessName} className="h-16 w-16 rounded-full object-cover ring-1 ring-sand-200" />
-        ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-100 text-lg font-extrabold text-brand-700 ring-1 ring-sand-200">
-            {initials(businessName)}
-          </div>
-        )}
-        <div className="flex-1">
-          <input
-            ref={inputRef}
-            type="file"
-            name="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => handleFile(e.target.files?.[0])}
-            className="block w-full text-sm text-sand-600 file:mr-3 file:rounded-lg file:border-0 file:bg-sand-100 file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-sand-700 hover:file:bg-sand-200"
-          />
-          <p className="mt-1 text-xs text-sand-500">JPG, PNG, atau WEBP, maksimal 2 MB.</p>
-          <button disabled={pending || !!localError} className="mt-2 min-h-11 rounded-xl bg-brand-600 px-4 text-sm font-extrabold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">
-            {pending ? "Mengunggah…" : "Unggah logo"}
-          </button>
+      <form action={action} className="space-y-4 p-4 sm:p-5">
+        <div className="flex items-center gap-4">
+          {shown ? (
+            // eslint-disable-next-line @next/next/no-img-element -- logo Seller bisa dari S3/CDN eksternal
+            <img src={shown} alt={businessName} className="h-16 w-16 shrink-0 rounded-full object-cover ring-1 ring-sand-200" />
+          ) : (
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-100 text-lg font-extrabold text-brand-700 ring-1 ring-sand-200">
+              {initials(businessName)}
+            </div>
+          )}
+          <p className="text-sm leading-6 text-sand-500">JPG, PNG, atau WEBP, maksimal 2 MB.</p>
         </div>
+        <Input ref={inputRef} type="file" name="file" aria-label="Pilih logo" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleFile(e.target.files?.[0])} />
+        {localError && <p role="alert" className="text-sm font-bold text-rose-600">{localError}</p>}
+        <Button disabled={!preview || !!localError} loading={pending} className="w-full">{pending ? "Mengunggah…" : "Simpan logo"}</Button>
       </form>
-    </section>
+    </Card>
   );
 }

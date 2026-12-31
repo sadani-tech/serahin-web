@@ -23,7 +23,7 @@ export function IdentityButton({ sellerId }: { sellerId: string }) {
   const isPdf = url ? /\.pdf(\?|$)/i.test(url) : false;
   return (
     <>
-      <button type="button" onClick={open} disabled={busy} className="min-h-11 rounded-xl border border-sand-300 px-4 text-sm font-bold text-sand-800 hover:bg-sand-50 disabled:opacity-50">{busy ? "Membuka…" : "Lihat KTP"}</button>
+      <button type="button" onClick={open} disabled={busy} className="min-h-11 rounded-full border border-sand-300 px-4 text-sm font-bold text-sand-800 hover:bg-sand-50 disabled:opacity-50">{busy ? "Membuka…" : "Lihat KTP"}</button>
       {url && isPdf && <a href={url} target="_blank" rel="noreferrer" className="ml-3 text-sm font-bold text-brand-700 underline">Buka PDF KTP</a>}
       {url && !isPdf && <ImagePreviewModal images={[url]} title="KTP pemohon" onClose={() => setUrl(null)} />}
     </>
@@ -47,7 +47,7 @@ export function SellerApprovalForm({ sellerId, hasIdentity }: { sellerId: string
       className="space-y-3"
     >
       <FormError message={state?.error} />
-      {!hasIdentity && <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">Pengajuan ini dikirim sebelum KTP diwajibkan. Tulis di catatan bagaimana identitasnya diperiksa.</p>}
+      {!hasIdentity && <p className="rounded-xl bg-sun-50 px-4 py-3 text-sm text-sand-900">Pengajuan ini dikirim sebelum KTP diwajibkan. Tulis di catatan bagaimana identitasnya diperiksa.</p>}
       <fieldset className="space-y-1">
         <legend className="mb-1 text-sm font-bold text-sand-800">Pemeriksaan sebelum disetujui</legend>
         {checks.map(([name, label]) => (
@@ -57,9 +57,9 @@ export function SellerApprovalForm({ sellerId, hasIdentity }: { sellerId: string
         ))}
       </fieldset>
       <Field label={hasIdentity ? "Catatan pemeriksaan (opsional)" : "Catatan pemeriksaan"} required={!hasIdentity}>
-        <Textarea name="note" rows={2} maxLength={1000} required={!hasIdentity} placeholder="Mis. sudah video call, toko Instagram aktif" />
+        <Textarea name="note" rows={2} maxLength={1000} required={!hasIdentity} placeholder="Contoh: sudah video call, toko Instagram aktif" />
       </Field>
-      <button disabled={pending} className="min-h-11 rounded-full bg-brand-600 px-4 text-sm font-bold text-white disabled:opacity-60">{pending ? "Menyimpan…" : "Setujui & kirim aktivasi"}</button>
+      <button disabled={pending} className="min-h-11 rounded-full bg-brand-600 px-4 text-sm font-bold text-white disabled:opacity-60">{pending ? "Menyimpan…" : "Setujui dan kirim aktivasi"}</button>
     </form>
   );
 }

@@ -1,294 +1,97 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Field, Input, Select } from "@/components/ui";
-import {
-  ORDER_STATUS_LABEL,
-  PAYMENT_VERIFICATION_LABEL,
-} from "@/lib/domain";
+import { DatePicker } from "@/components/DatePicker";
+import { PageIcon } from "@/components/page";
+import { Button, Card, Field, Select } from "@/components/ui";
+import { ORDER_STATUS_LABEL, PAYMENT_VERIFICATION_LABEL } from "@/lib/domain";
 
 type CampaignOption = { id: string; namaProduk: string };
+export type ExportKind = "pesanan" | "keuangan" | "kontak";
 
-type CommonState = {
-  campaigns: string[];
-  from: string;
-  to: string;
-};
+const KINDS: { value: ExportKind; icon: "bag" | "wallet" | "users"; title: string; description: string }[] = [
+  { value: "pesanan", icon: "bag", title: "Pesanan", description: "Isi pesanan, status, total, dan sisa tagihan." },
+  { value: "keuangan", icon: "wallet", title: "Pembayaran", description: "Setiap pembayaran, atau ringkasannya dalam PDF." },
+  { value: "kontak", icon: "users", title: "Kontak pembeli", description: "Nama dan kontak. Setiap unduhan dicatat." },
+];
+const CONTACT_COLUMNS = [["kampanye", "Batch PO"], ["status", "Status pesanan"], ["tanggal", "Tanggal pesan"]];
+const box = "h-4 w-4 shrink-0 accent-brand-600";
 
-const EMPTY: CommonState = { campaigns: [], from: "", to: "" };
+export function ExportPanel({ campaigns, initialKind }: { campaigns: CampaignOption[]; initialKind: ExportKind }) {
+  const [kind, setKind] = useState<ExportKind>(initialKind);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [status, setStatus] = useState("");
+  const [verification, setVerification] = useState("");
+  const [columns, setColumns] = useState<string[]>([]);
+  const [format, setFormat] = useState("xlsx");
+  const invalidRange = !!from && !!to && from > to;
 
-function buildUrl(base: string, params: Record<string, string>): string {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v) sp.set(k, v);
+  const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
+
+  function chooseKind(next: ExportKind) {
+    setKind(next);
+    // PDF hanya tersedia untuk ringkasan pembayaran.
+    if (next !== "keuangan" && format === "pdf") setFormat("xlsx");
   }
-  const qs = sp.toString();
-  return qs ? `${base}?${qs}` : base;
-}
 
-function CampaignDateFilters({
-  state,
-  setState,
-  campaigns,
-}: {
-  state: CommonState;
-  setState: (s: CommonState) => void;
-  campaigns: CampaignOption[];
-}) {
-  const toggleCampaign = (id: string) => {
-    const campaignsNext = state.campaigns.includes(id)
-      ? state.campaigns.filter((campaignId) => campaignId !== id)
-      : [...state.campaigns, id];
-    setState({ ...state, campaigns: campaignsNext });
-  };
+  function download() {
+    const params = new URLSearchParams();
+    const values: Record<string, string> = {
+      campaign: selected.join(","), from, to, format,
+      ...(kind === "pesanan" ? { status } : {}),
+      ...(kind === "keuangan" ? { verifikasi: verification } : {}),
+      ...(kind === "kontak" ? { cols: columns.join(",") } : {}),
+    };
+    for (const [key, value] of Object.entries(values)) if (value) params.set(key, value);
+    window.location.href = `/api/export/${kind}?${params}`;
+  }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      <Field label="Batch PO (boleh pilih beberapa)">
-        <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-sand-300 p-2">
-          <p className="px-1 text-xs text-sand-500">Tanpa pilihan = semua Batch PO</p>
-          {campaigns.map((campaign) => (
-            <label key={campaign.id} className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-sand-50">
-              <input type="checkbox" checked={state.campaigns.includes(campaign.id)} onChange={() => toggleCampaign(campaign.id)} />
-              {campaign.namaProduk}
+    <Card className="divide-y divide-sand-100">
+      <section className="p-4 sm:p-5">
+        <h2 className="mb-3 text-base font-extrabold text-sand-900">1. Pilih data</h2>
+        <div role="radiogroup" aria-label="Data yang diunduh" className="grid gap-3 sm:grid-cols-3">
+          {KINDS.map((item) => (
+            <label key={item.value} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${kind === item.value ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500" : "border-sand-200 hover:border-brand-300"}`}>
+              <input type="radio" name="kind" value={item.value} checked={kind === item.value} onChange={() => chooseKind(item.value)} className="sr-only" />
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sun-100 text-sand-800"><PageIcon name={item.icon} /></span>
+              <span><b className="block text-sm text-sand-900">{item.title}</b><span className="mt-0.5 block text-xs leading-5 text-sand-600">{item.description}</span></span>
             </label>
           ))}
         </div>
-      </Field>
-      <Field label="Dari tanggal">
-        <Input
-          type="date"
-          value={state.from}
-          onChange={(e) => setState({ ...state, from: e.target.value })}
-        />
-      </Field>
-      <Field label="Sampai tanggal">
-        <Input
-          type="date"
-          value={state.to}
-          onChange={(e) => setState({ ...state, to: e.target.value })}
-        />
-      </Field>
-    </div>
-  );
-}
+      </section>
 
-export function ExportPanel({ campaigns }: { campaigns: CampaignOption[] }) {
-  // --- Pesanan (4.1) ---
-  const [pesanan, setPesanan] = useState<CommonState>(EMPTY);
-  const [pesananStatus, setPesananStatus] = useState("");
-  const [pesananFormat, setPesananFormat] = useState("xlsx");
-
-  // --- Keuangan (4.2) ---
-  const [keuangan, setKeuangan] = useState<CommonState>(EMPTY);
-  const [keuanganVerif, setKeuanganVerif] = useState("");
-  const [keuanganFormat, setKeuanganFormat] = useState("xlsx");
-
-  // --- Kontak (4.3) ---
-  const [kontak, setKontak] = useState<CommonState>(EMPTY);
-  const [kontakCols, setKontakCols] = useState<string[]>([]);
-  const [kontakFormat, setKontakFormat] = useState("xlsx");
-
-  const toggleCol = (col: string) =>
-    setKontakCols((prev) =>
-      prev.includes(col) ? prev.filter((c) => c !== col) : [...prev, col],
-    );
-
-  const download = (url: string) => {
-    window.location.href = url;
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* 4.1 Pesanan */}
-      <Card className="space-y-4 p-5">
-        <div>
-          <h2 className="text-base font-semibold text-sand-900">
-            Ekspor Pesanan
-          </h2>
-          <p className="text-sm text-sand-500">
-            Daftar pesanan lengkap dengan rincian item keranjang, status, total,
-            dan sisa tagihan.
-          </p>
+      <section className="space-y-4 p-4 sm:p-5">
+        <div><h2 className="text-base font-extrabold text-sand-900">2. Batasi isinya</h2><p className="mt-0.5 text-sm text-sand-500">Boleh dilewati untuk mengunduh semuanya.</p></div>
+        <div className="grid items-start gap-4 sm:grid-cols-3">
+          <Field label="Dari tanggal"><DatePicker mode="date" aria-label="Dari tanggal" onChange={setFrom} /></Field>
+          <Field label="Sampai tanggal" error={invalidRange ? "Harus sesudah tanggal awal." : undefined}><DatePicker mode="date" aria-label="Sampai tanggal" onChange={setTo} /></Field>
+          {kind === "pesanan" && <Field label="Status pesanan"><Select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Semua status</option>{Object.entries(ORDER_STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Field>}
+          {kind === "keuangan" && <Field label="Status verifikasi"><Select value={verification} onChange={(e) => setVerification(e.target.value)}><option value="">Semua status</option>{Object.entries(PAYMENT_VERIFICATION_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Field>}
+          {kind === "kontak" && <fieldset><legend className="mb-1.5 text-sm font-semibold text-sand-700">Kolom tambahan</legend><div className="space-y-2">{CONTACT_COLUMNS.map(([value, label]) => <label key={value} className="flex items-center gap-2 text-sm text-sand-700"><input type="checkbox" checked={columns.includes(value)} onChange={() => setColumns(toggle(columns, value))} className={box} />{label}</label>)}</div></fieldset>}
         </div>
-        <CampaignDateFilters
-          state={pesanan}
-          setState={setPesanan}
-          campaigns={campaigns}
-        />
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Status pesanan">
-            <Select
-              value={pesananStatus}
-              onChange={(e) => setPesananStatus(e.target.value)}
-            >
-              <option value="">Semua status</option>
-              {Object.entries(ORDER_STATUS_LABEL).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Format">
-            <Select
-              value={pesananFormat}
-              onChange={(e) => setPesananFormat(e.target.value)}
-            >
-              <option value="xlsx">Excel (.xlsx)</option>
-              <option value="csv">CSV (.csv)</option>
-            </Select>
-          </Field>
-          <div className="flex items-end">
-            <Button
-              type="button"
-              onClick={() =>
-                download(
-                  buildUrl("/api/export/pesanan", {
-                    campaign: pesanan.campaigns.join(","),
-                    from: pesanan.from,
-                    to: pesanan.to,
-                    status: pesananStatus,
-                    format: pesananFormat,
-                  }),
-                )
-              }
-            >
-              Unduh Pesanan
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      {/* 4.2 Keuangan */}
-      <Card className="space-y-4 p-5">
-        <div>
-          <h2 className="text-base font-semibold text-sand-900">
-            Rekap Pembayaran
-          </h2>
-          <p className="text-sm text-sand-500">
-            Excel/CSV untuk rincian per-transaksi, atau PDF untuk ringkasan
-            visual.
-          </p>
-        </div>
-        <CampaignDateFilters
-          state={keuangan}
-          setState={setKeuangan}
-          campaigns={campaigns}
-        />
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Status verifikasi">
-            <Select
-              value={keuanganVerif}
-              onChange={(e) => setKeuanganVerif(e.target.value)}
-            >
-              <option value="">Semua</option>
-              {Object.entries(PAYMENT_VERIFICATION_LABEL).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Format">
-            <Select
-              value={keuanganFormat}
-              onChange={(e) => setKeuanganFormat(e.target.value)}
-            >
-              <option value="xlsx">Excel (.xlsx)</option>
-              <option value="csv">CSV (.csv)</option>
-              <option value="pdf">PDF (ringkasan)</option>
-            </Select>
-          </Field>
-          <div className="flex items-end">
-            <Button
-              type="button"
-              onClick={() =>
-                download(
-                  buildUrl("/api/export/keuangan", {
-                    campaign: keuangan.campaigns.join(","),
-                    from: keuangan.from,
-                    to: keuangan.to,
-                    verifikasi: keuanganVerif,
-                    format: keuanganFormat,
-                  }),
-                )
-              }
-            >
-              Unduh Rekap
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      {/* 4.3 Kontak */}
-      <Card className="space-y-4 p-5">
-        <div>
-          <h2 className="text-base font-semibold text-sand-900">
-            Ekspor Kontak
-          </h2>
-          <p className="text-sm text-sand-500">
-            Nama & kontak pembeli. Data ini bersifat privat — setiap ekspor
-            dicatat (siapa, kapan, jumlah).
-          </p>
-        </div>
-        <CampaignDateFilters
-          state={kontak}
-          setState={setKontak}
-          campaigns={campaigns}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Kolom tambahan (opsional)">
-            <div className="flex flex-wrap gap-3 pt-1">
-              {[
-                ["kampanye", "Batch PO"],
-                ["status", "Status"],
-                ["tanggal", "Tanggal"],
-              ].map(([val, label]) => (
-                <label
-                  key={val}
-                  className="flex items-center gap-1.5 text-sm text-sand-700"
-                >
-                  <input
-                    type="checkbox"
-                    checked={kontakCols.includes(val)}
-                    onChange={() => toggleCol(val)}
-                    className="h-4 w-4 rounded border-sand-300"
-                  />
-                  {label}
+        {campaigns.length > 0 && (
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold text-sand-700">Batch PO <span className="font-normal text-sand-500">({selected.length ? `${selected.length} dipilih` : "semua"})</span></legend>
+            <div className="grid max-h-56 gap-x-4 overflow-y-auto rounded-xl border border-sand-200 p-2 sm:grid-cols-2">
+              {campaigns.map((campaign) => (
+                <label key={campaign.id} className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm text-sand-800 hover:bg-sand-50">
+                  <input type="checkbox" checked={selected.includes(campaign.id)} onChange={() => setSelected(toggle(selected, campaign.id))} className={box} />{campaign.namaProduk}
                 </label>
               ))}
             </div>
-          </Field>
-          <Field label="Format">
-            <Select
-              value={kontakFormat}
-              onChange={(e) => setKontakFormat(e.target.value)}
-            >
-              <option value="xlsx">Excel (.xlsx)</option>
-              <option value="csv">CSV (.csv)</option>
-            </Select>
-          </Field>
+          </fieldset>
+        )}
+      </section>
+
+      <section className="flex flex-wrap items-end justify-between gap-4 p-4 sm:p-5">
+        <div className="w-full sm:w-60">
+          <Field label="Format file"><Select value={format} onChange={(e) => setFormat(e.target.value)}><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option>{kind === "keuangan" && <option value="pdf">PDF ringkasan</option>}</Select></Field>
         </div>
-        <div>
-          <Button
-            type="button"
-            onClick={() =>
-              download(
-                buildUrl("/api/export/kontak", {
-                  campaign: kontak.campaigns.join(","),
-                  from: kontak.from,
-                  to: kontak.to,
-                  cols: kontakCols.join(","),
-                  format: kontakFormat,
-                }),
-              )
-            }
-          >
-            Unduh Kontak
-          </Button>
-        </div>
-      </Card>
-    </div>
+        <Button type="button" onClick={download} disabled={invalidRange} className="min-h-11 w-full sm:w-auto">Unduh {KINDS.find((item) => item.value === kind)?.title.toLowerCase()}</Button>
+      </section>
+    </Card>
   );
 }

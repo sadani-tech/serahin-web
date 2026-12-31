@@ -1,7 +1,8 @@
 import { api } from "@/lib/api";
 import { formatTanggal } from "@/lib/format";
 import { SubmitButton } from "@/components/SubmitButton";
-import { Select } from "@/components/ui";
+import { PageHeader, Pill, SectionTitle } from "@/components/page";
+import { Card, EmptyState, Field, Input, Select } from "@/components/ui";
 import { updateDeletionRequest } from "./actions";
 
 type DeletionStatus =
@@ -28,7 +29,7 @@ const labels: Record<DeletionStatus, string> = {
   DIVERIFIKASI: "Diverifikasi",
   DIPROSES: "Diproses",
   SELESAI: "Selesai",
-  DITOLAK_DENGAN_ALASAN: "Ditolak dengan alasan",
+  DITOLAK_DENGAN_ALASAN: "Ditolak",
 };
 
 export const dynamic = "force-dynamic";
@@ -39,67 +40,41 @@ export default async function DataPrivacyAdminPage() {
     meta: { total: number };
   }>("/data-privacy/deletion-requests", { limit: 50 });
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-sand-900">
-          Privasi Data
-        </h1>
-        <p className="mt-1 text-sm text-sand-500">
-          Kelola permintaan penghapusan data pembeli · {response.meta.total} permintaan.
-        </p>
-      </div>
+  const open = response.data.filter((request) => !CLOSED.includes(request.status));
+  const closed = response.data.filter((request) => CLOSED.includes(request.status));
 
-      {response.data.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-sand-300 bg-white p-10 text-center text-sm text-sand-500">
-          Belum ada permintaan penghapusan data.
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {response.data.map((request) => (
-            <article key={request.id} className="rounded-2xl border border-sand-200 bg-white p-5 shadow-sm">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p className="font-extrabold text-sand-900">
-                    {request.email || request.phone || "Kontak tidak tersedia"}
-                  </p>
-                  <p className="mt-1 text-xs text-sand-500">
-                    {request.phone && request.email ? `${request.phone} · ` : ""}
-                    Diajukan {formatTanggal(request.createdAt)} · Referensi {request.id}
-                  </p>
-                  {request.orderReference && (
-                    <p className="mt-1 text-xs font-bold text-brand-700">
-                      Pesanan: {request.orderReference}
-                    </p>
-                  )}
-                </div>
-                <span className="rounded-full bg-sand-100 px-3 py-1 text-xs font-extrabold text-sand-700">
-                  {labels[request.status]}
-                </span>
-              </div>
-              <p className="mt-4 whitespace-pre-wrap rounded-xl bg-cream-soft p-3 text-sm text-sand-700">
-                {request.reason}
-              </p>
-              <form action={updateDeletionRequest} className="mt-4 grid gap-3 md:grid-cols-[220px_1fr_auto] md:items-end">
-                <input type="hidden" name="id" value={request.id} />
-                <label className="text-xs font-bold text-sand-600">
-                  Status
-                  <Select name="status" defaultValue={request.status} className="mt-1 block w-full">
-                    {(Object.keys(labels) as DeletionStatus[]).map((status) => (
-                      <option key={status} value={status}>{labels[status]}</option>
-                    ))}
-                  </Select>
-                </label>
-                <label className="text-xs font-bold text-sand-600">
-                  Catatan internal
-                  <input name="internalNote" defaultValue={request.internalNote ?? ""} maxLength={1000} className="mt-1 block min-h-10 w-full rounded-xl border border-sand-300 bg-white px-3 text-sm" />
-                </label>
-                <SubmitButton loadingText="Menyimpan…">Simpan</SubmitButton>
-              </form>
-            </article>
-          ))}
-        </div>
-      )}
+  return (
+    <div className="max-w-4xl space-y-5">
+      <PageHeader title="Privasi data" description="Permintaan penghapusan data dari pembeli." />
+      {response.data.length === 0 && <Card><EmptyState title="Belum ada permintaan" /></Card>}
+      {open.length > 0 && <SectionTitle title={`${open.length} perlu ditangani`} />}
+      {open.map((request) => <RequestCard key={request.id} request={request} />)}
+      {closed.length > 0 && <SectionTitle title="Sudah ditutup" />}
+      {closed.map((request) => <RequestCard key={request.id} request={request} />)}
     </div>
+  );
+}
+
+const CLOSED: DeletionStatus[] = ["SELESAI", "DITOLAK_DENGAN_ALASAN"];
+
+function RequestCard({ request }: { request: DeletionRequest }) {
+  const closed = CLOSED.includes(request.status);
+  return (
+    <Card className="overflow-visible p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="break-all font-bold text-sand-900">{request.email || request.phone || "Kontak tidak tersedia"}</p>
+          <p className="mt-0.5 text-xs text-sand-500">{[request.email ? request.phone : null, `diajukan ${formatTanggal(request.createdAt)}`, request.orderReference ? `pesanan ${request.orderReference}` : null].filter(Boolean).join(" · ")}</p>
+        </div>
+        <Pill tone={request.status === "SELESAI" ? "good" : closed ? "muted" : "warn"}>{labels[request.status]}</Pill>
+      </div>
+      {request.reason && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-sand-700">{request.reason}</p>}
+      <form action={updateDeletionRequest} className="mt-4 grid gap-3 border-t border-sand-100 pt-4 md:grid-cols-[14rem_1fr_auto] md:items-end">
+        <input type="hidden" name="id" value={request.id} />
+        <Field label="Status"><Select name="status" defaultValue={request.status}>{(Object.keys(labels) as DeletionStatus[]).map((status) => <option key={status} value={status}>{labels[status]}</option>)}</Select></Field>
+        <Field label="Catatan internal"><Input name="internalNote" defaultValue={request.internalNote ?? ""} maxLength={1000} /></Field>
+        <SubmitButton loadingText="Menyimpan…" className="min-h-11">Simpan</SubmitButton>
+      </form>
+    </Card>
   );
 }

@@ -4,17 +4,18 @@ import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { CampaignBadge } from "@/components/badges";
 import { RichText } from "@/components/RichText";
-import {
-  Card,
-  CardHeader,
-  EmptyState,
-  LinkButton,
-  ScrollList,
-  Select,
-} from "@/components/ui";
+import { Collapsible } from "@/components/Collapsible";
+import { FilterBar } from "@/components/FilterBar";
+import { MoreMenu } from "@/components/MoreMenu";
+import { DataTable, PageHeader, PageIcon, Pill, Tabs, TaskList } from "@/components/page";
+import { Pagination } from "@/components/Pagination";
+import { QuotaBar } from "@/components/QuotaBar";
+import { Card, CardHeader, EmptyState, LinkButton } from "@/components/ui";
 import { formatRupiah, formatWaktu } from "@/lib/format";
 import {
-  CAMPAIGN_STATUS_LABEL,
+  COMMERCE_ORDER_STATUS,
+  MILESTONE_LABEL,
+  ORDER_PROGRESS_LABEL,
   PAYMENT_SCHEME_LABEL,
 } from "@/lib/domain";
 import {
@@ -49,23 +50,6 @@ import { promoText, type PromoRule } from "@/lib/quantity-promo";
 export const dynamic = "force-dynamic";
 
 type Tab = "info" | "produk" | "pesanan" | "timeline";
-
-// Label HARUS sama persis dengan CAMPAIGN_STATUS_LABEL (lib/domain.ts) untuk
-// milestone yang punya padanan status Batch PO (v2.3.9 FR-42.12) — Seller
-// ganti status "Siap Kirim" lewat StatusControl, lalu entri timeline yang
-// otomatis dibuat (STATUS_MILESTONE di backend: SIAP_KIRIM -> PACKING) harus
-// menampilkan label yang sama, bukan "Packing", supaya tidak terlihat seperti
-// dua hal berbeda. SHIPMENT/DELIVERED tidak punya padanan CampaignStatus
-// (hanya bisa ditambah manual lewat TimelineForm), jadi tetap label sendiri.
-const MILESTONE_LABEL: Record<string, string> = {
-  OPEN: "Open",
-  CLOSED: "Closed",
-  PRODUCTION: "Produksi",
-  SHIPMENT: "Shipment",
-  PACKING: "Siap Kirim",
-  DELIVERED: "Deliver",
-  COMPLETED: "Selesai",
-};
 
 type CampaignDetail = {
   namaProduk: string;
@@ -185,19 +169,6 @@ type ProductPage = {
   meta: { total: number; page: number; limit: number; totalPages: number };
 };
 
-const ORDER_FILTERS = [
-  ["SUBMITTED", "Baru Masuk"],
-  ["AWAITING_DOWN_PAYMENT", "Menunggu DP"],
-  ["DOWN_PAYMENT_RECEIVED", "DP Diterima"],
-  ["PAID", "Lunas"],
-  ["IN_PRODUCTION", "Produksi"],
-  ["READY_TO_SHIP", "Siap Kirim"],
-  ["SHIPPED", "Dikirim"],
-  ["COMPLETED", "Selesai"],
-  ["CANCELLED", "Dibatalkan"],
-  ["REJECTED", "Ditolak"],
-] as const;
-
 export default async function CampaignDetailPage({
   params,
   searchParams,
@@ -250,28 +221,6 @@ export default async function CampaignDetailPage({
         })
       : null;
 
-  // Link header tabel Produk yang bisa diklik untuk sort (FR-38.50 sisa
-  // cakupan) — server-paginated, jadi urutan dikirim lewat query param, bukan
-  // sort client-side seperti tabel lain (lihat hooks/useSort.ts).
-  function productSortHref(field: string) {
-    const nextOrder = productSort === field && productOrder === "asc" ? "desc" : "asc";
-    const params = new URLSearchParams({ tab: "produk", sort: field, order: nextOrder });
-    if (sp.q) params.set("q", sp.q);
-    if (sp.productStatus) params.set("productStatus", sp.productStatus);
-    return `/pre-orders/${id}?${params.toString()}`;
-  }
-  function productSortIndicator(field: string) {
-    if (productSort !== field) return null;
-    return productOrder === "asc" ? " ▲" : " ▼";
-  }
-  function productPageHref(page: number) {
-    const params = new URLSearchParams({ tab: "produk", page: String(page) });
-    if (sp.q) params.set("q", sp.q);
-    if (sp.productStatus) params.set("productStatus", sp.productStatus);
-    if (productSort) { params.set("sort", productSort); params.set("order", productOrder); }
-    return `/pre-orders/${id}?${params.toString()}`;
-  }
-
   // DP Batch PO — dipakai sebagai referensi "ikuti Batch PO" pada form dan
   // badge DP kustom Produk (v2.3.7 §3.18).
   const campaignDp = {
@@ -290,7 +239,7 @@ export default async function CampaignDetailPage({
   const requestedPage = Math.max(1, Number(sp.page) || 1);
   const requestedLimit = [10, 25, 50, 100].includes(Number(sp.limit))
     ? Number(sp.limit)
-    : 10;
+    : 25;
   const ordersEnvelope =
     tab === "pesanan"
       ? await api.get<CampaignOrderEnvelope>(`/pre-orders/${id}/orders`, {
@@ -328,335 +277,111 @@ export default async function CampaignDetailPage({
     new Date(campaign.deadlinePelunasan).getTime() < Date.now();
 
   const tabHref = (t: Tab) => `/pre-orders/${id}?tab=${t}`;
-  const ordersHref = (page: number) => {
-    const query = new URLSearchParams({ tab: "pesanan" });
-    if (sp.q) query.set("q", sp.q);
-    if (sp.status) query.set("status", sp.status);
-    if (sp.payment) query.set("payment", sp.payment);
-    if (sp.variant) query.set("variant", sp.variant);
-    if (sp.shipping) query.set("shipping", sp.shipping);
-    if (requestedLimit !== 10) query.set("limit", String(requestedLimit));
-    if (page > 1) query.set("page", String(page));
-    return `/pre-orders/${id}?${query.toString()}`;
-  };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <Link
-          href="/pre-orders"
-          className="text-sm text-sand-500 hover:text-sand-700"
-        >
-          ← Daftar Batch PO
-        </Link>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-extrabold tracking-tight text-sand-900">
-                {campaign.namaProduk}
-              </h1>
-              <CampaignBadge status={campaign.status} />
-            </div>
-            <p className="mt-1 text-sm text-sand-500">
-              {formatRupiah(campaign.harga)} / unit ·{" "}
-              {PAYMENT_SCHEME_LABEL[campaign.paymentScheme]}
-              {dpLabel(campaign) ? ` (${dpLabel(campaign)})` : ""}
-            </p>
-            {campaign.needsProducts && (
-              <div className="mt-3 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4">
-                <p className="text-sm font-semibold text-amber-900">{campaign.productWarning}</p>
-                <p className="mt-1 text-sm text-amber-800">Tambahkan atau perbarui Produk sebelum membuka pemesanan publik.</p>
-                <Link
-                  href={`/pre-orders/${id}?tab=produk`}
-                  className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-amber-600 px-3 text-sm font-bold text-white hover:bg-amber-700"
-                >
-                  Tambah Produk
-                </Link>
-              </div>
-            )}
-            {campaign.needsBankAccount && (
-              <div className="mt-3 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4">
-                <p className="text-sm font-semibold text-amber-900">
-                  Anda belum mengisi rekening transfer, atau belum ada rekening utama.
-                </p>
-                <p className="mt-1 text-sm text-amber-800">Pembeli transfer manual tidak akan melihat tujuan pembayaran yang jelas.</p>
-                <Link href="/rekening" className="mt-3 inline-flex min-h-9 items-center rounded-lg bg-amber-600 px-3 text-sm font-bold text-white hover:bg-amber-700">
-                  Atur rekening
-                </Link>
-              </div>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <LinkButton href={`/pre-orders/${id}/edit`} variant="secondary">
-              Edit
-            </LinkButton>
+    <div className="space-y-5">
+      <PageHeader
+        back={{ href: "/pre-orders", label: "Pre-Order" }}
+        title={campaign.namaProduk}
+        badge={<CampaignBadge status={campaign.status} />}
+        description={<>{formatRupiah(campaign.harga)} per unit · {PAYMENT_SCHEME_LABEL[campaign.paymentScheme]}{dpLabel(campaign) ? ` (${dpLabel(campaign)})` : ""}</>}
+        actions={<>
+          <MoreMenu>
+            <Link href={`/import/pre-orders/${id}`}>Impor pesanan</Link>
             <DuplicatePreorderButton campaignId={id} />
-            <LinkButton href={`/import/pre-orders/${id}`} variant="secondary">
-              Impor Pesanan
-            </LinkButton>
-            <LinkButton href={`/pre-orders/${id}/pesanan/baru`}>
-              + Tambah Pesanan
-            </LinkButton>
-          </div>
-        </div>
-      </div>
+          </MoreMenu>
+          <LinkButton href={`/pre-orders/${id}/edit`} variant="secondary">Ubah</LinkButton>
+          <LinkButton href={`/pre-orders/${id}/pesanan/baru`}>+ Tambah pesanan</LinkButton>
+        </>}
+      />
 
-      {campaign.promotion && (
-        <div className={`rounded-xl border p-4 text-sm ${campaign.promotion.isActive ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-sand-200 bg-sand-50 text-sand-600"}`}>
-          <p className="font-bold">Promo {campaign.promotion.isActive ? "aktif" : "nonaktif"}: {campaign.promotion.name}</p>
-          <p className="mt-1">Syarat dalam satu pesanan: {promoText(campaign.promotion)}. Harga produk di bawah adalah harga katalog sebelum promo.</p>
-          {session?.role === "SELLER" && (
-            <Link href="/seller/promotions" className="mt-2 inline-block font-bold underline">Kelola promo</Link>
-          )}
-        </div>
+      {(campaign.needsProducts || campaign.needsBankAccount) && (
+        <TaskList
+          title="Lengkapi dulu"
+          doneTitle=""
+          tasks={[
+            ...(campaign.needsProducts ? [{ key: "produk", icon: "box" as const, title: campaign.productWarning, description: "Tambahkan produk sebelum membuka pemesanan.", href: `/pre-orders/${id}?tab=produk`, cta: "Tambah produk" }] : []),
+            ...(campaign.needsBankAccount ? [{ key: "rekening", icon: "wallet" as const, title: "Rekening utama belum diatur", description: "Pembeli yang transfer manual tidak melihat tujuan pembayaran.", href: "/rekening", cta: "Atur rekening" }] : []),
+          ]}
+        />
       )}
 
-      {/* Tabs */}
-      <div className="flex gap-1 border-b border-sand-200">
-        {(
-          [
-            ["info", "Info & Status"],
-            ["produk", `Produk (${campaign.productCount})`],
-            ["pesanan", `Pesanan (${campaign.orderCount})`],
-            ["timeline", `Timeline (${campaign.timelineEntries.length})`],
-          ] as [Tab, string][]
-        ).map(([t, label]) => (
-          <Link
-            key={t}
-            href={tabHref(t)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium transition ${
-              tab === t
-                ? "border-brand-500 text-sand-900"
-                : "border-transparent text-sand-500 hover:text-sand-700"
-            }`}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <Tabs quiet label="Bagian Batch PO" items={([
+        ["info", "Ringkasan"],
+        ["pesanan", "Pesanan", campaign.orderCount],
+        ["produk", "Produk", campaign.productCount],
+        ["timeline", "Timeline", campaign.timelineEntries.length],
+      ] as [Tab, string, number?][]).map(([t, label, count]) => ({ href: tabHref(t), label, count, active: tab === t }))} />
 
       {tab === "info" && (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
-            <Card>
-              <CardHeader title="Detail Batch PO" />
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 px-5 py-4 text-sm">
-                <Info
-                  label="Harga / unit"
-                  value={formatRupiah(campaign.harga)}
-                />
-                <Info
-                  label="Skema pembayaran"
-                  value={
-                    PAYMENT_SCHEME_LABEL[campaign.paymentScheme] +
-                    (dpLabel(campaign) ? ` — ${dpLabel(campaign)}` : "")
-                  }
-                />
-                <Info
-                  label="Buka PO"
-                  value={formatWaktu(campaign.tanggalBuka)}
-                />
-                <Info
-                  label="Tutup PO"
-                  value={formatWaktu(campaign.tanggalTutup)}
-                />
-                <Info
-                  label="Estimasi produksi"
-                  value={formatWaktu(campaign.estimasiProduksi)}
-                />
-                <Info
-                  label="Estimasi kirim"
-                  value={formatWaktu(campaign.estimasiKirim)}
-                />
-                <Info
-                  label="Deadline pelunasan"
-                  value={
-                    <span
-                      className={
-                        deadlineLewat ? "font-medium text-rose-600" : ""
-                      }
-                    >
-                      {formatWaktu(campaign.deadlinePelunasan)}
-                      {deadlineLewat && " (terlewat)"}
-                    </span>
-                  }
-                />
-                <div className="col-span-2">
-                  <dt className="text-xs font-medium uppercase tracking-wide text-sand-500">
-                    Deskripsi
-                  </dt>
-                  <dd className="mt-1 text-sand-700">
-                    {campaign.deskripsi ? (
-                      <RichText html={campaign.deskripsi} />
-                    ) : (
-                      "-"
-                    )}
-                  </dd>
-                </div>
-              </dl>
+        <div className="grid items-start gap-5 lg:grid-cols-3">
+          <div className="space-y-5 lg:col-span-2">
+            <Card className="p-4 sm:p-5">
+              <h2 className="text-base font-extrabold text-sand-900">Kuota terisi</h2>
+              <div className="mt-2"><QuotaBar filled={kuotaTerisi} quota={kuotaTotal} /></div>
+              {campaign.variants.length > 0 && (
+                <ul className="mt-4 max-h-96 divide-y divide-sand-100 overflow-y-auto border-t border-sand-100">
+                  {campaign.variants.map((v) => (
+                    <li key={v.id} className="grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-4 py-3">
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-bold text-sand-900">{v.namaVarian}</p>
+                        <p className="text-xs text-sand-500">{formatRupiah(v.harga)}{v.hargaPerluTinjau && <b className="text-accent-700"> · harga hasil pindahan data, periksa lagi</b>}</p>
+                      </div>
+                      <QuotaBar filled={v.terisi ?? 0} quota={v.kuotaMaks} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Card>
 
             <Card>
-              <CardHeader
-                title="Varian & kuota"
-                subtitle={`Total terisi ${kuotaTerisi} dari ${kuotaTotal} kuota`}
-              />
-              <ScrollList className="divide-y divide-sand-100" maxRows={15}>
-                {campaign.variants.map((v) => {
-                  const terisi = v.terisi ?? 0;
-                  const persen = v.kuotaMaks
-                    ? Math.min(100, Math.round((terisi / v.kuotaMaks) * 100))
-                    : 0;
-                  const penuh = terisi >= v.kuotaMaks;
-                  return (
-                    <div key={v.id} className="px-5 py-3">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-medium text-sand-800">
-                          {v.namaVarian}
-                          <span className="ml-2 font-normal text-sand-500">
-                            {formatRupiah(v.harga)}
-                          </span>
-                          {v.hargaPerluTinjau && (
-                            <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-                              harga migrasi
-                            </span>
-                          )}
-                        </span>
-                        <span
-                          className={penuh ? "text-rose-600" : "text-sand-600"}
-                        >
-                          {terisi} / {v.kuotaMaks}
-                          {penuh && " · penuh"}
-                        </span>
-                      </div>
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-sand-100">
-                        <div
-                          className={`h-full rounded-full ${penuh ? "bg-rose-500" : "bg-brand-600"}`}
-                          style={{ width: `${persen}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </ScrollList>
+              <CardHeader title="Jadwal dan ketentuan" />
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 px-4 py-4 text-sm sm:px-5">
+                <Info label="PO dibuka" value={formatWaktu(campaign.tanggalBuka)} />
+                <Info label="PO ditutup" value={formatWaktu(campaign.tanggalTutup)} />
+                <Info label="Perkiraan produksi" value={formatWaktu(campaign.estimasiProduksi)} />
+                <Info label="Perkiraan kirim" value={formatWaktu(campaign.estimasiKirim)} />
+                <Info label="Batas pelunasan" value={<span className={deadlineLewat ? "font-bold text-rose-700" : ""}>{formatWaktu(campaign.deadlinePelunasan)}{deadlineLewat && " (sudah lewat)"}</span>} />
+                {campaign.promotion && (
+                  <Info label="Promo" value={<>
+                    <b>{campaign.promotion.name}</b>{campaign.promotion.isActive ? "" : " (nonaktif)"}: {promoText(campaign.promotion)}
+                    {session?.role === "SELLER" && <> <Link href="/seller/promotions" className="font-bold text-brand-700 hover:underline">Ubah</Link></>}
+                  </>} />
+                )}
+                {campaign.deskripsi && <div className="col-span-2"><dt className="text-xs font-bold text-sand-500">Deskripsi</dt><dd className="mt-1 text-sand-700"><RichText html={campaign.deskripsi} /></dd></div>}
+              </dl>
             </Card>
           </div>
 
-          <div>
-            <Card className="p-5">
-              <StatusControl campaignId={id} current={campaign.status} />
-              <div className="mt-4 border-t border-sand-100 pt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-sand-500">
-                  Alur status
-                </p>
-                <p className="mt-1 text-sm text-sand-600">
-                  {CAMPAIGN_STATUS_LABEL.OPEN} → {CAMPAIGN_STATUS_LABEL.CLOSED}{" "}
-                  → {CAMPAIGN_STATUS_LABEL.PRODUKSI} →{" "}
-                  {CAMPAIGN_STATUS_LABEL.SIAP_KIRIM} →{" "}
-                  {CAMPAIGN_STATUS_LABEL.SELESAI}
-                </p>
-              </div>
-            </Card>
-
-            {/* Formulir PO publik (v1.2 FR-1.1 / FR-1.7) */}
-            <Card className="mt-6 p-5">
-              <FormPublikControl
-                campaignId={id}
-                formToken={campaign.formToken}
-                aktif={campaign.formAktif}
-                bisaAktif={campaign.status === "OPEN"}
-              />
-            </Card>
-
-            {/* Vendor & evaluasi (FR-7) */}
-            <Card className="mt-6 p-5">
-              <h3 className="mb-3 text-sm font-semibold text-sand-900">
-                Vendor
-              </h3>
-              {campaign.vendors.length > 0 ? (
-                <ScrollList
-                  className="space-y-5 pr-1"
-                  maxRows={2}
-                  rowHeight={30}
-                >
+          <div className="space-y-5">
+            <Card className="overflow-visible p-4 sm:p-5"><StatusControl campaignId={id} current={campaign.status} /></Card>
+            <Card className="p-4 sm:p-5"><FormPublikControl campaignId={id} formToken={campaign.formToken} aktif={campaign.formAktif} bisaAktif={campaign.status === "OPEN"} /></Card>
+            <Card className="p-4 sm:p-5">
+              <h2 className="text-base font-extrabold text-sand-900">Vendor</h2>
+              {campaign.vendors.length === 0 ? (
+                <p className="mt-1 text-sm text-sand-500">Belum ada vendor. <Link href={`/pre-orders/${id}/edit`} className="font-bold text-brand-700 hover:underline">Pilih vendor</Link></p>
+              ) : (
+                <ul className="mt-2 divide-y divide-sand-100">
                   {campaign.vendors.map((vendor) => {
-                    const evaluation = campaign.evaluations.find(
-                      (item) => item.vendorId === vendor.id,
-                    );
-                    const vendorVariants = campaign.variants.filter(
-                      (variant) => variant.vendor?.id === vendor.id,
-                    );
+                    const evaluation = campaign.evaluations.find((item) => item.vendorId === vendor.id);
+                    const items = campaign.variants.filter((variant) => variant.vendor?.id === vendor.id);
                     return (
-                      <section
-                        key={vendor.id}
-                        className="rounded-xl border border-sand-200 p-4"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <Link
-                              href={`/vendor/${vendor.id}`}
-                              className="font-semibold text-sand-900 hover:underline"
-                            >
-                              {vendor.nama}
-                            </Link>
-                            <p className="mt-1 text-sm text-amber-600">
-                              {ratingStars(
-                                computeVendorStats(vendor.evaluations)
-                                  .avgRating,
-                              )}
-                            </p>
-                          </div>
-                          <span className="rounded-full bg-sand-100 px-2.5 py-1 text-xs font-semibold text-sand-600">
-                            {vendorVariants.length} item
-                          </span>
+                      <li key={vendor.id} className="py-3 last:pb-0">
+                        <div className="flex items-start justify-between gap-3">
+                          <Link href={`/vendor/${vendor.id}`} className="font-bold text-sand-900 hover:text-brand-700 hover:underline">{vendor.nama}</Link>
+                          <span className="shrink-0 text-sm text-accent-600">{ratingStars(computeVendorStats(vendor.evaluations).avgRating)}</span>
                         </div>
-                        {vendorVariants.length > 0 && (
-                          <p className="mt-2 text-xs text-sand-600">
-                            {vendorVariants
-                              .map((variant) => variant.namaVarian)
-                              .join(", ")}
-                          </p>
-                        )}
-
-                        <div className="mt-4 border-t border-sand-100 pt-4">
-                          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-sand-500">
-                            {evaluation
-                              ? "Evaluasi vendor"
-                              : "Isi evaluasi vendor"}
-                          </p>
-                          {campaign.status !== "SELESAI" && !evaluation && (
-                            <p className="mb-2 text-xs text-sand-500">
-                              Biasanya diisi setelah Batch PO berstatus Selesai.
-                            </p>
-                          )}
-                          <EvaluationForm
-                            campaignId={id}
-                            vendorId={vendor.id}
-                            initial={evaluation}
-                          />
-                          {evaluation && (
-                            <p className="mt-2 text-xs text-sand-500">
-                              {KETEPATAN_LABEL[evaluation.ketepatanWaktu]} ·{" "}
-                              {KUALITAS_LABEL[evaluation.kesesuaianKualitas]}
-                            </p>
-                          )}
+                        {items.length > 0 && <p className="mt-0.5 text-xs text-sand-500">{items.map((variant) => variant.namaVarian).join(", ")}</p>}
+                        {evaluation && <p className="mt-1 text-sm text-sand-600">{KETEPATAN_LABEL[evaluation.ketepatanWaktu]}, {KUALITAS_LABEL[evaluation.kesesuaianKualitas].toLowerCase()}</p>}
+                        <div className="mt-2">
+                          <Collapsible title={evaluation ? "Ubah penilaian" : "Beri penilaian"} defaultOpen={campaign.status === "SELESAI" && !evaluation}>
+                            <EvaluationForm campaignId={id} vendorId={vendor.id} initial={evaluation} />
+                          </Collapsible>
                         </div>
-                      </section>
+                      </li>
                     );
                   })}
-                </ScrollList>
-              ) : (
-                <p className="text-sm text-sand-500">
-                  Belum ada vendor.{" "}
-                  <Link
-                    href={`/pre-orders/${id}/edit`}
-                    className="text-sand-700 underline"
-                  >
-                    Pilih vendor
-                  </Link>{" "}
-                  lewat edit Batch PO.
-                </p>
+                </ul>
               )}
             </Card>
           </div>
@@ -664,448 +389,101 @@ export default async function CampaignDetailPage({
       )}
 
       {tab === "produk" && products && (
-        <Card>
-          <CardHeader
-            title="Produk"
-            subtitle={`${products.meta.total} Produk/Varian`}
-            action={
-              <ProductModal
-                campaignId={id}
-                vendors={campaign.vendors}
-                action={createPreorderProduct.bind(null, id)}
-                submitLabel="Tambah Produk"
-                triggerLabel="+ Tambah Produk"
-                campaignDp={campaignDp}
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-sand-500">Harga di sini adalah harga katalog sebelum promo.</p>
+            <ProductModal campaignId={id} vendors={campaign.vendors} action={createPreorderProduct.bind(null, id)} submitLabel="Tambah Produk" triggerLabel="+ Tambah produk" campaignDp={campaignDp} />
+          </div>
+          <FilterBar fields={[
+            { type: "search", name: "q", placeholder: "Nama, SKU, kategori, atau label" },
+            { type: "select", name: "productStatus", label: "Status", all: "Semua status", options: [{ value: "ACTIVE", label: "Aktif" }, { value: "INACTIVE", label: "Nonaktif" }] },
+            { type: "sort", name: "sort", orderName: "order", defaultValue: ":", options: [
+              { value: ":", label: "Urutan awal" }, { value: "name:asc", label: "Nama A–Z" }, { value: "harga:asc", label: "Harga termurah" }, { value: "harga:desc", label: "Harga termahal" }, { value: "kategori:asc", label: "Kategori" }, { value: "vendor:asc", label: "Vendor" },
+            ] },
+          ]} />
+          <Card>
+            {products.data.length === 0 ? (
+              sp.q || sp.productStatus
+                ? <EmptyState title="Tidak ada produk yang cocok" description="Ubah kata kunci atau hapus filter." />
+                : <EmptyState title="Belum ada produk" description="Tambahkan produk pertama supaya Batch PO bisa dibuka." />
+            ) : (
+              <DataTable
+                rows={products.data}
+                rowKey={(product) => product.id}
+                columns={[
+                  { key: "produk", header: "Produk", mobile: "title", cell: (product) => (
+                    <div className="flex items-center gap-3">
+                      {product.gambarUrl ? <Image src={product.gambarUrl} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-xl object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-sand-100 text-sand-400"><PageIcon name="box" /></span>}
+                      <div className="min-w-0"><p className="font-bold text-sand-900">{product.namaVarian}</p><p className="text-xs text-sand-500">{[product.kategori, product.label, product.vendor?.nama].filter(Boolean).join(" · ")}</p></div>
+                    </div>
+                  ) },
+                  { key: "harga", header: "Harga jual", align: "right", cell: (product) => <b className="text-sand-900">{formatRupiah(product.harga)}</b> },
+                  { key: "modal", header: "Harga modal", align: "right", cell: (product) => product.hpp != null ? formatRupiah(product.hpp) : <span className="text-xs font-bold text-accent-700">Belum diisi</span> },
+                  ...(campaign.paymentScheme === "DP_PELUNASAN" ? [{ key: "dp", header: "DP", cell: (product: ProductRow) => <>{product.dpEfektif.tipe === "NOMINAL" ? formatRupiah(product.dpEfektif.nominal ?? "0") : `${product.dpEfektif.percent ?? 50}%`}{product.dpEfektif.sumber === "PRODUK" && <span className="block text-xs text-sand-500">khusus produk ini</span>}</> }] : []),
+                  { key: "kuota", header: "Kuota terisi", className: "min-w-32", cell: (product) => <QuotaBar filled={product.terisi} quota={product.kuotaMaks} /> },
+                  { key: "status", header: "Status", mobile: "aside", cell: (product) => <Pill tone={product.isActive ? "good" : "muted"}>{product.isActive ? "Aktif" : "Nonaktif"}</Pill> },
+                  { key: "aksi", header: "Aksi", align: "right", mobile: "actions", cell: (product) => (
+                    <div className="flex items-center justify-end gap-1">
+                      <ProductModal campaignId={id} vendors={campaign.vendors} action={updatePreorderProduct.bind(null, id, product.id)} initial={product} submitLabel="Simpan Produk" triggerLabel="Ubah" campaignDp={campaignDp} />
+                      <ProductDeleteButton campaignId={id} productId={product.id} terisi={product.terisi} />
+                    </div>
+                  ) },
+                ]}
               />
-            }
-          />
-          <form className="flex flex-wrap items-end gap-3 border-b border-sand-100 px-5 py-4">
-            <input type="hidden" name="tab" value="produk" />
-            <label className="flex-1 text-xs font-medium text-sand-500">
-              Cari Produk
-              <input
-                name="q"
-                defaultValue={sp.q ?? ""}
-                placeholder="Nama, SKU, kategori, atau label"
-                className="mt-1 block w-full rounded-lg border border-sand-300 px-3 py-2 text-sm text-sand-900"
-              />
-            </label>
-            <label className="text-xs font-medium text-sand-500">
-              Status
-              <Select
-                name="productStatus"
-                defaultValue={sp.productStatus ?? ""}
-                className="mt-1 rounded-lg px-3 py-2 text-sm text-sand-900"
-              >
-                <option value="">Semua</option>
-                <option value="ACTIVE">Aktif</option>
-                <option value="INACTIVE">Nonaktif</option>
-              </Select>
-            </label>
-            <button
-              type="submit"
-              className="rounded-full bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              Terapkan
-            </button>
-          </form>
-          {products.data.length === 0 ? (
-            <EmptyState
-              title={
-                products.meta.total === 0
-                  ? "Batch PO belum memiliki Produk"
-                  : "Tidak ada Produk yang cocok"
-              }
-              description={
-                products.meta.total === 0
-                  ? "Tambahkan Produk pertama untuk menyiapkan Batch PO."
-                  : "Ubah kata kunci atau filter lalu coba lagi."
-              }
-              action={
-                products.meta.total === 0 ? (
-                  <ProductModal
-                    campaignId={id}
-                    vendors={campaign.vendors}
-                    action={createPreorderProduct.bind(null, id)}
-                    submitLabel="Tambah Produk"
-                    triggerLabel="+ Tambah Produk pertama"
-                    campaignDp={campaignDp}
-                  />
-                ) : undefined
-              }
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-sand-200 text-left text-xs uppercase tracking-wide text-sand-500">
-                    <th className="px-5 py-3">
-                      <Link href={productSortHref("name")} className="hover:text-sand-700">Produk{productSortIndicator("name")}</Link>
-                    </th>
-                    <th className="px-5 py-3">
-                      <Link href={productSortHref("kategori")} className="hover:text-sand-700">Kategori{productSortIndicator("kategori")}</Link>
-                    </th>
-                    <th className="px-5 py-3">
-                      <Link href={productSortHref("harga")} className="hover:text-sand-700">Harga{productSortIndicator("harga")}</Link>
-                    </th>
-                    {campaign.paymentScheme === "DP_PELUNASAN" && (
-                      <th className="px-5 py-3">DP</th>
-                    )}
-                    <th className="px-5 py-3">
-                      <Link href={productSortHref("kuota")} className="hover:text-sand-700">Kuota{productSortIndicator("kuota")}</Link>
-                    </th>
-                    <th className="px-5 py-3">
-                      <Link href={productSortHref("vendor")} className="hover:text-sand-700">Vendor{productSortIndicator("vendor")}</Link>
-                    </th>
-                    <th className="px-5 py-3">
-                      <Link href={productSortHref("status")} className="hover:text-sand-700">Status{productSortIndicator("status")}</Link>
-                    </th>
-                    <th className="px-5 py-3" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-sand-100">
-                  {products.data.map((product) => (
-                    <tr key={product.id}>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3">
-                          {product.gambarUrl ? (
-                            <Image
-                              src={product.gambarUrl}
-                              alt=""
-                              width={40}
-                              height={40}
-                              className="h-10 w-10 rounded-lg object-cover"
-                            />
-                          ) : (
-                            <div className="h-10 w-10 rounded-lg bg-sand-100" />
-                          )}
-                          <div>
-                            <p className="font-semibold text-sand-900">
-                              {product.namaVarian}
-                            </p>
-                            {product.label && (
-                              <p className="text-xs text-sand-500">
-                                {product.label}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3 text-sand-700">
-                        {product.kategori ?? "—"}
-                      </td>
-                      <td className="px-5 py-3 text-sand-700">
-                        {formatRupiah(product.harga)}
-                        {product.hpp !== null && product.hpp !== undefined && (
-                          <span className="mt-1 block text-xs font-semibold text-sand-500">HPP {formatRupiah(product.hpp)}</span>
-                        )}
-                      </td>
-                      {campaign.paymentScheme === "DP_PELUNASAN" && (
-                        <td className="px-5 py-3">
-                          <span
-                            title={product.dpEfektif.sumber === "PRODUK" ? "DP kustom Produk ini" : "Ikuti DP Batch PO"}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${product.dpEfektif.sumber === "PRODUK" ? "bg-brand-50 text-brand-700" : "bg-sand-100 text-sand-600"}`}
-                          >
-                            {product.dpEfektif.tipe === "NOMINAL"
-                              ? formatRupiah(product.dpEfektif.nominal ?? "0")
-                              : `${product.dpEfektif.percent ?? 50}%`}
-                          </span>
-                        </td>
-                      )}
-                      <td className="px-5 py-3 text-sand-700">
-                        {product.terisi} / {product.kuotaMaks}
-                      </td>
-                      <td className="px-5 py-3 text-sand-700">
-                        {product.vendor?.nama ?? "—"}
-                      </td>
-                      <td className="px-5 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${product.isActive ? "bg-emerald-50 text-emerald-700" : "bg-sand-100 text-sand-600"}`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${product.isActive ? "bg-emerald-500" : "bg-sand-400"}`}
-                            aria-hidden="true"
-                          />
-                          {product.isActive ? "Aktif" : "Nonaktif"}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <ProductModal
-                            campaignId={id}
-                            vendors={campaign.vendors}
-                            action={updatePreorderProduct.bind(
-                              null,
-                              id,
-                              product.id,
-                            )}
-                            initial={product}
-                            submitLabel="Simpan Produk"
-                            triggerLabel="Edit"
-                            campaignDp={campaignDp}
-                          />
-                          <ProductDeleteButton
-                            campaignId={id}
-                            productId={product.id}
-                            terisi={product.terisi}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {products.meta.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3 px-5 py-4 text-sm">
-              <Link
-                className={
-                  products.meta.page <= 1
-                    ? "pointer-events-none opacity-40"
-                    : "text-brand-700 hover:underline"
-                }
-                href={productPageHref(products.meta.page - 1)}
-              >
-                ← Sebelumnya
-              </Link>
-              <span>
-                Halaman {products.meta.page} / {products.meta.totalPages}
-              </span>
-              <Link
-                className={
-                  products.meta.page >= products.meta.totalPages
-                    ? "pointer-events-none opacity-40"
-                    : "text-brand-700 hover:underline"
-                }
-                href={productPageHref(products.meta.page + 1)}
-              >
-                Berikutnya →
-              </Link>
-            </div>
-          )}
-        </Card>
+            )}
+          </Card>
+          <Pagination meta={products.meta} unit="produk" />
+        </>
       )}
 
-      {tab === "pesanan" && (
-        <Card>
-          <CardHeader
-            title="Pesanan"
-            subtitle={`${ordersEnvelope?.meta.total ?? 0} pesanan ditemukan`}
-            action={
-              <LinkButton href={`/pre-orders/${id}/pesanan/baru`}>
-                + Tambah Pesanan
-              </LinkButton>
-            }
-          />
-          {/* Filter */}
-          <form className="grid grid-cols-2 gap-2.5 border-b border-sand-100 px-3.5 py-3.5 sm:gap-3 sm:px-5 sm:py-4 md:grid-cols-3 xl:grid-cols-6">
-            <input type="hidden" name="tab" value="pesanan" />
-            <label className="col-span-2 text-xs font-medium text-sand-500 md:col-span-2">
-              Cari pesanan
-              <input
-                name="q"
-                defaultValue={sp.q ?? ""}
-                placeholder="Nama, email, nomor pesanan, SKU, resi"
-                className="mt-1 block min-h-9 w-full rounded-lg border border-sand-300 px-2.5 text-xs text-sand-900 sm:min-h-0 sm:px-3 sm:py-2 sm:text-sm"
-              />
-            </label>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-sand-500">
-                Status
-              </label>
-              <Select
-                name="status"
-                defaultValue={sp.status ?? ""}
-                className="min-h-9 w-full text-xs sm:min-h-0 sm:text-sm"
-              >
-                <option value="">Semua status</option>
-                {ORDER_FILTERS.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-sand-500">
-                Varian
-              </label>
-              <Select
-                name="variant"
-                defaultValue={sp.variant ?? ""}
-                className="min-h-9 w-full text-xs sm:min-h-0 sm:text-sm"
-              >
-                <option value="">Semua varian</option>
-                {campaign.variants.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.namaVarian}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-sand-500">
-                Pembayaran
-              </label>
-              <Select
-                name="payment"
-                defaultValue={sp.payment ?? ""}
-                className="min-h-9 w-full text-xs sm:min-h-0 sm:text-sm"
-              >
-                <option value="">Semua pembayaran</option>
-                <option value="PENDING_VERIFICATION">
-                  Menunggu Verifikasi
-                </option>
-                <option value="VERIFIED">Terverifikasi</option>
-                <option value="REJECTED">Ditolak</option>
-              </Select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-sand-500">
-                Pengiriman
-              </label>
-              <Select
-                name="shipping"
-                defaultValue={sp.shipping ?? ""}
-                className="min-h-9 w-full text-xs sm:min-h-0 sm:text-sm"
-              >
-                <option value="">Semua pengiriman</option>
-                <option value="SHOPEE">Shopee</option>
-                <option value="COURIER">Manual/Ekspedisi</option>
-                <option value="NONE">Belum dipilih</option>
-              </Select>
-            </div>
-            <div className="col-span-2 flex items-end gap-2 md:col-span-3 xl:col-span-6">
-              <button
-                type="submit"
-                className="min-h-9 rounded-full bg-brand-600 px-3 text-xs font-medium text-white hover:bg-brand-700 sm:min-h-0 sm:py-1.5 sm:text-sm"
-              >
-                Terapkan
-              </button>
-              {(sp.q ||
-                sp.status ||
-                sp.payment ||
-                sp.variant ||
-                sp.shipping) && (
-                <Link
-                  href={tabHref("pesanan")}
-                  className="px-2 py-1.5 text-xs text-sand-500 hover:text-sand-700 sm:text-sm"
-                >
-                  Reset
-                </Link>
-              )}
-            </div>
-          </form>
-
-          {orders.length === 0 ? (
-            <EmptyState
-              title="Tidak ada pesanan"
-              description="Belum ada pesanan yang cocok dengan filter."
-            />
-          ) : (
-            <>
-              <OrderBulkTable
-                campaignId={id}
-                rows={orderRows}
-                onDelete={session?.role === "ADMIN" ? removeOrder.bind(null, id) : undefined}
-              />
-              {(ordersEnvelope?.meta.totalPages ?? 0) > 1 && (
-                <nav
-                  className="flex items-center justify-center gap-3 border-t border-sand-100 px-5 py-4 text-sm font-bold"
-                  aria-label="Navigasi halaman pesanan"
-                >
-                  {requestedPage > 1 ? (
-                    <Link
-                      href={ordersHref(requestedPage - 1)}
-                      className="rounded-lg border border-sand-200 px-3 py-2"
-                    >
-                      Sebelumnya
-                    </Link>
-                  ) : (
-                    <span />
-                  )}
-                  <span className="text-sand-500">
-                    Halaman {ordersEnvelope?.meta.page} dari{" "}
-                    {ordersEnvelope?.meta.totalPages}
-                  </span>
-                  {requestedPage < (ordersEnvelope?.meta.totalPages ?? 1) ? (
-                    <Link
-                      href={ordersHref(requestedPage + 1)}
-                      className="rounded-lg border border-sand-200 px-3 py-2"
-                    >
-                      Berikutnya
-                    </Link>
-                  ) : (
-                    <span />
-                  )}
-                </nav>
-              )}
-            </>
-          )}
-        </Card>
+      {tab === "pesanan" && ordersEnvelope && (
+        <>
+          <FilterBar fields={[
+            { type: "search", name: "q", placeholder: "Nama, email, nomor pesanan, SKU, atau resi" },
+            { type: "select", name: "status", label: "Status", all: "Semua status", options: Object.entries(COMMERCE_ORDER_STATUS).map(([value, label]) => ({ value, label })) },
+            { type: "select", name: "payment", label: "Pembayaran", all: "Semua pembayaran", options: [{ value: "PENDING_VERIFICATION", label: "Menunggu verifikasi" }, { value: "VERIFIED", label: "Terverifikasi" }, { value: "REJECTED", label: "Ditolak" }] },
+            { type: "select", name: "variant", label: "Produk", all: "Semua produk", options: campaign.variants.map((v) => ({ value: v.id, label: v.namaVarian })) },
+            { type: "select", name: "shipping", label: "Pengiriman", all: "Semua pengiriman", options: [{ value: "SHOPEE", label: "Shopee" }, { value: "COURIER", label: "Ekspedisi" }, { value: "NONE", label: "Belum dipilih" }] },
+          ]} />
+          <Card>
+            {orders.length === 0 ? (
+              sp.q || sp.status || sp.payment || sp.variant || sp.shipping
+                ? <EmptyState title="Tidak ada pesanan yang cocok" description="Ubah kata kunci atau hapus filter." />
+                : <EmptyState title="Belum ada pesanan" description="Bagikan link pemesanan, atau tambahkan pesanan sendiri." />
+            ) : <OrderBulkTable campaignId={id} rows={orderRows} onDelete={session?.role === "ADMIN" ? removeOrder.bind(null, id) : undefined} />}
+          </Card>
+          <Pagination meta={ordersEnvelope.meta} unit="pesanan" />
+        </>
       )}
 
       {tab === "timeline" && (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <Card>
-              <CardHeader
-                title="Riwayat timeline"
-                subtitle="Kronologis, terbaru di atas"
-              />
-              {campaign.timelineEntries.length === 0 ? (
-                <EmptyState title="Belum ada update timeline" />
-              ) : (
-                <ScrollList maxRows={12} rowHeight={4}>
-                  <ol className="relative space-y-5 px-6 py-5">
-                    {campaign.timelineEntries.map((e) => (
-                      <li key={e.id} className="relative pl-6">
-                        <span className="absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full bg-brand-600 ring-4 ring-white" />
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-medium text-sand-900">
-                            {e.judulUpdate}
-                          </p>
-                          {e.otomatis && (
-                            <span className="rounded bg-sand-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-sand-500">
-                              otomatis
-                            </span>
-                          )}
-                          {e.milestoneCode && (
-                            <span className="rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand-700">
-                              {MILESTONE_LABEL[e.milestoneCode] ??
-                                e.milestoneCode.replaceAll("_", " ")}
-                            </span>
-                          )}
-                          <TimelineDeleteButton
-                            campaignId={id}
-                            entryId={e.id}
-                          />
-                        </div>
-                        {e.catatan && (
-                          <p className="mt-0.5 whitespace-pre-wrap text-sm text-sand-600">
-                            {e.catatan}
-                          </p>
-                        )}
-                        <p className="mt-1 text-xs text-sand-400">
-                          {formatWaktu(e.createdAt)}
-                          {e.dibuatOleh?.name ? ` · ${e.dibuatOleh.name}` : ""}
-                        </p>
-                      </li>
-                    ))}
-                  </ol>
-                </ScrollList>
-              )}
-            </Card>
-          </div>
-          <div>
-            <Card className="p-5">
-              <h3 className="mb-3 text-sm font-semibold text-sand-900">
-                Tambah update
-              </h3>
-              <TimelineForm campaignId={id} />
-            </Card>
-          </div>
+        <div className="grid items-start gap-5 lg:grid-cols-3">
+          <Card className="overflow-visible p-4 sm:p-5 lg:order-2">
+            <h2 className="text-base font-extrabold text-sand-900">Tambah kabar</h2>
+            <p className="mb-3 mt-0.5 text-sm text-sand-500">Beri tahu Buyer perkembangan pesanannya.</p>
+            <TimelineForm campaignId={id} />
+          </Card>
+          <Card className="lg:col-span-2">
+            <CardHeader title="Riwayat kabar" subtitle="Terbaru di atas" />
+            {campaign.timelineEntries.length === 0 ? <EmptyState title="Belum ada kabar" description="Kabar pertama biasanya saat produksi dimulai." /> : (
+              <ol className="px-4 py-5 sm:px-5">
+                {campaign.timelineEntries.map((e, index) => (
+                  <li key={e.id} className="relative pb-6 pl-7 last:pb-0">
+                    {index < campaign.timelineEntries.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[5px] top-3 w-0.5 bg-sand-200" />}
+                    <span aria-hidden="true" className={`absolute left-0 top-1.5 h-3 w-3 rounded-full ${index === 0 ? "bg-brand-600 ring-4 ring-brand-100" : "bg-sand-300"}`} />
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-bold text-sand-900">{e.judulUpdate}</p>
+                        <p className="text-xs text-sand-500">{formatWaktu(e.createdAt)}{e.milestoneCode ? ` · ${MILESTONE_LABEL[e.milestoneCode] ?? ORDER_PROGRESS_LABEL[e.milestoneCode as keyof typeof ORDER_PROGRESS_LABEL] ?? e.milestoneCode}` : ""}{e.otomatis ? " · otomatis" : e.dibuatOleh?.name ? ` · ${e.dibuatOleh.name}` : ""}</p>
+                        {e.catatan && <p className="mt-1 whitespace-pre-wrap text-sm text-sand-700">{e.catatan}</p>}
+                      </div>
+                      <TimelineDeleteButton campaignId={id} entryId={e.id} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
         </div>
       )}
     </div>
@@ -1115,7 +493,7 @@ export default async function CampaignDetailPage({
 function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-sand-500">
+      <dt className="text-xs font-bold text-sand-500">
         {label}
       </dt>
       <dd className="mt-0.5 text-sand-700">{value}</dd>

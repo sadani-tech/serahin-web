@@ -35,21 +35,21 @@ export function StaticPageForm({
   useOverlayWhilePending(pending);
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} className="space-y-5">
       {state?.error && <FormError message={state.error} />}
-      <Card className="space-y-4 p-5">
+      <Card className="space-y-4 overflow-visible p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Judul halaman" required>
             <Input
               name="judul"
               defaultValue={initial?.judul}
               required
-              placeholder="mis. Syarat & Ketentuan"
+              placeholder="Contoh: Syarat dan Ketentuan"
             />
           </Field>
           <Field
-            label="Slug URL"
-            hint="Kosongkan untuk dibuat otomatis dari judul. Contoh: syarat-ketentuan"
+            label="Alamat halaman"
+            hint="Kosongkan supaya dibuat otomatis dari judul."
           >
             <Input
               name="slug"
@@ -59,11 +59,11 @@ export function StaticPageForm({
           </Field>
           <Field label="Status">
             <Select name="status" defaultValue={initial?.status ?? "DRAFT"}>
-              <option value="DRAFT">Draft (belum tampil publik)</option>
-              <option value="PUBLISH">Publish (tampil di footer publik)</option>
+              <option value="DRAFT">Draf, belum tampil</option>
+              <option value="PUBLISH">Tampil di bagian bawah situs</option>
             </Select>
           </Field>
-          <Field label="Urutan di footer" hint="Angka kecil tampil lebih dulu">
+          <Field label="Urutan tampil" hint="Angka kecil tampil lebih dulu.">
             <Input
               type="number"
               name="urutan"
@@ -73,7 +73,7 @@ export function StaticPageForm({
           </Field>
         </div>
 
-        <Field label="Konten" required>
+        <Field label="Isi halaman" required>
           <RichTextEditor
             name="konten"
             defaultValue={initial?.konten ?? ""}

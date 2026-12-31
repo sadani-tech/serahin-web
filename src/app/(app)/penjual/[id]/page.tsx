@@ -1,22 +1,36 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { api,ApiError } from "@/lib/api";
-import { formatRupiah,formatTanggal } from "@/lib/format";
+import { api, ApiError } from "@/lib/api";
+import { formatRupiah, formatTanggal } from "@/lib/format";
+import { SALES_EVENT_STATUS, SELLER_STATUS } from "@/lib/domain";
 import { DestructiveActionForm } from "@/components/DestructiveActionForm";
+import { Notice, PageHeader, Pill, Stat, StatGrid } from "@/components/page";
+import { Card, CardHeader, EmptyState, Input, ScrollList } from "@/components/ui";
+import { Collapsible } from "@/components/Collapsible";
 import { archiveSeller, reactivateSeller, rejectSeller, resendSellerActivation, suspendSeller } from "../../management-actions";
-import { ScrollList } from "@/components/ui";
 import { IdentityButton, SellerApprovalForm } from "./SellerVerification";
 import { PaymentGatewayToggle } from "./PaymentGatewayToggle";
-type Detail={id:string;slug:string;businessName:string;description:string|null;contactEmail:string|null;contactPhone:string|null;status:"PENDING_APPROVAL"|"ACTIVE"|"REJECTED"|"SUSPENDED";statusReason:string|null;paymentGatewayEnabled:boolean;registeredAt:string;identityDocument:{uploadedAt:string}|null;account:{name:string;email:string;isActive:boolean;emailVerifiedAt:string|null;lastLoginAt:string|null}|null;summary:{eventCount:number;orderCount:number;transactionValue:number};salesEvents:Array<{id:string;title:string;status:string;createdAt:string;_count:{orders:number;items:number}}> ;auditEvents:Array<{id:string;action:string;actorType:string;createdAt:string;metadata:unknown}>};
-const statusLabel:Record<Detail["status"],string>={PENDING_APPROVAL:"Menunggu persetujuan",ACTIVE:"Aktif",REJECTED:"Ditolak",SUSPENDED:"Disuspend"};
-const actorLabel:Record<string,string>={ADMIN:"Admin",SELLER:"Seller",BUYER:"Buyer",SYSTEM:"Sistem"};
+
+type Detail = {
+  id: string; slug: string; businessName: string; description: string | null; contactEmail: string | null; contactPhone: string | null;
+  status: "PENDING_APPROVAL" | "ACTIVE" | "REJECTED" | "SUSPENDED"; statusReason: string | null; paymentGatewayEnabled: boolean; registeredAt: string;
+  identityDocument: { uploadedAt: string } | null;
+  account: { name: string; email: string; isActive: boolean; emailVerifiedAt: string | null; lastLoginAt: string | null } | null;
+  summary: { eventCount: number; orderCount: number; transactionValue: number };
+  salesEvents: { id: string; title: string; status: string; createdAt: string; _count: { orders: number; items: number } }[];
+  auditEvents: { id: string; action: string; actorType: string; createdAt: string; metadata: unknown }[];
+};
+
+const actorLabel: Record<string, string> = { ADMIN: "Admin", SELLER: "Seller", BUYER: "Buyer", SYSTEM: "Sistem" };
 const auditLabel:Record<string,string>={
   SELLER_APPLICATION_CREATED:"Pengajuan Seller masuk",SELLER_APPROVED:"Pengajuan disetujui",SELLER_REJECTED:"Pengajuan ditolak",
-  SELLER_IDENTITY_VIEWED:"KTP dibuka",SELLER_SUSPENDED:"Seller disuspend",SELLER_REACTIVATED:"Seller diaktifkan kembali",
+  SELLER_IDENTITY_VIEWED:"KTP dibuka",SELLER_SUSPENDED:"Seller ditangguhkan",SELLER_REACTIVATED:"Seller diaktifkan kembali",
   SELLER_ACTIVATION_REISSUED:"Email aktivasi dikirim ulang",SELLER_PROFILE_UPDATED:"Profil toko diubah",SELLER_PHONE_CHANGE_REQUESTED:"Pergantian nomor diajukan",
-  SELLER_PAYMENT_GATEWAY_TOGGLED:"Pengaturan payment gateway diubah",SELLER_BANK_ACCOUNT_CREATED:"Rekening ditambahkan",SELLER_BANK_ACCOUNT_UPDATED:"Rekening diubah",SELLER_BANK_ACCOUNT_DELETED:"Rekening dihapus",
+  SELLER_PAYMENT_GATEWAY_TOGGLED:"Pembayaran otomatis diubah",SELLER_BANK_ACCOUNT_CREATED:"Rekening ditambahkan",SELLER_BANK_ACCOUNT_UPDATED:"Rekening diubah",SELLER_BANK_ACCOUNT_DELETED:"Rekening dihapus",
   SELLER_PROMOTION_CREATED:"Promo dibuat",SELLER_PROMOTION_UPDATED:"Promo diubah",SELLER_PROMOTION_DELETED:"Promo dihapus",SELLER_DATA_REMOVED:"Data Seller dihapus",
   FINANCE_ADJUSTMENT_RECORDED:"Biaya atau pemasukan dicatat",FINANCE_ADJUSTMENT_DELETED:"Catatan biaya atau pemasukan dihapus",VENDOR_PAYMENT_RECORDED:"Pembayaran vendor dicatat",
+  PO_PROMO_CORRECTED:"Harga pesanan disesuaikan dengan promo",DP_SHORTFALL_CORRECTED:"Kekurangan DP dirapikan",KEUANGAN_EXPORTED:"Laporan keuangan diunduh",
+  BROADCAST_CREATED:"Broadcast dibuat",BROADCAST_CANCELLED:"Broadcast dibatalkan",BROADCAST_RETRY_FAILED:"Broadcast yang gagal dikirim ulang",
 };
 /** Catatan verifikasi atau alasan keputusan; metadata lain tidak ditampilkan. */
 function auditDetail(metadata:unknown):string|null{
@@ -28,17 +42,137 @@ function auditDetail(metadata:unknown):string|null{
   if(typeof reason==="string"&&reason)lines.push(`Alasan: ${reason}`);
   return lines.join("\n")||null;
 }
-function SellerStatusActions({seller}:{seller:Detail}){
-  if(seller.status==="PENDING_APPROVAL")return <div className="space-y-5">
-    <SellerApprovalForm sellerId={seller.id} hasIdentity={Boolean(seller.identityDocument)}/>
-    <form action={rejectSeller.bind(null,seller.id)} className="flex flex-wrap gap-2 border-t border-sand-100 pt-4"><input name="reason" required aria-label="Alasan penolakan" placeholder="Alasan penolakan" className="min-h-11 min-w-52 flex-1 rounded-xl border border-sand-300 px-3 text-sm"/><button className="min-h-11 rounded-xl border border-rose-300 px-4 text-sm font-bold text-rose-700">Tolak</button></form>
-  </div>;
-  if(seller.status==="ACTIVE")return <div className="flex flex-wrap gap-3">
-    {(!seller.account||!seller.account.emailVerifiedAt)&&<form action={resendSellerActivation.bind(null,seller.id)}><button className="min-h-11 rounded-full bg-brand-600 px-4 text-sm font-bold text-white">Kirim ulang aktivasi</button></form>}
-    <form action={suspendSeller.bind(null,seller.id)} className="flex flex-1 flex-wrap gap-2"><input name="reason" required placeholder="Alasan suspend" className="min-h-11 min-w-52 flex-1 rounded-xl border border-sand-300 px-3 text-sm"/><button className="min-h-11 rounded-xl border border-rose-300 px-4 text-sm font-bold text-rose-700">Suspend Seller</button></form>
-  </div>;
-  if(seller.status==="SUSPENDED")return <form action={reactivateSeller.bind(null,seller.id)}><button className="min-h-11 rounded-full bg-brand-600 px-4 text-sm font-bold text-white">Aktifkan kembali</button></form>;
-  return null;
+
+const primary = "min-h-10 rounded-full bg-brand-600 px-5 text-sm font-bold text-white hover:bg-brand-700";
+const danger = "min-h-10 rounded-full border border-rose-300 px-5 text-sm font-bold text-rose-700 hover:bg-rose-50";
+
+export default async function SellerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  let seller: Detail;
+  try {
+    seller = await api.get<Detail>(`/admin/sellers/${id}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+  const pending = seller.status === "PENDING_APPROVAL";
+  const needsActivation = seller.status === "ACTIVE" && !seller.account?.emailVerifiedAt;
+  const identity = seller.identityDocument && (
+    <div className="flex flex-wrap items-center gap-3">
+      <IdentityButton sellerId={seller.id} />
+      <p className="text-xs text-sand-500">Diunggah {formatTanggal(seller.identityDocument.uploadedAt)}. Setiap pembukaan tercatat.</p>
+    </div>
+  );
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        back={{ href: "/penjual", label: "Penjual" }}
+        title={seller.businessName}
+        badge={<Pill tone={SELLER_STATUS[seller.status].tone}>{SELLER_STATUS[seller.status].label}</Pill>}
+        description={[seller.contactEmail, seller.contactPhone, `bergabung ${formatTanggal(seller.registeredAt)}`].filter(Boolean).join(" · ")}
+        actions={<Link href={`/store/${seller.slug}`} className="inline-flex min-h-10 items-center rounded-full border border-sand-300 bg-white px-4 text-sm font-bold text-sand-800 hover:bg-sand-50">Lihat toko</Link>}
+      />
+      {seller.statusReason && seller.status !== "ACTIVE" && <Notice tone="danger"><b>Alasan:</b> {seller.statusReason}</Notice>}
+
+      {pending && (
+        <Card>
+          <CardHeader title="Periksa pengajuan toko" subtitle="Setelah disetujui, Seller menerima email untuk mengaktifkan akunnya." />
+          <div className="space-y-4 p-4 sm:p-5">
+            {identity}
+            <SellerApprovalForm sellerId={seller.id} hasIdentity={!!seller.identityDocument} />
+            <div className="border-t border-sand-100 pt-4">
+              <Collapsible title="Tolak pengajuan ini">
+                <form action={rejectSeller.bind(null, seller.id)} className="flex flex-wrap gap-2">
+                  <Input name="reason" required aria-label="Alasan penolakan" placeholder="Alasan penolakan, dikirim ke Seller" className="min-w-52 flex-1" />
+                  <button className={danger}>Tolak pengajuan</button>
+                </form>
+              </Collapsible>
+            </div>
+          </div>
+        </Card>
+      )}
+      {needsActivation && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+          <div><h2 className="text-base font-extrabold text-sand-900">Akun belum diaktifkan</h2><p className="mt-0.5 text-sm text-sand-500">Seller belum membuka email aktivasi.</p></div>
+          <form action={resendSellerActivation.bind(null, seller.id)}><button className={primary}>Kirim ulang aktivasi</button></form>
+        </Card>
+      )}
+
+      <StatGrid count={3}>
+        <Stat label="Batch PO" value={seller.summary.eventCount} icon="tag" />
+        <Stat label="Pesanan" value={seller.summary.orderCount} icon="bag" />
+        <Stat label="Nilai transaksi" value={formatRupiah(seller.summary.transactionValue)} icon="wallet" className="col-span-2 sm:col-span-1" />
+      </StatGrid>
+
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        <div className="space-y-5 lg:col-span-2">
+          <Card>
+            <CardHeader title="Batch PO" />
+            {seller.salesEvents.length === 0 ? <EmptyState title="Belum ada Batch PO" /> : (
+              <ScrollList maxRows={8} rowHeight={4}><ul className="divide-y divide-sand-100">
+                {seller.salesEvents.map((event) => (
+                  <li key={event.id}>
+                    <Link href={`/pre-orders/${event.id}`} className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-sand-50 sm:px-5">
+                      <span className="min-w-0"><span className="block text-sm font-bold text-sand-900">{event.title}</span><span className="block text-xs text-sand-500">{event._count.orders} pesanan · {event._count.items} produk · dibuat {formatTanggal(event.createdAt)}</span></span>
+                      <Pill tone={event.status === "OPEN" ? "good" : "default"}>{SALES_EVENT_STATUS[event.status] ?? event.status}</Pill>
+                    </Link>
+                  </li>
+                ))}
+              </ul></ScrollList>
+            )}
+          </Card>
+          <Card>
+            <CardHeader title="Riwayat aktivitas" />
+            {seller.auditEvents.length === 0 ? <EmptyState title="Belum ada aktivitas" /> : (
+              <ScrollList className="divide-y divide-sand-100" maxRows={8} rowHeight={4.5}>
+                {seller.auditEvents.map((event) => {
+                  const detail = auditDetail(event.metadata);
+                  return (
+                    <div key={event.id} className="px-4 py-3 sm:px-5">
+                      <p className="text-sm font-bold text-sand-800">{auditLabel[event.action] ?? sentence(event.action)}</p>
+                      {detail && <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-sand-700">{detail}</p>}
+                      <p className="mt-0.5 text-xs text-sand-500">{actorLabel[event.actorType] ?? event.actorType} · {formatTanggal(event.createdAt)}</p>
+                    </div>
+                  );
+                })}
+              </ScrollList>
+            )}
+          </Card>
+        </div>
+        <div className="space-y-5">
+          <Card className="space-y-3 p-4 sm:p-5">
+            <h2 className="text-base font-extrabold text-sand-900">Profil toko</h2>
+            <p className="whitespace-pre-wrap text-sm leading-6 text-sand-700">{seller.description || "Belum ada deskripsi."}</p>
+            {seller.account && <p className="text-sm text-sand-500">Login terakhir {seller.account.lastLoginAt ? formatTanggal(seller.account.lastLoginAt) : "belum pernah"}</p>}
+            {!pending && identity}
+          </Card>
+          <PaymentGatewayToggle sellerId={seller.id} initialEnabled={seller.paymentGatewayEnabled} />
+          <Card className="space-y-4 p-4 sm:p-5">
+            <h2 className="text-base font-extrabold text-sand-900">Akses toko</h2>
+            {seller.status === "SUSPENDED" && <form action={reactivateSeller.bind(null, seller.id)}><button className={`${primary} w-full`}>Aktifkan kembali</button></form>}
+            {seller.status === "ACTIVE" && (
+              <Collapsible title="Tangguhkan toko">
+                <form action={suspendSeller.bind(null, seller.id)} className="space-y-2">
+                  <p className="text-sm text-sand-500">Seller tidak bisa login dan tokonya tidak tampil sampai diaktifkan kembali.</p>
+                  <Input name="reason" required aria-label="Alasan penangguhan" placeholder="Alasan penangguhan" />
+                  <button className={`${danger} w-full`}>Tangguhkan toko</button>
+                </form>
+              </Collapsible>
+            )}
+            <Collapsible title="Hapus data toko">
+              <p className="mb-3 text-sm text-sand-500">Toko yang pernah punya pesanan hanya dinonaktifkan. Riwayat transaksinya tetap ada.</p>
+              <DestructiveActionForm compact action={archiveSeller.bind(null, id)} target={seller.slug} label="Hapus data toko" />
+            </Collapsible>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
 }
-export default async function SellerDetailPage({params}:{params:Promise<{id:string}>}){const{id}=await params;let seller:Detail;try{seller=await api.get<Detail>(`/admin/sellers/${id}`)}catch(e){if(e instanceof ApiError&&e.status===404)notFound();throw e}return <div className="space-y-6"><Link href="/penjual" className="text-sm font-bold text-brand-700">← Daftar Penjual</Link><header><div className="flex flex-wrap items-center gap-2"><h1 className="text-3xl font-extrabold text-sand-900">{seller.businessName}</h1><span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-800">{statusLabel[seller.status]}</span></div><p className="mt-1 text-sm text-sand-500">/s/{seller.slug} · {seller.contactEmail} · {seller.contactPhone}</p>{seller.description&&<p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-sand-700">{seller.description}</p>}{seller.statusReason&&<p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">Alasan: {seller.statusReason}</p>}</header><section className="rounded-2xl border border-sand-200 bg-white p-4"><h2 className="mb-3 text-sm font-extrabold uppercase tracking-wide text-sand-500">Status Aplikasi Seller</h2>{seller.identityDocument&&<div className="mb-4 flex flex-wrap items-center gap-3"><IdentityButton sellerId={seller.id}/><p className="text-xs text-sand-500">Diunggah {formatTanggal(seller.identityDocument.uploadedAt)}. Setiap pembukaan tercatat.</p></div>}<SellerStatusActions seller={seller}/></section><section className="grid gap-3 sm:grid-cols-4"><Stat label="Status" value={statusLabel[seller.status]}/><Stat label="Batch PO" value={seller.summary.eventCount}/><Stat label="Pesanan" value={seller.summary.orderCount}/><Stat label="Nilai transaksi" value={formatRupiah(seller.summary.transactionValue)}/></section><PaymentGatewayToggle sellerId={seller.id} initialEnabled={seller.paymentGatewayEnabled}/><div className="grid gap-6 lg:grid-cols-2"><section className="rounded-2xl border border-sand-200 bg-white"><h2 className="border-b border-sand-100 p-4 text-lg font-extrabold">Histori Batch PO</h2><div className="divide-y divide-sand-100">{seller.salesEvents.map(e=><Link key={e.id} href={`/pre-orders/${e.id}`} className="flex justify-between gap-3 p-4 hover:bg-sand-50"><div><p className="font-bold">{e.title}</p><p className="text-xs text-sand-500">{formatTanggal(e.createdAt)} · {e._count.items} varian</p></div><div className="text-right"><p className="text-xs font-bold text-brand-700">{e.status}</p><p className="text-xs text-sand-500">{e._count.orders} pesanan</p></div></Link>)}{seller.salesEvents.length===0&&<p className="p-8 text-center text-sand-500">Belum ada Batch PO.</p>}</div></section><section className="rounded-2xl border border-sand-200 bg-white"><h2 className="border-b border-sand-100 p-4 text-lg font-extrabold">Histori pengelolaan</h2><ScrollList className="divide-y divide-sand-100" maxRows={8} rowHeight={4.5}>{seller.auditEvents.map(a=>{const detail=auditDetail(a.metadata);return <div key={a.id} className="p-4"><p className="font-bold text-sand-800">{auditLabel[a.action]??a.action.replaceAll("_"," ").toLowerCase()}</p>{detail&&<p className="mt-1 whitespace-pre-wrap break-words text-sm text-sand-700">{detail}</p>}<p className="mt-1 text-xs text-sand-500">{actorLabel[a.actorType]??a.actorType} · {formatTanggal(a.createdAt)}</p></div>})}{seller.auditEvents.length===0&&<p className="p-8 text-center text-sand-500">Belum ada audit aktivitas.</p>}</ScrollList></section></div><section><h2 className="mb-3 text-lg font-extrabold text-sand-900">Kontrol data</h2><DestructiveActionForm action={archiveSeller.bind(null,id)} target={seller.slug}/><p className="mt-2 text-xs text-sand-500">Seller dengan histori akan disuspend dan storefront serta Batch PO dinonaktifkan tanpa menghapus transaksi.</p></section></div>}
-function Stat({label,value}:{label:string;value:React.ReactNode}){return <div className="rounded-2xl border border-sand-200 bg-white p-4"><p className="text-xs font-bold uppercase text-sand-500">{label}</p><p className="mt-1 text-xl font-extrabold text-sand-900">{value}</p></div>}
+
+/** Kode aktivitas baru yang belum punya label: "ABC_DEF" menjadi "Abc def". */
+function sentence(code: string) {
+  const text = code.replaceAll("_", " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

@@ -234,7 +234,7 @@ type CatalogProductOption = {
   deskripsi: string | null;
 };
 
-/** Produk Center (Katalog) milik Seller yang belum ditempel ke Batch PO ini — dipakai tab "Pilih dari Produk Center". */
+/** Produk milik Seller yang belum ditempel ke Batch PO ini — dipakai tab "Dari daftar Produk". */
 export async function searchAvailableCatalogProducts(
   campaignId: string,
   q?: string,
@@ -245,7 +245,7 @@ export async function searchAvailableCatalogProducts(
   );
 }
 
-/** Tempel satu Produk dari Produk Center ke Batch PO ini — field per-PO saja (harga/kuota/HPP/dll), TIDAK membuat ProductVariant baru. */
+/** Tempel satu Produk dari daftar Produk ke Batch PO ini — field per-PO saja (harga/kuota/HPP/dll), TIDAK membuat ProductVariant baru. */
 export async function attachCatalogProduct(
   campaignId: string,
   productVariantId: string,

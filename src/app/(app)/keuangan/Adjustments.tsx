@@ -82,9 +82,9 @@ export function Adjustments({ rows, campaigns, today, selected }: { rows: Adjust
         <AdjustmentForm campaigns={campaigns} today={today} selected={selected} />
       </Card>
       <Card>
-        <CardHeader title="Catatan pada filter ini" />
+        <CardHeader title="Yang sudah dicatat" subtitle="Sesuai Batch PO dan periode yang dipilih" />
         <FormError message={error} />
-        {rows.length === 0 ? <EmptyState title="Belum ada biaya atau pemasukan lain" /> : (
+        {rows.length === 0 ? <EmptyState title="Belum ada catatan" description="Biaya dan pemasukan yang Anda simpan akan muncul di sini dan langsung mengubah laba bersih." /> : (
           <ul className="max-h-[36rem] divide-y divide-sand-100 overflow-y-auto">
             {rows.map((row) => (
               <li key={row.id} className="flex items-start justify-between gap-3 px-5 py-4 text-sm">
@@ -94,7 +94,7 @@ export function Adjustments({ rows, campaigns, today, selected }: { rows: Adjust
                   <p className="mt-0.5 text-xs text-sand-500">{row.kampanye} · {formatTanggal(row.tanggal)}</p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className={`font-bold tabular-nums ${row.kategori === "OTHER_INCOME" ? "text-emerald-700" : "text-rose-700"}`}>{row.kategori === "OTHER_INCOME" ? "+" : "−"} {formatRupiah(row.jumlah)}</p>
+                  <p className={`font-bold tabular-nums ${row.kategori === "OTHER_INCOME" ? "text-brand-700" : "text-rose-700"}`}>{row.kategori === "OTHER_INCOME" ? "+" : "−"} {formatRupiah(row.jumlah)}</p>
                   <button type="button" disabled={busy === row.id} onClick={() => remove(row)} className="mt-1 min-h-9 text-xs font-bold text-sand-500 hover:text-rose-700 disabled:opacity-50">Hapus</button>
                 </div>
               </li>
