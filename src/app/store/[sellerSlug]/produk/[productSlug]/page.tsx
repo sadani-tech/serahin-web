@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { IconSprite } from "@/components/revamp/IconSprite";
-import { RevampHeader } from "@/components/revamp/RevampHeader";
-import { RevampFooter } from "@/components/revamp/RevampFooter";
+import Link from "next/link";
+import { BuyerHeader } from "@/components/buyer/BuyerHeader";
+import { PageIcon } from "@/components/page";
+import { PublicFooter } from "@/components/PublicFooter";
+import { RichText } from "@/components/RichText";
+import { isRichTextEmpty } from "@/lib/sanitize";
 import { getPublicProduct } from "@/lib/public-product";
 import { getSession } from "@/lib/session";
 import { ApiError } from "@/lib/api";
@@ -10,14 +13,6 @@ import { ProductDetailClient } from "./ProductDetailClient";
 
 type Params = Promise<{ sellerSlug: string; productSlug: string }>;
 type SearchParams = Promise<{ variant?: string }>;
-
-const NAV_LINKS = [
-  { href: "/#kenapa", label: "Kenapa Serahin" },
-  { href: "/#fitur", label: "Fitur" },
-  { href: "/#cara-kerja", label: "Cara Kerja" },
-  { href: "/#testimonial", label: "Testimonial" },
-  { href: "/#faq", label: "FAQ" },
-];
 
 async function load(params: Params) {
   const { sellerSlug, productSlug } = await params;
@@ -70,18 +65,19 @@ export default async function ProductPage({
     }))),
   };
   return (
-    <div className="rv-scope js is-loaded">
-      <IconSprite />
+    <div className="flex min-h-full flex-1 flex-col bg-cream-soft max-lg:pb-20">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
-      <RevampHeader navLinks={NAV_LINKS} loggedIn={Boolean(session)} role={session?.role} />
-      <main id="main">
-        <div className="pd-stage">
-          <ProductDetailClient product={product} initialVariantId={query.variant} role={session?.role} />
-        </div>
-        <div className="k-band" aria-hidden="true" />
+      <BuyerHeader />
+      <main id="main" className="dashboard-main mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 lg:py-6">
+        <Link href={`/store/${product.seller.slug}`} className="-ml-1 mb-3 inline-flex min-h-8 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-900"><PageIcon name="back" className="h-4 w-4" />Produk lain dari toko ini</Link>
+        <ProductDetailClient
+          product={product}
+          initialVariantId={query.variant}
+          role={session?.role}
+          description={product.description && !isRichTextEmpty(product.description) ? <RichText html={product.description} /> : undefined}
+        />
       </main>
-      <RevampFooter />
+      <PublicFooter />
     </div>
   );
 }
-

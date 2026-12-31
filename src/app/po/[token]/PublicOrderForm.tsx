@@ -2,8 +2,12 @@
 
 import { startTransition, useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Button, Field, FormError, Input, Select, Textarea } from "@/components/ui";
-import { CurrencyInput } from "@/components/CurrencyInput";
+import { Button, Card, EmptyState, Field, FormError, Select, Textarea } from "@/components/ui";
+import { Notice } from "@/components/page";
+import { OptionCard } from "@/components/buyer/OptionCard";
+import { PolicyConsent } from "@/components/buyer/PolicyConsent";
+import { QuantityStepper } from "@/components/buyer/QuantityStepper";
+import { SHOP_SEARCH_INPUT, SHOP_SELECT, ShopFilterRow } from "@/components/buyer/ShopFilterRow";
 import { FileUploadField } from "@/components/FileUploadField";
 import { withUploadGuard } from "@/lib/upload";
 import { ProductImage } from "@/components/ProductImage";
@@ -13,10 +17,10 @@ import { createPublicOrder } from "../actions";
 import type { PublicOrderState } from "../constants";
 import { publicSite } from "@/lib/public-site";
 import { BuyerAccessModal } from "@/components/BuyerAccessModal";
-import { CopyButton } from "@/components/CopyButton";
+import { TransferAccountList } from "@/components/TransferAccountList";
 import { GatewayMethodSelect } from "@/components/GatewayMethodSelect";
 import { CheckoutSheet } from "./CheckoutSheet";
-import { CATALOG_PAGE_SIZE } from "@/lib/catalog-cards";
+import { CATALOG_PAGE_SIZE, CATALOG_SORT_OPTIONS } from "@/lib/catalog-cards";
 import { computeDownPaymentTarget } from "@/lib/billing";
 import { pickPromo, promoPricer, promoText, type PromoRule } from "@/lib/quantity-promo";
 import { METODE_PENGIRIMAN_LABEL } from "@/lib/domain";
@@ -233,18 +237,14 @@ export function PublicOrderForm({
     const colors = v.warna?.length ? v.warna : [""];
     return <div className="space-y-4">
       {colors.map((warna) => <div key={warna || "no-color"}>
-        {warna && <p className="mb-2 text-sm font-bold text-sand-700">Warna {warna}</p>}
+        {warna && <p className="mb-2 text-sm font-bold text-sand-900">{warna}</p>}
         <div className="grid grid-cols-2 gap-2">
           {v.ukuranPilihan!.map((ukuran) => {
             const key = JSON.stringify([warna, ukuran]);
             const count = sizeQty[v.id]?.[key] ?? 0;
             return <div key={ukuran} className="rounded-xl border border-sand-200 p-2.5">
-              <p className="mb-2 text-center text-sm font-bold text-sand-800">{ukuran}</p>
-              <div className="flex items-center justify-between gap-2">
-                <button type="button" onClick={() => setSizeQ(v, warna, ukuran, count - 1)} disabled={disabled || count === 0} aria-label={`Kurangi ${v.namaVarian} ${warna} ukuran ${ukuran}`} className="min-h-10 min-w-10 rounded-lg bg-sand-100 text-lg disabled:opacity-40">−</button>
-                <output className="text-sm font-bold">{count}</output>
-                <button type="button" onClick={() => setSizeQ(v, warna, ukuran, count + 1)} disabled={disabled || variantTotalQty(v) >= v.sisa} aria-label={`Tambah ${v.namaVarian} ${warna} ukuran ${ukuran}`} className="min-h-10 min-w-10 rounded-lg bg-brand-600 text-lg text-white disabled:opacity-40">+</button>
-              </div>
+              <p className="mb-2 text-center text-sm font-bold text-sand-700">{ukuran}</p>
+              <QuantityStepper wide value={count} label={[v.namaVarian, warna, `ukuran ${ukuran}`].filter(Boolean).join(" ")} disabled={disabled} max={count + Math.max(0, v.sisa - variantTotalQty(v))} onChange={(next) => setSizeQ(v, warna, ukuran, next)} />
             </div>;
           })}
         </div>
@@ -272,21 +272,9 @@ export function PublicOrderForm({
           const othersTotal = variantTotalQty(v) - warnaJumlah;
           const maxForColor = Math.max(0, v.sisa - othersTotal);
           return (
-            <div key={warna} className="flex items-center justify-between gap-3 rounded-xl border border-sand-200 px-3 py-2.5">
+            <div key={warna} className="flex items-center justify-between gap-3 py-1">
               <span className="truncate text-sm font-bold text-sand-800">{warna}</span>
-              <div className="grid grid-cols-3 gap-1.5">
-                <button type="button" onClick={() => setColorQ(v, warna, warnaJumlah - 1)} disabled={disabled || warnaJumlah === 0} aria-label={`Kurangi jumlah ${v.namaVarian} warna ${warna}`} className="flex h-10 w-10 items-center justify-center rounded-lg bg-sand-100 text-lg font-bold text-sand-700 hover:bg-sand-200 disabled:cursor-not-allowed disabled:opacity-40">−</button>
-                <output className="flex h-10 w-10 items-center justify-center rounded-lg bg-sand-50 text-sm font-extrabold text-sand-900" aria-label={`Jumlah ${v.namaVarian} warna ${warna}`}>{warnaJumlah}</output>
-                <button
-                  type="button"
-                  onClick={() => setColorQ(v, warna, warnaJumlah + 1)}
-                  disabled={disabled || warnaJumlah >= maxForColor}
-                  aria-label={`Tambah jumlah ${v.namaVarian} warna ${warna}`}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600 text-lg font-bold text-white shadow-brand hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
-                >
-                  +
-                </button>
-              </div>
+              <QuantityStepper value={warnaJumlah} label={`${v.namaVarian} warna ${warna}`} disabled={disabled} max={maxForColor} onChange={(next) => setColorQ(v, warna, next)} />
             </div>
           );
         })}
@@ -332,7 +320,7 @@ export function PublicOrderForm({
         dpNominal,
       )
     : total;
-  const payNowLabel = paymentScheme === "DP_PELUNASAN" ? "DP dibayar sekarang" : "Dibayar sekarang";
+  const payNowLabel = paymentScheme === "DP_PELUNASAN" ? "Bayar DP sekarang" : "Bayar sekarang";
   const jumlahItem = rows.reduce((sum, r) => sum + r.jumlah, 0);
   const shopeeAmount =
     includeShopee && !gateway
@@ -357,12 +345,12 @@ export function PublicOrderForm({
   const paymentRule = paymentScheme === "LUNAS"
     ? includeShopee && shopeeAmount > 0
       ? `Total ${formatRupiah(dpTarget)}: ${formatRupiah(shopeeAmount)} dibayar di Shopee, sisanya di sini.`
-      : "Pembayaran lunas sesuai total pesanan."
+      : "Dibayar penuh sekarang."
     : adaDpKustom
-      ? "Sebagian produk memakai DP khusus — lihat rincian per produk di atas."
+      ? "Sebagian produk memakai DP khusus. Sisanya dibayar setelah barang siap."
       : dpTipe === "NOMINAL"
-        ? `DP nominal ${formatRupiah(dpNominal ?? 0)} berlaku per unit. Jika harga produk lebih rendah dari nominal DP, DP otomatis menjadi 50% dari harga produk.`
-        : `${dpPercent ?? 50}% dari harga setiap unit produk.`;
+        ? `DP ${formatRupiah(dpNominal ?? 0)} per unit, atau 50% untuk produk yang harganya di bawah itu. Sisanya dibayar setelah barang siap.`
+        : `DP ${dpPercent ?? 50}% dari harga. Sisanya dibayar setelah barang siap.`;
   const categoryOptions = useMemo(() => {
     const categories = new Map<string, string>();
     variants.forEach((variant) => {
@@ -508,8 +496,12 @@ export function PublicOrderForm({
     return !variant || variantTotalQty(variant) >= variant.sisa;
   };
 
+  const promo = variants.map((variant) => promoText(variant)).find(Boolean);
+  const filterActive = (catalogCategory !== "Semua" ? 1 : 0) + (catalogSort !== "default" ? 1 : 0);
+  const needsShipping = !gateway && paymentScheme === "LUNAS" && shopeeAvailable && (!metode || (metode === "EKSPEDISI" && !alamat.trim()));
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <input type="hidden" name="checkoutSource" value={checkoutSource} />
       <input type="hidden" name="policyVersion" value={publicSite.policyVersion} />
       <input
@@ -518,263 +510,99 @@ export function PublicOrderForm({
         value={publicSite.whatsappConsentVersion}
       />
       <p className="sr-only" aria-live="polite">
-        Keranjang berisi {jumlahItem} item dengan total {formatRupiah(total)}.
+        Keranjang berisi {jumlahItem} barang dengan total {formatRupiah(total)}.
       </p>
 
       {state?.needsConfirm && <input type="hidden" name="confirmDuplikat" value="1" />}
       {state?.needsCartConfirm && <input type="hidden" name="confirmPerubahanKuota" value="1" />}
-      {unavailableMessage && (
-        <div role="status" className="rounded-2xl border border-sun-300 bg-sun-50 px-4 py-3 text-center text-sm font-bold text-sun-800">
-          {unavailableMessage}
-        </div>
-      )}
+      {unavailableMessage && <Notice tone="warn">{unavailableMessage}</Notice>}
 
-      <section aria-labelledby="catalog-heading">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">Pilih produk</p>
-            <h2 id="catalog-heading" className="font-head mt-1 text-2xl font-extrabold tracking-tight text-sand-900">
-              Katalog varian
-            </h2>
-          </div>
-          <p className="text-sm font-semibold text-sand-500">{variants.length} pilihan tersedia</p>
+      <section aria-labelledby="catalog-heading" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="catalog-heading" className="text-lg font-extrabold tracking-tight text-sand-900">Pilih produk</h2>
+          <p className="text-sm text-sand-500" aria-live="polite">{filteredVariants.length === variants.length ? `${variants.length} produk` : `${filteredVariants.length} dari ${variants.length} produk`}</p>
         </div>
+        {promo && !orderingDisabled && <p className="rounded-xl bg-sun-100 px-4 py-2.5 text-sm font-semibold leading-6 text-sand-900">Promo Batch PO ini: {promo}.</p>}
 
-        <div className="mb-4 rounded-2xl border border-sand-200 bg-white p-3 shadow-sm sm:p-4">
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_11rem]">
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-bold text-sand-600">Cari produk</span>
-              <Input
-                type="search"
-                value={catalogSearch}
-                onChange={(event) => changeCatalogSearch(event.target.value)}
-                placeholder="Nama produk..."
-                aria-label="Cari produk di katalog"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-bold text-sand-600">Kategori</span>
-              <Select
-                value={catalogCategory}
-                onChange={(event) => changeCatalogCategory(event.target.value)}
-                aria-label="Filter kategori produk"
-                className="h-11 w-full text-sm font-semibold text-sand-800"
-              >
+        {variants.length > 4 && (
+          <ShopFilterRow
+            active={filterActive}
+            label={categoryOptions.length > 1 ? "Filter" : "Urutkan"}
+            search={<input type="search" value={catalogSearch} onChange={(event) => changeCatalogSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} placeholder="Cari nama produk" aria-label="Cari produk" className={SHOP_SEARCH_INPUT} />}
+          >
+            {categoryOptions.length > 1 && (
+              <Select value={catalogCategory} onChange={(event) => changeCatalogCategory(event.target.value)} aria-label="Kategori" className={SHOP_SELECT}>
                 <option value="Semua">Semua kategori</option>
-                {categoryOptions.map((category) => (
-                  <option key={category} value={category}>{category}</option>
-                ))}
+                {categoryOptions.map((category) => <option key={category} value={category}>{category === "Others" ? "Lainnya" : category}</option>)}
               </Select>
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-bold text-sand-600">Urutkan</span>
-              <Select
-                value={catalogSort}
-                onChange={(event) => changeCatalogSort(event.target.value as CatalogSortMode)}
-                aria-label="Urutkan produk"
-                className="h-11 w-full text-sm font-semibold text-sand-800"
-              >
-                <option value="default">Rekomendasi</option>
-                <option value="name">Nama (A-Z)</option>
-                <option value="price_asc">Harga: Termurah</option>
-                <option value="price_desc">Harga: Termahal</option>
-              </Select>
-            </label>
-          </div>
-          <p className="mt-3 text-xs font-semibold text-sand-500" aria-live="polite">
-            Menampilkan {filteredVariants.length} dari {variants.length} produk
-            {catalogCategory !== "Semua" ? ` dalam kategori ${catalogCategory}` : ""}.
-          </p>
-        </div>
+            )}
+            <Select value={catalogSort} onChange={(event) => changeCatalogSort(event.target.value as CatalogSortMode)} aria-label="Urutkan" className={SHOP_SELECT}>
+              {CATALOG_SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </Select>
+          </ShopFilterRow>
+        )}
 
         {visibleVariants.length > 0 ? (
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-4">
-            {visibleVariants.map((v, index) => {
-            const habis = v.sisa <= 0;
-            const disabled = orderingDisabled || habis;
-            const jumlah = qty[v.id] ?? 0;
-            const images = v.images?.length ? v.images : v.gambarUrl ? [v.gambarUrl] : [];
-            const activeImageIndex = images.length
-              ? Math.min(variantImageIndex[v.id] ?? 0, images.length - 1)
-              : 0;
-            const gambarUtama = images[activeImageIndex] ?? v.gambarUrl;
-            const category = getCategory(v.kategori);
-            const katalogMeta = [
-              !v.ukuranPilihan?.length && v.ukuran && { label: "Ukuran", value: v.ukuran },
-              v.material && { label: "Material", value: v.material },
-              v.sku && { label: "SKU", value: v.sku },
-            ].filter(Boolean) as { label: string; value: string }[];
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {visibleVariants.map((v) => {
+              const habis = v.sisa <= 0;
+              const disabled = orderingDisabled || habis;
+              const jumlah = variantTotalQty(v);
+              const images = v.images?.length ? v.images : v.gambarUrl ? [v.gambarUrl] : [];
+              const activeImageIndex = images.length ? Math.min(variantImageIndex[v.id] ?? 0, images.length - 1) : 0;
+              const gambarUtama = images[activeImageIndex] ?? v.gambarUrl;
+              const meta = [!v.ukuranPilihan?.length && v.ukuran && `Ukuran ${v.ukuran}`, v.material, v.sku && `SKU ${v.sku}`].filter(Boolean).join(" · ");
+              const optionLabel = [v.warna?.length && "warna", v.ukuranPilihan?.length && "ukuran"].filter(Boolean).join(" & ");
 
-            return (
-              <article
-                key={v.id}
-                className={`animate-rise flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition-shadow hover:shadow-md ${
-                  habis ? "border-sand-200 opacity-75" : "border-sand-200"
-                }`}
-                style={{ animationDelay: `${Math.min(index * 35, 210)}ms` }}
-              >
-                <div className="relative aspect-square bg-sand-100">
-                  {images.length ? (
-                    <button
-                      type="button"
-                      onClick={() => setPreview({ images, title: v.namaVarian, start: activeImageIndex })}
-                      className="block h-full w-full"
-                      aria-label={`Perbesar gambar ${activeImageIndex + 1} ${v.namaVarian}`}
-                    >
-                      <ProductImage src={gambarUtama} alt={`${v.namaVarian} gambar ${activeImageIndex + 1}`} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
-                    </button>
-                  ) : (
-                    <ProductImage src={gambarUtama} alt={v.namaVarian} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
-                  )}
-                  <span className="absolute left-2 top-2 rounded-full bg-brand-600 px-2 py-1 text-[0.55rem] font-extrabold uppercase tracking-wide text-white shadow-brand sm:left-3 sm:top-3 sm:text-[0.65rem]">Pre-Order</span>
-                  {habis && <span className="absolute bottom-2 right-2 rounded-full bg-rose-600 px-2 py-1 text-[0.55rem] font-extrabold uppercase tracking-wide text-white sm:bottom-auto sm:right-3 sm:top-3 sm:text-[0.65rem]">Stok Habis</span>}
-                  {images.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => slideVariantImage(v.id, images.length, -1)}
-                        aria-label={`Gambar sebelumnya ${v.namaVarian}`}
-                        className="absolute left-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-sand-800 shadow ring-1 ring-sand-200 transition hover:bg-white sm:left-2"
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-                          <polyline points="15 18 9 12 15 6" />
-                        </svg>
+              return (
+                <article key={v.id} className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition ${jumlah > 0 ? "border-brand-600 ring-1 ring-brand-600" : "border-sand-200"}`}>
+                  <div className={`relative aspect-square bg-sand-100 ${habis ? "opacity-60" : ""}`}>
+                    {images.length ? (
+                      <button type="button" onClick={() => setPreview({ images, title: v.namaVarian, start: activeImageIndex })} className="block h-full w-full" aria-label={`Perbesar gambar ${activeImageIndex + 1} ${v.namaVarian}`}>
+                        <ProductImage src={gambarUtama} alt={`${v.namaVarian} gambar ${activeImageIndex + 1}`} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => slideVariantImage(v.id, images.length, 1)}
-                        aria-label={`Gambar berikutnya ${v.namaVarian}`}
-                        className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-sand-800 shadow ring-1 ring-sand-200 transition hover:bg-white sm:right-2"
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-                          <polyline points="9 18 15 12 9 6" />
-                        </svg>
-                      </button>
-                      <div role="status" className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-sand-900/70 px-2 py-1" aria-label={`Gambar ${activeImageIndex + 1} dari ${images.length}`}>
-                        {images.map((_, imageIndex) => (
-                          <span
-                            key={imageIndex}
-                            className={`h-1.5 rounded-full transition-all ${
-                              imageIndex === activeImageIndex ? "w-4 bg-white" : "w-1.5 bg-white/55"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                <div className="flex flex-1 flex-col space-y-2.5 p-3 sm:space-y-3 sm:p-4">
-                  <div>
-                    <h3 className="line-clamp-2 text-sm font-extrabold leading-snug text-sand-900 sm:text-base">{v.namaVarian}</h3>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {category !== "Others" && (
-                        <span className="rounded-full bg-brand-50 px-2 py-1 text-[0.6rem] font-extrabold uppercase tracking-wide text-brand-700 ring-1 ring-brand-200 sm:text-[0.65rem]">
-                          {category}
-                        </span>
-                      )}
-                      {v.label && (
-                        <span className="rounded-full bg-accent-100 px-2 py-1 text-[0.6rem] font-extrabold uppercase tracking-wide text-accent-800 ring-1 ring-accent-200 sm:text-[0.65rem]">
-                          {v.label}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-base font-extrabold text-brand-700 sm:text-lg">{formatRupiah(v.harga)}</p>
-                    {promoText(v) ? <p className="mt-0.5 text-xs font-semibold text-emerald-700">Promo Batch PO: {promoText(v)}</p> : null}
-                    {paymentScheme === "DP_PELUNASAN" && v.dpTipe != null && (
-                      <p className="mt-0.5 text-[0.65rem] font-bold text-accent-700">
-                        DP khusus: {v.dpTipe === "NOMINAL" ? formatRupiah(v.dpNominal ?? 0) : `${v.dpPercent ?? 50}%`}
-                      </p>
+                    ) : (
+                      <ProductImage src={gambarUtama} alt={v.namaVarian} className="h-full w-full object-cover" iconClassName="h-12 w-12" />
                     )}
-                    <p className={`mt-1 text-xs font-bold ${habis ? "text-rose-700" : "text-sand-500"}`}>
-                      {habis ? "Kuota sudah penuh" : `Sisa ${v.sisa} unit`}
-                    </p>
+                    {v.label && <span className="pointer-events-none absolute left-2.5 top-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-sun-300 px-2.5 py-1 text-xs font-bold text-sand-900">{v.label}</span>}
+                    {images.length > 1 && (
+                      <>
+                        <ImageArrow direction="prev" label={`Gambar sebelumnya ${v.namaVarian}`} onClick={() => slideVariantImage(v.id, images.length, -1)} />
+                        <ImageArrow direction="next" label={`Gambar berikutnya ${v.namaVarian}`} onClick={() => slideVariantImage(v.id, images.length, 1)} />
+                        <span role="status" aria-label={`Gambar ${activeImageIndex + 1} dari ${images.length}`} className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-sand-900/60 px-2 py-0.5 text-xs font-bold tabular-nums text-white">{activeImageIndex + 1}/{images.length}</span>
+                      </>
+                    )}
                   </div>
 
-                  {(katalogMeta.length > 0 || v.deskripsi) && (
-                    <div className="space-y-2 border-y border-sand-100 py-2.5 text-[0.7rem] sm:py-3 sm:text-xs">
-                      {katalogMeta.length > 0 && (
-                        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-                          {katalogMeta.map((item) => (
-                            <div key={item.label} className="contents">
-                              <dt className="font-bold text-sand-500">{item.label}</dt>
-                              <dd className="min-w-0 break-words text-right font-semibold text-sand-700">{item.value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-                      {v.deskripsi && <p className="line-clamp-3 leading-relaxed text-sand-600">{v.deskripsi}</p>}
-                    </div>
-                  )}
+                  <div className="flex flex-1 flex-col p-3 sm:p-4">
+                    <h3 className="line-clamp-2 text-sm font-bold leading-snug text-sand-900 sm:text-base">{v.namaVarian}</h3>
+                    <p className="mt-1.5 text-base font-extrabold text-brand-700 sm:text-lg">{formatRupiah(v.harga)}</p>
+                    {paymentScheme === "DP_PELUNASAN" && v.dpTipe != null && <p className="mt-0.5 text-xs font-semibold text-sand-600">DP {v.dpTipe === "NOMINAL" ? formatRupiah(v.dpNominal ?? 0) : `${v.dpPercent ?? 50}%`}</p>}
+                    <p className={`mt-1 text-xs ${habis ? "font-bold text-rose-700" : v.sisa <= 10 ? "font-bold text-accent-700" : "text-sand-500"}`}>{habis ? "Kuota habis" : `Sisa ${v.sisa}`}</p>
+                    {meta && <p className="mt-1.5 break-words text-xs leading-5 text-sand-500">{meta}</p>}
+                    {v.deskripsi && <p className="mt-1 line-clamp-2 text-xs leading-5 text-sand-600">{v.deskripsi}</p>}
 
-                  {v.warna?.length || v.ukuranPilihan?.length ? (
-                    <div className="mt-auto border-t border-sand-100 pt-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setColorModalFor(v.id)}
-                        disabled={disabled}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-sand-300 bg-white px-3 py-2.5 text-left transition hover:border-brand-400 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-[0.65rem] font-bold uppercase tracking-wide text-sand-500">Pilih {v.warna?.length ? "warna" : "ukuran"}{v.warna?.length && v.ukuranPilihan?.length ? " & ukuran" : ""}</span>
-                          <span className="block truncate text-sm font-extrabold text-sand-900">
-                            {variantTotalQty(v) > 0 ? `${variantTotalQty(v)} dipilih` : "Belum dipilih"}
-                          </span>
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-sand-400" aria-hidden="true">
-                          <polyline points="9 18 15 12 9 6" />
-                        </svg>
-                      </button>
+                    <div className="mt-auto pt-3">
+                      {optionLabel ? (
+                        <Button type="button" variant={jumlah > 0 ? "secondary" : "primary"} onClick={() => setColorModalFor(v.id)} disabled={disabled} className="min-h-11 w-full !whitespace-normal leading-tight">{jumlah > 0 ? `${jumlah} dipilih · Ubah` : `Pilih ${optionLabel}`}</Button>
+                      ) : jumlah > 0 ? (
+                        <QuantityStepper wide value={jumlah} label={v.namaVarian} disabled={disabled} max={v.sisa} onChange={(next) => setQ(v.id, Math.min(v.sisa, next))} />
+                      ) : (
+                        <Button type="button" onClick={() => setQ(v.id, 1)} disabled={disabled} aria-label={`Tambah ${v.namaVarian}`} className="min-h-11 w-full">Tambah</Button>
+                      )}
                     </div>
-                  ) : (
-                    <div className="mt-auto border-t border-sand-100 pt-2.5">
-                      <span className="mb-1.5 block text-[0.7rem] font-bold text-sand-600 sm:text-xs">Jumlah</span>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        <button type="button" onClick={() => setQ(v.id, jumlah - 1)} disabled={disabled || jumlah === 0} aria-label={`Kurangi jumlah ${v.namaVarian}`} className="flex h-11 items-center justify-center rounded-xl bg-sand-100 text-xl font-bold text-sand-700 hover:bg-sand-200 disabled:cursor-not-allowed disabled:opacity-40">−</button>
-                        <output className="flex h-11 items-center justify-center rounded-xl bg-sand-50 px-1 text-sm font-extrabold text-sand-900" aria-label={`Jumlah ${v.namaVarian}`}>{jumlah}</output>
-                        <button
-                          type="button"
-                          onClick={() => setQ(v.id, Math.min(v.sisa, jumlah + 1))}
-                          disabled={disabled || jumlah >= v.sisa}
-                          aria-label={`Tambah jumlah ${v.namaVarian}`}
-                          className="flex h-11 items-center justify-center rounded-xl bg-brand-600 text-xl font-bold text-white shadow-brand hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </article>
+                  </div>
+                </article>
               );
             })}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-sand-300 bg-white px-4 py-10 text-center">
-            <p className="font-extrabold text-sand-800">Produk tidak ditemukan</p>
-            <p className="mt-1 text-sm text-sand-500">Coba kata kunci lain atau pilih semua kategori.</p>
-            <button
-              type="button"
-              onClick={() => {
-                changeCatalogSearch("");
-                changeCatalogCategory("Semua");
-              }}
-              className="mt-4 min-h-11 rounded-xl border border-brand-300 px-4 text-sm font-bold text-brand-700 hover:bg-brand-50"
-            >
-              Reset pencarian
-            </button>
-          </div>
+          <Card><EmptyState title="Tidak ada produk yang cocok" description="Coba kata lain atau pilih semua kategori." action={<Button type="button" variant="secondary" onClick={() => { changeCatalogSearch(""); changeCatalogCategory("Semua"); }}>Hapus filter</Button>} /></Card>
         )}
 
         {moreVariants && (
-          <div ref={catalogEnd} className="mt-5 flex justify-center">
-            <button
-              type="button"
-              onClick={() => setCatalogPage(currentCatalogPage + 1)}
-              className="min-h-11 rounded-xl border border-sand-300 bg-white px-4 text-sm font-bold text-sand-700 hover:border-brand-400"
-            >
-              Muat lebih banyak
-            </button>
+          <div ref={catalogEnd} className="flex justify-center pt-4">
+            <Button type="button" variant="secondary" onClick={() => setCatalogPage(currentCatalogPage + 1)}>Muat lebih banyak</Button>
           </div>
         )}
       </section>
@@ -782,8 +610,8 @@ export function PublicOrderForm({
       {adaItem && !orderingDisabled && (
         <div className="fixed inset-x-0 bottom-0 z-40 !m-0 border-t border-sand-200 bg-white/95 px-4 pt-3 shadow-lg backdrop-blur" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 sm:px-2">
-            <p className="text-xs font-semibold text-sand-600">{jumlahItem} item<strong className="block text-lg font-extrabold leading-tight text-sand-900">{formatRupiah(total)}</strong></p>
-            <Button type="button" onClick={openCheckout}>Konfirmasi &amp; Bayar</Button>
+            <p className="text-sm text-sand-600">{jumlahItem} barang<strong className="block text-lg font-extrabold leading-tight text-sand-900">{formatRupiah(total)}</strong></p>
+            <Button type="button" className="min-h-12 px-6 text-base" onClick={openCheckout}>Konfirmasi &amp; bayar</Button>
           </div>
         </div>
       )}
@@ -794,39 +622,25 @@ export function PublicOrderForm({
         title="Konfirmasi dan bayar"
         onClose={closeCheckout}
         footer={!adaItem ? (
-          <Button type="button" variant="secondary" className="w-full" onClick={closeCheckout}>Pilih produk</Button>
+          <Button type="button" variant="secondary" className="min-h-12 w-full" onClick={closeCheckout}>Pilih produk</Button>
         ) : (
           <>
             {(state?.needsConfirm || state?.needsCartConfirm) && state.warning && (
-              <p role="alert" className="mb-3 rounded-xl bg-sun-50 px-3 py-2.5 text-sm font-semibold text-sun-900 ring-1 ring-inset ring-sun-200">{state.warning}</p>
+              <p role="alert" className="mb-3 rounded-xl bg-sun-100 px-4 py-3 text-sm font-semibold leading-6 text-sand-900">{state.warning}</p>
             )}
             <div className="mb-2.5 flex items-baseline justify-between gap-4">
               <span className="text-sm font-bold text-sand-600">{payNowLabel}</span>
-              <span className="text-xl font-extrabold text-brand-700">{formatRupiah(bankAmount)}</span>
+              <span className="text-xl font-extrabold tabular-nums text-brand-700">{formatRupiah(bankAmount)}</span>
             </div>
             {buyerAuthenticated ? (
-              <Button
-                type="submit"
-                className="w-full"
-                loading={pending}
-                disabled={
-                  orderingDisabled ||
-                  !adaItem ||
-                  paymentUnavailable ||
-                  (!gateway &&
-                    paymentScheme === "LUNAS" &&
-                    shopeeAvailable &&
-                    (!metode || (metode === "EKSPEDISI" && !alamat.trim())))
-                }
-              >
-                {state?.needsConfirm || state?.needsCartConfirm
-                  ? "Ya, lanjutkan"
-                  : gateway
-                    ? "Bayar Sekarang"
-                    : "Kirim Pesanan"}
-              </Button>
+              <>
+                <Button type="submit" className="min-h-12 w-full text-base" loading={pending} disabled={orderingDisabled || !adaItem || paymentUnavailable || needsShipping}>
+                  {state?.needsConfirm || state?.needsCartConfirm ? "Ya, lanjutkan" : gateway ? "Bayar sekarang" : "Kirim pesanan"}
+                </Button>
+                {needsShipping && <p className="mt-2 text-center text-sm text-sand-500">{metode ? "Isi alamat pengiriman dulu." : "Pilih cara pengiriman dulu."}</p>}
+              </>
             ) : (
-              <Button type="button" className="w-full" onClick={askToLogin} disabled={orderingDisabled}>Masuk untuk memesan</Button>
+              <Button type="button" className="min-h-12 w-full text-base" onClick={askToLogin} disabled={orderingDisabled}>Masuk untuk memesan</Button>
             )}
           </>
         )}
@@ -834,8 +648,8 @@ export function PublicOrderForm({
         {state?.error && <FormError message={state.error} />}
 
         <section aria-labelledby="summary-heading">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 id="summary-heading" className="font-extrabold text-sand-900">Ringkasan pesanan</h3>
+          <div className="flex items-center justify-between gap-3">
+            <h3 id="summary-heading" className="text-sm font-bold text-sand-900">Pesanan Anda</h3>
             {adaItem && <button type="button" onClick={clearCart} className="min-h-10 text-sm font-bold text-sand-500 hover:text-rose-700">Kosongkan</button>}
           </div>
           {adaItem ? (
@@ -845,15 +659,11 @@ export function PublicOrderForm({
                 return (
                   <li key={JSON.stringify([r.variantId, r.warna, r.ukuran])} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <div className="min-w-0">
-                      <p className="line-clamp-2 font-bold text-sand-800">{r.namaVarian}</p>
-                      {(r.warna || r.ukuran) && <p className="text-xs text-sand-500">{[r.warna, r.ukuran && `Ukuran ${r.ukuran}`].filter(Boolean).join(" · ")}</p>}
-                      <p className="mt-0.5 font-bold text-brand-700">{formatRupiah(discountedPrice(r) * r.jumlah)}</p>
+                      <p className="line-clamp-2 font-bold text-sand-900">{r.namaVarian}</p>
+                      {(r.warna || r.ukuran) && <p className="text-sand-500">{[r.warna, r.ukuran && `Ukuran ${r.ukuran}`].filter(Boolean).join(" · ")}</p>}
+                      <p className="mt-0.5 tabular-nums text-sand-600">{formatRupiah(discountedPrice(r) * r.jumlah)}</p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button type="button" onClick={() => changeRow(r, r.jumlah - 1)} aria-label={`Kurangi ${label}`} className="h-10 w-10 rounded-lg bg-sand-100 text-lg font-bold text-sand-700 hover:bg-sand-200">−</button>
-                      <output className="w-8 text-center font-extrabold text-sand-900" aria-label={`Jumlah ${label}`}>{r.jumlah}</output>
-                      <button type="button" onClick={() => changeRow(r, r.jumlah + 1)} disabled={rowIsFull(r)} aria-label={`Tambah ${label}`} className="h-10 w-10 rounded-lg bg-brand-600 text-lg font-bold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">+</button>
-                    </div>
+                    <QuantityStepper value={r.jumlah} label={label} max={rowIsFull(r) ? r.jumlah : undefined} onChange={(next) => changeRow(r, next)} />
                   </li>
                 );
               })}
@@ -862,246 +672,137 @@ export function PublicOrderForm({
             <p className="mt-3 rounded-xl bg-sand-50 px-3 py-6 text-center text-sm text-sand-500">Belum ada produk yang dipilih.</p>
           )}
           {adaItem && (
-            <dl className="mt-3 space-y-1 text-sm">
+            <dl className="mt-3 space-y-1.5 text-sm">
               {originalTotal > total && (
                 <>
-                  <div className="flex justify-between text-sand-500"><dt>Harga awal</dt><dd className="line-through">{formatRupiah(originalTotal)}</dd></div>
-                  <div className="flex justify-between font-semibold text-emerald-700"><dt>Potongan promo</dt><dd>−{formatRupiah(originalTotal - total)}</dd></div>
+                  <div className="flex justify-between text-sand-600"><dt>Harga {jumlahItem} barang</dt><dd className="tabular-nums">{formatRupiah(originalTotal)}</dd></div>
+                  <div className="flex justify-between text-brand-700"><dt>Potongan promo</dt><dd className="tabular-nums">−{formatRupiah(originalTotal - total)}</dd></div>
                 </>
               )}
-              <div className="flex justify-between font-extrabold text-sand-900"><dt>Total pesanan</dt><dd>{formatRupiah(total)}</dd></div>
-              <div className="pt-1 text-xs text-sand-500">{paymentRule}</div>
+              <div className="flex justify-between text-base font-extrabold text-sand-900"><dt>Total</dt><dd className="tabular-nums">{formatRupiah(total)}</dd></div>
+              <div className="leading-6 text-sand-500">{paymentRule}</div>
             </dl>
           )}
         </section>
 
-          {buyerAuthenticated && buyerProfile ? (
-            <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800 ring-1 ring-inset ring-brand-200">
-              <div><p className="font-extrabold">Data Buyer otomatis digunakan</p><p className="mt-1 text-xs leading-5">{buyerProfile.name} · {buyerProfile.email ?? "Email belum tersedia"}{buyerProfile.phone ? ` · ${buyerProfile.phone}` : ""}</p></div>
-              <Link href={`/account/profile?callbackUrl=${encodeURIComponent(`/po/${formToken}?checkout=1`)}`} className="text-xs font-extrabold underline">Ubah profil</Link>
+        {buyerAuthenticated && buyerProfile ? (
+          <div className="flex items-start justify-between gap-3 border-t border-sand-100 pt-4 text-sm">
+            <div className="min-w-0">
+              <p className="font-bold text-sand-900">{buyerProfile.name}</p>
+              <p className="mt-0.5 break-words leading-5 text-sand-500">{[buyerProfile.phone, buyerProfile.email ?? "Email belum diisi"].filter(Boolean).join(" · ")}</p>
             </div>
-          ) : (
-            <div className="rounded-xl bg-sun-50 px-4 py-3 text-sm text-sun-900 ring-1 ring-inset ring-sun-200">
-              Masuk sebagai Buyer untuk memilih cara bayar. Pilihan produkmu tetap tersimpan.
-            </div>
-          )}
-          {buyerAuthenticated && adaItem && <>
-          {gatewayEnabled && (
-            <Field label="Metode pembayaran" required>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(
-                  [
-                    ["GATEWAY", "Bayar otomatis", "Verifikasi instan, tanpa perlu unggah bukti"],
-                    ["MANUAL", "Transfer manual", "Transfer bank lalu unggah bukti — diverifikasi Admin"],
-                  ] as const
-                ).map(([value, judul, sub]) => (
-                  <label
-                    key={value}
-                    onClick={(e) => {
-                      if (orderingDisabled || (value === "MANUAL" && !manualTransferEnabled)) return;
-                      e.preventDefault();
-                      setMetodeBayar(value);
-                    }}
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm ${
-                      metodeBayar === value
-                        ? "border-brand-500 bg-sand-50 ring-1 ring-brand-500"
-                        : "border-sand-200 hover:border-sand-300"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="metodeBayarRadio"
-                      value={value}
-                      checked={metodeBayar === value}
-                      readOnly
-                      disabled={orderingDisabled || (value === "MANUAL" && !manualTransferEnabled)}
-                      className="pointer-events-none mt-0.5 h-4 w-4 accent-brand-600"
-                    />
-                    <span>
-                      <span className="block font-bold text-sand-800">{judul}</span>
-                      <span className="block text-xs text-sand-500">{sub}</span>
-                      {value === "MANUAL" && !manualTransferEnabled && <span className="mt-1 block text-xs font-bold text-rose-700">Rekening Seller belum tersedia.</span>}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </Field>
-          )}
-
-          {gateway ? (
-            <div className="space-y-3">
-              <GatewayMethodSelect amount={bankAmount} enabled={buyerAuthenticated} />
-              <div className="rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800 ring-1 ring-inset ring-brand-200">
-                Setelah checkout, instruksi pembayaran akan tampil di portal pesanan.
-                Pembayaran terverifikasi otomatis setelah berhasil.
-              </div>
-            </div>
-          ) : (
-            <>
-              {displayedAccounts.length > 0 ? (
-                <div className="rounded-xl bg-sun-50 px-4 py-3 text-sm text-sun-950 ring-1 ring-inset ring-sun-200">
-                  <p className="text-xs font-extrabold uppercase tracking-wider">Rekening tujuan Seller</p>
-                  <div className="mt-1.5 space-y-1">
-                    {displayedAccounts.map((account) => (
-                      <div
-                        key={account.id}
-                        className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-lg px-1.5 py-1 text-xs"
-                        title={`${account.bankName} ${account.accountNumber} a.n. ${account.accountHolderName}`}
-                      >
-                        <span className="shrink-0 rounded bg-white/70 px-1.5 py-0.5 text-[10px] font-bold">
-                          {account.accountType === "EWALLET" ? "E-wallet" : "Bank"}
-                        </span>
-                        <span className="shrink-0 font-semibold">{account.bankName}</span>
-                        <span className="shrink-0 font-mono font-bold tracking-tight">{account.accountNumber}</span>
-                        <span className="min-w-0 flex-1 truncate text-[10px]">a.n. {account.accountHolderName}</span>
-                        {account.isPrimary && <span className="shrink-0 text-[10px] opacity-70">utama</span>}
-                        <CopyButton text={account.accountNumber} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700 ring-1 ring-inset ring-rose-200">Seller belum menyediakan rekening transfer. Pilih pembayaran otomatis atau hubungi Seller.</div>
-              )}
-
-              {paymentScheme === "LUNAS" && shopeeAvailable && (
-                <Field label="Metode pengiriman" required hint="Pilih salah satu opsi pengiriman untuk pesanan ini.">
-                  <div className="space-y-2">
-                    {(Object.keys(METODE_PENGIRIMAN_LABEL) as MetodePengiriman[]).map((opt) => (
-                      <label
-                        key={opt}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setMetode(opt);
-                        }}
-                        className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm ${
-                          metode === opt
-                            ? "border-brand-500 bg-sand-50 ring-1 ring-brand-500"
-                            : "border-sand-200 hover:border-sand-300"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="metodePengirimanRadio"
-                          value={opt}
-                          checked={metode === opt}
-                          readOnly
-                          className="h-4 w-4 pointer-events-none accent-brand-600"
-                        />
-                        <span className="font-medium text-sand-800">{METODE_PENGIRIMAN_LABEL[opt]}</span>
-                      </label>
-                    ))}
-                  </div>
-                </Field>
-              )}
-
-              {metode === "EKSPEDISI" && (
-                <Field label="Alamat pengiriman lengkap" required hint="Tulis Nama, Nomor HP, dan alamat lengkap untuk pengiriman ekspedisi.">
-                  <Textarea
-                    value={alamat}
-                    onChange={(e) => setAlamat(e.target.value)}
-                    rows={4}
-                    placeholder="Nama · No HP · Alamat lengkap (jalan, kecamatan, kota, kode pos)"
-                    required
-                  />
-                </Field>
-              )}
-
-              {includeShopee && (
-                <div className="space-y-3 rounded-lg bg-orange-50 px-4 py-3 text-sm ring-1 ring-inset ring-orange-200">
-                  <div>
-                    {shopeeAmount > 0 && (
-                      <p className="font-semibold text-orange-900">{formatRupiah(shopeeAmount)} dibayar di Shopee, sisanya dibayar di sini.</p>
-                    )}
-                    <p className="mt-1 text-orange-800">Ini bukan potongan harga: sebagian pembayaran dialihkan ke Shopee. Checkout di Shopee juga agar pesanan bisa dikirim. Tidak perlu unggah bukti.</p>
-                    {linkCheckoutShopee && (
-                      <a href={linkCheckoutShopee} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 font-semibold text-orange-700 underline">
-                        Checkout di Shopee →
-                      </a>
-                    )}
-                  </div>
-                </div>
-              )}
-              {bankAmount > 0 && (
-                <FileUploadField name="buktiPembayaran" label="Bukti transfer bank" hint="Unggah bukti transfer — JPG, PNG, WEBP, atau PDF (maks 4MB)." required disabled={orderingDisabled} />
-              )}
-              <Field label={paymentScheme === "DP_PELUNASAN" ? "Nominal DP" : "Nominal pembayaran"} required hint={paymentRule}>
-                <CurrencyInput name="jumlahBayar" required readOnly disabled={orderingDisabled} value={jumlahBayar} className="bg-sand-50 font-bold" />
-              </Field>
-            </>
-          )}
-          <div className="space-y-3 rounded-xl border border-sand-200 bg-white p-4 text-sm text-sand-600">
-            <label className="flex cursor-pointer items-start gap-3">
-              <input
-                type="checkbox"
-                name="acceptPolicies"
-                value="1"
-                required
-                checked={acceptPolicies}
-                onChange={(event) => setAcceptPolicies(event.target.checked)}
-                disabled={orderingDisabled}
-                className="mt-0.5 h-5 w-5 shrink-0 accent-brand-600"
-              />
-              <span>
-                Saya menyetujui{" "}
-                <Link href="/terms" target="_blank" className="font-bold text-brand-700 underline">
-                  Syarat & Ketentuan
-                </Link>
-                ,{" "}
-                <Link href="/privacy" target="_blank" className="font-bold text-brand-700 underline">
-                  Kebijakan Privasi
-                </Link>
-                , dan{" "}
-                <Link href="/refund-policy" target="_blank" className="font-bold text-brand-700 underline">
-                  Kebijakan Refund
-                </Link>
-                .
-              </span>
-            </label>
+            <Link href={`/account/profile?callbackUrl=${encodeURIComponent(`/po/${formToken}?checkout=1`)}`} className="shrink-0 font-bold text-brand-700 hover:underline">Ubah</Link>
           </div>
-          <p className="text-center text-xs text-sand-500">Setelah pesanan dibuat, kamu mendapat link untuk memantau statusnya.</p>
-          </>}
+        ) : (
+          <p className="rounded-xl bg-sun-50 px-4 py-3 text-sm leading-6 text-sand-800">Masuk sebagai Buyer untuk memilih cara bayar. Pilihan produk Anda tetap tersimpan.</p>
+        )}
+
+        {buyerAuthenticated && adaItem && (
+          <>
+            {gatewayEnabled && (
+              <fieldset>
+                <legend className="mb-2 text-sm font-bold text-sand-900">Cara bayar</legend>
+                <div className="space-y-2">
+                  <OptionCard name="metodeBayarRadio" value="GATEWAY" checked={metodeBayar === "GATEWAY"} disabled={orderingDisabled} onSelect={() => setMetodeBayar("GATEWAY")} title="QRIS atau Virtual Account" description="Langsung terkonfirmasi, tanpa unggah bukti.">
+                    <GatewayMethodSelect amount={bankAmount} enabled={buyerAuthenticated} />
+                  </OptionCard>
+                  <OptionCard name="metodeBayarRadio" value="MANUAL" checked={metodeBayar === "MANUAL"} disabled={orderingDisabled || !manualTransferEnabled} onSelect={() => setMetodeBayar("MANUAL")} title="Transfer manual" description="Unggah bukti, lalu tunggu Seller memeriksanya." warning={manualTransferEnabled ? undefined : "Seller belum menyediakan rekening."} />
+                </div>
+              </fieldset>
+            )}
+
+            {!gateway && (
+              <>
+                {paymentScheme === "LUNAS" && shopeeAvailable && (
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-bold text-sand-900">Cara pengiriman</legend>
+                    <div className="space-y-2">
+                      {(Object.keys(METODE_PENGIRIMAN_LABEL) as MetodePengiriman[]).map((opt) => (
+                        <OptionCard key={opt} name="metodePengirimanRadio" value={opt} checked={metode === opt} onSelect={() => setMetode(opt)} title={METODE_PENGIRIMAN_LABEL[opt]} />
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+
+                {metode === "EKSPEDISI" && (
+                  <Field label="Alamat pengiriman" required hint="Tulis nama penerima, nomor HP, dan alamat lengkap.">
+                    <Textarea
+                      value={alamat}
+                      onChange={(e) => setAlamat(e.target.value)}
+                      rows={4}
+                      placeholder="Contoh: Sari, 0812xxxx, Jl. Melati 5, Kec. Laweyan, Surakarta 57148"
+                      required
+                    />
+                  </Field>
+                )}
+
+                {includeShopee && (
+                  <div className="rounded-xl bg-accent-50 px-4 py-3 text-sm leading-6 text-sand-800">
+                    {shopeeAmount > 0 && <p className="font-bold text-sand-900">{formatRupiah(shopeeAmount)} dibayar di Shopee, sisanya dibayar di sini.</p>}
+                    <p>Ini bukan potongan harga: sebagian pembayaran dialihkan ke Shopee. Checkout di Shopee juga agar pesanan bisa dikirim. Tidak perlu unggah bukti.</p>
+                    {linkCheckoutShopee && <a href={linkCheckoutShopee} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-bold text-accent-800 underline underline-offset-2">Buka checkout Shopee</a>}
+                  </div>
+                )}
+
+                {displayedAccounts.length > 0 ? (
+                  <div>
+                    <p className="mb-2 text-sm font-bold text-sand-900">Transfer ke rekening Seller</p>
+                    <div className="rounded-xl border border-sand-200 bg-cream-soft p-4"><TransferAccountList accounts={displayedAccounts} /></div>
+                  </div>
+                ) : (
+                  <p className="text-sm font-bold text-rose-700">Seller belum menyediakan rekening. {gatewayEnabled ? "Pilih QRIS atau Virtual Account." : "Hubungi Seller sebelum mengirim uang."}</p>
+                )}
+                {bankAmount > 0 && (
+                  <FileUploadField name="buktiPembayaran" label={`Bukti transfer ${formatRupiah(bankAmount)}`} hint="JPG, PNG, WEBP, atau PDF, paling besar 4 MB." required disabled={orderingDisabled} />
+                )}
+              </>
+            )}
+
+            <PolicyConsent name="acceptPolicies" checked={acceptPolicies} onChange={setAcceptPolicies} disabled={orderingDisabled} />
+          </>
+        )}
       </CheckoutSheet>
 
       {preview && <ImagePreviewModal images={preview.images} startIndex={preview.start} title={preview.title} onClose={() => setPreview(null)} />}
       {showAccessModal && <BuyerAccessModal callbackUrl={`/po/${formToken}?checkout=1`} switchingAccount={switchingAccount} onClose={() => setShowAccessModal(false)} />}
       {colorModalVariant && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-sand-950/50 backdrop-blur-sm sm:items-center sm:px-4"
+          className="fixed inset-0 z-50 !m-0 flex items-end justify-center bg-sand-900/50 backdrop-blur-sm sm:items-center sm:px-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="color-modal-heading"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setColorModalFor(null);
           }}
+          onKeyDown={(event) => { if (event.key === "Escape") setColorModalFor(null); }}
         >
-          <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-lg sm:max-w-sm sm:rounded-2xl">
-            <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-lg sm:max-w-md sm:rounded-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-sand-100 px-5 py-4">
               <div className="min-w-0">
-                <h2 id="color-modal-heading" className="truncate text-base font-extrabold text-sand-900">{colorModalVariant.namaVarian}</h2>
-                <p className="mt-0.5 text-xs font-semibold text-sand-500">
-                  {formatRupiah(colorModalVariant.harga)} · sisa {colorModalVariant.sisa} unit
-                </p>
+                <h2 id="color-modal-heading" className="text-lg font-extrabold text-sand-900">{colorModalVariant.namaVarian}</h2>
+                <p className="mt-0.5 text-sm text-sand-500">{formatRupiah(colorModalVariant.harga)} · Sisa {colorModalVariant.sisa}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setColorModalFor(null)}
-                aria-label="Tutup"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sand-400 hover:bg-sand-100 hover:text-sand-700"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+              <button type="button" autoFocus onClick={() => setColorModalFor(null)} aria-label="Tutup" className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sand-500 hover:bg-sand-100 hover:text-sand-900">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
               </button>
             </div>
-            {colorModalVariant.ukuranPilihan?.length ? renderSizeRows(colorModalVariant, orderingDisabled || colorModalVariant.sisa <= 0) : renderColorRows(colorModalVariant, orderingDisabled || colorModalVariant.sisa <= 0)}
-            <Button type="button" variant="accent" className="mt-5 w-full" onClick={() => setColorModalFor(null)}>
-              Selesai
-            </Button>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+              {colorModalVariant.ukuranPilihan?.length ? renderSizeRows(colorModalVariant, orderingDisabled || colorModalVariant.sisa <= 0) : renderColorRows(colorModalVariant, orderingDisabled || colorModalVariant.sisa <= 0)}
+            </div>
+            <div className="border-t border-sand-100 px-5 pt-3" style={{ paddingBottom: "max(0.875rem, env(safe-area-inset-bottom))" }}>
+              <Button type="button" className="min-h-12 w-full text-base" onClick={() => setColorModalFor(null)}>{variantTotalQty(colorModalVariant) > 0 ? `Selesai, ${variantTotalQty(colorModalVariant)} dipilih` : "Tutup"}</Button>
+            </div>
           </div>
         </div>
       )}
     </form>
+  );
+}
+
+function ImageArrow({ direction, label, onClick }: { direction: "prev" | "next"; label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} className={`absolute top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-sand-800 shadow-sm transition hover:bg-white ${direction === "prev" ? "left-1.5" : "right-1.5"}`}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true"><path d={direction === "prev" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} /></svg>
+    </button>
   );
 }
