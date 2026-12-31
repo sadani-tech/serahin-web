@@ -95,9 +95,9 @@ export default async function VendorDetailPage({
         <div className="space-y-5 lg:col-span-2">
           <Card>
             <CardHeader title="Pembayaran ke vendor" subtitle="Tagihan dihitung dari harga modal setiap unit yang sudah diproses." action={<LinkButton href={`/api/keuangan/vendor/${id}/rekap`} variant="secondary" target="_blank">Unduh rekap</LinkButton>} />
-            <dl className="grid grid-cols-2 divide-x divide-sand-100 border-b border-sand-100">
-              <div className="px-4 py-3 sm:px-5"><dt className="text-xs font-bold text-sand-500">Total tagihan</dt><dd className="mt-0.5 text-lg font-extrabold text-sand-900">{formatRupiah(outstanding.tagihan)}</dd></div>
-              <div className="px-4 py-3 sm:px-5"><dt className="text-xs font-bold text-sand-500">Sudah dibayar</dt><dd className="mt-0.5 text-lg font-extrabold text-brand-700">{formatRupiah(outstanding.dibayar)}</dd></div>
+            <dl className="divide-y divide-sand-100 border-b border-sand-100 sm:grid sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <div className="flex items-baseline justify-between gap-3 px-4 py-3 sm:block sm:px-5"><dt className="text-sm font-bold text-sand-500">Total tagihan</dt><dd className="text-base sm:mt-0.5 sm:text-lg font-extrabold text-sand-900">{formatRupiah(outstanding.tagihan)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3 px-4 py-3 sm:block sm:px-5"><dt className="text-sm font-bold text-sand-500">Sudah dibayar</dt><dd className="text-base sm:mt-0.5 sm:text-lg font-extrabold text-brand-700">{formatRupiah(outstanding.dibayar)}</dd></div>
             </dl>
             {payments.length > 0 && (
               <ul className="divide-y divide-sand-100 border-b border-sand-100">

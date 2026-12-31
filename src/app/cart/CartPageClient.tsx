@@ -219,7 +219,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
         <div className="min-w-0 space-y-5">
           <Card>
             <div className="flex items-start justify-between gap-4 border-b border-sand-100 px-4 py-4 sm:px-5">
@@ -270,7 +270,7 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
                       ) : null}
                       {promo && price === item.price && <p className="mt-1.5 text-sm leading-5 text-brand-700">Promo: {promo}</p>}
                       {item.invalidReason && <p className="mt-1.5 text-sm font-semibold leading-5 text-rose-700">{item.invalidReason}</p>}
-                      <div className="mt-3 flex items-center justify-between gap-3">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                         <QuantityStepper value={item.quantity} min={1} label={item.name} onChange={(quantity) => setQuantity(cart.salesEventId, item.variantId, item.selectedColor, item.selectedSize, quantity)} />
                         <button type="button" onClick={() => removeItem(cart.salesEventId, item.variantId, item.selectedColor, item.selectedSize)} className="min-h-10 px-1 text-sm font-bold text-sand-500 hover:text-rose-700">Hapus</button>
                       </div>
