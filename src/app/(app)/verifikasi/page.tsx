@@ -17,8 +17,8 @@ type Tab = "orders" | "payments" | "checkout-gabungan" | "pembatalan";
 
 const TABS: { tab: Tab; label: string; about: string; empty: string }[] = [
   { tab: "orders", label: "Pesanan baru", about: "Setujui pesanan supaya Buyer bisa membayar.", empty: "Tidak ada pesanan baru yang menunggu keputusan." },
-  { tab: "payments", label: "Pembayaran", about: "Cocokkan nominal dan bukti transfer dengan mutasi rekening. Pembayaran QRIS terverifikasi otomatis dan tidak muncul di sini.", empty: "Tidak ada transfer manual yang menunggu verifikasi." },
-  { tab: "checkout-gabungan", label: "Checkout gabungan", about: "Satu transfer untuk beberapa pesanan sekaligus.", empty: "Tidak ada checkout gabungan yang menunggu verifikasi." },
+  { tab: "payments", label: "Pembayaran", about: "Cocokkan nominal dan bukti transfer dengan mutasi rekening. Pembayaran otomatis tidak muncul di sini.", empty: "Tidak ada transfer manual yang menunggu verifikasi." },
+  { tab: "checkout-gabungan", label: "Bayar sekaligus", about: "Satu transfer untuk beberapa pesanan sekaligus.", empty: "Tidak ada pembayaran sekaligus yang menunggu verifikasi." },
   { tab: "pembatalan", label: "Pembatalan", about: "Putuskan permintaan batal dari Buyer dan catat dana yang dikembalikan.", empty: "Tidak ada pengajuan pembatalan." },
 ];
 

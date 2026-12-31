@@ -201,11 +201,11 @@ export const SELLER_ASSISTANT_CATEGORIES: AssistantCategory[] = [
       },
       {
         q: "Bagaimana pembeli membayar DP dan pelunasan?",
-        a: "Dari Pesanan saya, pembeli membuka pesanannya lalu menekan tombol bayar. QRIS dan Virtual Account langsung terkonfirmasi. Transfer manual perlu bukti, lalu menunggu verifikasi Anda.",
+        a: "Dari menu Pesanan, pembeli membuka pesanannya lalu menekan tombol bayar. QRIS dan Virtual Account langsung terkonfirmasi. Transfer manual perlu bukti, lalu menunggu verifikasi Anda.",
       },
       {
         q: "Di mana pembeli melihat perkembangan pesanan?",
-        a: "Di Pesanan saya. Tahap pesanan, sisa tagihan, kabar timeline, dan nomor resi berubah mengikuti data yang Anda isi.",
+        a: "Di menu Pesanan. Tahap pesanan, sisa tagihan, kabar timeline, dan nomor resi berubah mengikuti data yang Anda isi.",
       },
       {
         q: "Kapan pembeli bisa memberi ulasan?",

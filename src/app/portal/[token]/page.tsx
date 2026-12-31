@@ -260,7 +260,7 @@ export default async function PortalPage({
 
       <main className="dashboard-main mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6 lg:py-8">
         <PageHeader
-          back={isBuyer ? { href: "/account", label: "Pesanan saya" } : undefined}
+          back={isBuyer ? { href: "/account", label: "Pesanan" } : undefined}
           title={campaign.namaProduk}
           description={campaign.estimasiPengiriman && !closed ? `Perkiraan kirim ${formatTanggal(campaign.estimasiPengiriman).replace(/,.*$/, "")}` : undefined}
           badge={<Pill tone={closed ? "muted" : orderPaymentTone(order.paymentStatus)}>{closed ? (ditolak ? "Ditolak" : "Dibatalkan") : ORDER_PAYMENT_LABEL[order.paymentStatus]}</Pill>}

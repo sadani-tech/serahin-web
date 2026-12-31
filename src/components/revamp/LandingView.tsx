@@ -158,7 +158,7 @@ export function LandingView({
                 <span className="btn__icon"><Icon name="arrow" /></span>
               </Link>
               <Link href="/catalog" className="btn btn--ghost">
-                <span>Belanja pre-order</span>
+                <span>Belanja</span>
                 <span className="btn__icon"><Icon name="arrow" /></span>
               </Link>
             </div>
@@ -406,7 +406,7 @@ export function LandingView({
           <div className="btn-row" data-reveal style={{ "--d": ".14s" } as React.CSSProperties}>
             <Link href="/seller" className="btn btn--primary"><span>Mulai jualan</span><span className="btn__icon"><Icon name="arrow" /></span></Link>
             <Link href="/catalog" className="btn btn--ghost">
-              <span>Belanja pre-order</span>
+              <span>Belanja</span>
               <span className="btn__icon"><Icon name="arrow" /></span>
             </Link>
           </div>
