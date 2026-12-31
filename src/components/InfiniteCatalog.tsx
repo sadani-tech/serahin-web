@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CatalogQuickAdd } from "@/components/CatalogQuickAdd";
 import { UnitPrice } from "@/components/buyer/UnitPrice";
+import { VariantName, VariantThumbs } from "@/components/buyer/VariantThumbs";
 import { ProductImage } from "@/components/ProductImage";
 import { Button, LinkButton } from "@/components/ui";
 import { cardKey, type CatalogCard, type CatalogCardsPage } from "@/lib/catalog-cards";
 import { formatTanggalPendek } from "@/lib/format";
 import type { PublicCatalogFilter } from "@/lib/public-catalog";
 import { pickPricing, promoCanWin, promoShortText } from "@/lib/quantity-promo";
+import { imagesOf } from "@/lib/variant-images";
 
 type Loaded = { cards: CatalogCard[]; page: number };
 
@@ -96,17 +98,21 @@ function CatalogList({ initial, filter, query, role, closed = false, storefront 
 }
 
 function ProductCard({ card: { campaign, variant }, role, closed, storefront }: { card: CatalogCard; role?: string; closed: boolean; storefront: boolean }) {
-  const detailHref = variant.productSlug ? `/store/${campaign.seller.slug}/produk/${variant.productSlug}?variant=${encodeURIComponent(variant.id)}` : `/po/${campaign.formToken}`;
+  const [picked, setPicked] = useState("");
+  const image = imagesOf(variant.gambarWarna, picked)[0] ?? variant.gambarUrl;
+  const detailHref = variant.productSlug ? `/store/${campaign.seller.slug}/produk/${variant.productSlug}?${new URLSearchParams({ variant: variant.id, ...(picked && { pilihan: picked }) })}` : `/po/${campaign.formToken}`;
   const pricing = { price: variant.harga, ...pickPricing(variant) };
   const promo = !closed && promoCanWin(pricing) ? promoShortText(variant) : null;
   const soldOut = !closed && variant.sisa <= 0;
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-sm transition hover:border-sand-300 hover:shadow-md">
       <Link href={detailHref} tabIndex={-1} aria-hidden="true" className="relative block aspect-square overflow-hidden bg-sand-100">
-        <ProductImage src={variant.gambarUrl} alt={variant.namaVarian} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" iconClassName="h-12 w-12" />
+        <ProductImage key={image} src={image} alt={variant.namaVarian} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" iconClassName="h-12 w-12" />
         {variant.label && <span className="absolute left-2.5 top-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-sun-300 px-2.5 py-1 text-xs font-bold text-sand-900">{variant.label}</span>}
+        <VariantName>{picked}</VariantName>
       </Link>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <VariantThumbs product={variant.namaVarian} names={variant.warna} images={variant.gambarWarna} selected={picked} onSelect={setPicked} />
         <p className="truncate text-xs text-sand-500">{!storefront && <><Link href={`/store/${campaign.seller.slug}`} className="-my-1.5 inline-block py-1.5 font-bold text-sand-700 hover:text-brand-700 hover:underline">{campaign.seller.businessName}</Link> · </>}{campaign.namaProduk}</p>
         <h3 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-sand-900 sm:text-base"><Link href={detailHref} className="hover:text-brand-700">{variant.namaVarian}</Link></h3>
         <UnitPrice price={variant.harga} resellerPrice={closed ? null : variant.hargaReseller} />

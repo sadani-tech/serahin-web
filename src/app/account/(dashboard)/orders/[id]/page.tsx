@@ -28,10 +28,11 @@ type BuyerOrder = {
   salesEvent: { title: string; timelineEntries: Array<{ id: string; title: string; notes: string | null; milestoneCode: string | null; createdAt: string }> };
   items: Array<{
     id: string; variantNameSnapshot: string; skuSnapshot: string | null; selectedColor: string | null; selectedSize: string | null; quantity: number; unitPrice: string;
+    /** Foto varian yang dipesan; tanpa foto varian, foto produknya. */
+    imageUrl: string | null;
     salesEventItem: {
       label: string | null;
-      displayImages: string[];
-      productVariant: { images: string[]; sku: string | null; size: string | null; description: string | null; colors: string[] };
+      productVariant: { sku: string | null; size: string | null; description: string | null; colors: string[] };
     };
   }>;
   payments: Array<{ id: string; type: string; amount: string; verificationStatus: string; channel: string; gatewayStatus: string | null; rejectionReason: string | null; occurredAt: string }>;
@@ -122,13 +123,12 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
             <CardHeader title="Produk" />
             <ul className="divide-y divide-sand-100">
               {order.items.map((item) => {
-                const image = item.salesEventItem.displayImages[0] ?? item.salesEventItem.productVariant.images[0] ?? null;
                 const detail = [item.selectedColor, item.selectedSize ?? item.salesEventItem.productVariant.size].filter(Boolean).join(", ");
                 return (
                   <li key={item.id} className="flex gap-3.5 px-4 py-4 sm:px-5">
-                    {image ? (
+                    {item.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={image} alt="" className="h-16 w-16 shrink-0 rounded-xl bg-sand-100 object-cover" />
+                      <img src={item.imageUrl} alt="" className="h-16 w-16 shrink-0 rounded-xl bg-sand-100 object-cover" />
                     ) : (
                       <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-sand-100 text-sand-400"><PageIcon name="bag" /></span>
                     )}

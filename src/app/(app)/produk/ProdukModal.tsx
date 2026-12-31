@@ -2,20 +2,8 @@
 
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui";
-import { ProdukForm } from "./ProdukForm";
+import { ProdukForm, type ProdukFormValues } from "./ProdukForm";
 import { createProduk, updateProduk } from "./actions";
-
-type ProdukInitial = {
-  nama?: string;
-  sku?: string;
-  kategori?: string;
-  ukuran?: string;
-  ukuranPilihan?: string[];
-  material?: string;
-  deskripsi?: string;
-  images?: string[];
-  warna?: string[];
-};
 
 export function ProdukModal({
   produkId,
@@ -24,7 +12,7 @@ export function ProdukModal({
 }: {
   /** Diisi untuk mode edit — tanpa ini, modal membuat Produk baru. */
   produkId?: string;
-  initial?: ProdukInitial;
+  initial?: ProdukFormValues;
   triggerLabel?: string;
 }) {
   const [open, setOpen] = useState(false);

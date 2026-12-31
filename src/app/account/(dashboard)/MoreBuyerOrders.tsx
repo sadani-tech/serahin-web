@@ -49,7 +49,7 @@ export function OrderCard({ order }: { order: Order }) {
   const progress = buyerProgress(order);
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const first = order.items[0];
-  const thumb = first?.salesEventItem?.displayImages[0] ?? first?.salesEventItem?.productVariant.images[0] ?? null;
+  const thumb = first?.imageUrl;
   const more = order.items.length - 1;
   const href = `/account/orders/${order.id}`;
   return (

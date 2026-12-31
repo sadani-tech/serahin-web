@@ -149,7 +149,7 @@ export function OrderForm({
     return v?.ukuranPilihan && v.ukuranPilihan.length > 0 && !r.ukuran;
   });
 
-  const missing = [warnaBelumLengkap && "warna", ukuranBelumLengkap && "ukuran"].filter(Boolean).join(" dan ");
+  const missing = [warnaBelumLengkap && "varian", ukuranBelumLengkap && "ukuran"].filter(Boolean).join(" dan ");
   const stepper = "grid h-9 w-9 place-items-center rounded-full text-lg text-sand-700 hover:bg-sand-100 disabled:opacity-40";
 
   return (
@@ -191,8 +191,8 @@ export function OrderForm({
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {!!v?.warna?.length && (
-                      <Select aria-label={`Warna ${v.namaVarian}`} value={r.warna ?? ""} onChange={(e) => setWarna(r.rowId, e.target.value)} className={`h-10 w-36 ${r.warna ? "" : "!border-accent-400"}`}>
-                        <option value="">Pilih warna</option>
+                      <Select aria-label={`Varian ${v.namaVarian}`} value={r.warna ?? ""} onChange={(e) => setWarna(r.rowId, e.target.value)} className={`h-10 w-36 ${r.warna ? "" : "!border-accent-400"}`}>
+                        <option value="">Pilih varian</option>
                         {v.warna.map((w) => <option key={w} value={w}>{w}</option>)}
                       </Select>
                     )}

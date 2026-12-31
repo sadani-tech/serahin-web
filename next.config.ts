@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   // `next dev` yang sedang menggunakan `.next`.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   images: {
+    // Nama file unggahan selalu unik dan tidak pernah ditimpa, jadi versi kecilnya aman disimpan lama.
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       { protocol: "https", hostname: "api-serahin-dev.suraise.com" },
       { protocol: "https", hostname: "api-serahin.suraise.com" },

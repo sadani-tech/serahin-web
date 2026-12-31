@@ -48,9 +48,9 @@ export default function ProdukTable({ produk }: { produk: ProdukRow[] }) {
       columns={[
         { key: "produk", header: "Produk", mobile: "title", cell: (p) => (
           <div className="flex items-center gap-3">
-            {p.images[0] ? (
+            {p.gambarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.images[0]} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+              <img src={p.gambarUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
             ) : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-sand-100 text-sand-400"><PageIcon name="box" /></span>}
             <div className="min-w-0">
               <Link href={`/produk/${p.id}`} className="font-bold text-sand-900 hover:text-brand-700 hover:underline">{p.nama}</Link>
@@ -74,6 +74,7 @@ export default function ProdukTable({ produk }: { produk: ProdukRow[] }) {
                 deskripsi: p.deskripsi ?? undefined,
                 images: p.images,
                 warna: p.warna,
+                gambarWarna: p.gambarWarna,
               }}
             />
             <DeleteIconButton onClick={() => handleDelete(p.id, p.nama)} loading={deletingId === p.id} title={`Hapus produk ${p.nama}`} />

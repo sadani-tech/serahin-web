@@ -18,7 +18,7 @@ export type Dashboard = {
     salesEvent: { title: string };
     items: Array<{
       quantity: number; unitPrice: string; variantNameSnapshot?: string;
-      salesEventItem?: { displayImages: string[]; productVariant: { images: string[] } };
+      imageUrl?: string | null;
     }>;
     billing: BuyerBilling;
   }>;

@@ -12,6 +12,7 @@ import { PageIcon } from "@/components/page";
 import { PublicOrderForm } from "./PublicOrderForm";
 import { getSession } from "@/lib/session";
 import type { PromoRule } from "@/lib/quantity-promo";
+import type { VariantImages } from "@/lib/variant-images";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,7 @@ type FormInfo = {
     gambarUrl: string | null;
     images: string[];
     warna: string[];
+    gambarWarna: VariantImages;
     kategori: string;
     label: string | null;
     ukuran: string | null;

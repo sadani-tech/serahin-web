@@ -8,11 +8,12 @@ import { RichText } from "@/components/RichText";
 import { isRichTextEmpty } from "@/lib/sanitize";
 import { getPublicProduct } from "@/lib/public-product";
 import { getSession } from "@/lib/session";
+import { galleryOf } from "@/lib/variant-images";
 import { ApiError } from "@/lib/api";
 import { ProductDetailClient } from "./ProductDetailClient";
 
 type Params = Promise<{ sellerSlug: string; productSlug: string }>;
-type SearchParams = Promise<{ variant?: string }>;
+type SearchParams = Promise<{ variant?: string; pilihan?: string }>;
 
 async function load(params: Params) {
   const { sellerSlug, productSlug } = await params;
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const product = await load(params);
   const title = product.seoTitle || product.name;
   const description = product.seoDescription || `Pesan ${product.name} melalui Batch PO Serahin.`;
-  const productImages = product.variants.flatMap((variant) => variant.images).slice(0, 1);
+  const productImages = product.variants.flatMap((variant) => galleryOf(variant.images, variant.colorImages)).slice(0, 1);
   const images = productImages.length > 0 ? productImages : ["/opengraph-image"];
   return {
     title,
@@ -54,7 +55,7 @@ export default async function ProductPage({
     "@context": "https://schema.org", "@type": "Product", name: product.name,
     url: canonicalUrl,
     description: product.seoDescription ?? undefined,
-    image: product.variants.flatMap((variant) => variant.images),
+    image: product.variants.flatMap((variant) => galleryOf(variant.images, variant.colorImages)),
     brand: { "@type": "Brand", name: product.seller.businessName },
     offers: product.variants.flatMap((variant) => (variant.offerings?.length ? variant.offerings : variant.offering ? [variant.offering] : []).map((offering) => ({
       "@type": "Offer", priceCurrency: "IDR", price: offering.price,
@@ -73,6 +74,7 @@ export default async function ProductPage({
         <ProductDetailClient
           product={product}
           initialVariantId={query.variant}
+          initialColor={query.pilihan}
           role={session?.role}
           description={product.description && !isRichTextEmpty(product.description) ? <RichText html={product.description} /> : undefined}
         />

@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/page";
 import { Button, Card, EmptyState, LinkButton, Select } from "@/components/ui";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { cartTotal, discountLabel, promoPricer, promoText } from "@/lib/quantity-promo";
+import { imagesOf } from "@/lib/variant-images";
 
 export function CartPageClient({ resumeCheckout = false, switchingAccount = false, buyerProfile }: {
   resumeCheckout?: boolean;
@@ -232,10 +233,11 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
               {cart.items.map((item) => {
                 const price = promoPricer(item, cart.items).priceOf(item.price, item.resellerPrice);
                 const promo = promoText(item);
+                const image = imagesOf(item.colorImages, item.selectedColor)[0] ?? item.image;
                 return (
                   <li key={JSON.stringify([item.variantId, item.selectedColor, item.selectedSize])} className="flex gap-3.5 px-4 py-4 sm:gap-4 sm:px-5">
                     <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-sand-100 sm:h-24 sm:w-24">
-                      <ProductImage src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                      <ProductImage key={image} src={image} alt={item.name} className="h-full w-full object-cover" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="sm:flex sm:items-start sm:justify-between sm:gap-4">
@@ -250,8 +252,8 @@ export function CartPageClient({ resumeCheckout = false, switchingAccount = fals
                       {(item.colors?.length || item.sizes?.length) ? (
                         <div className="mt-2.5 flex flex-wrap gap-2">
                           {item.colors?.length ? (
-                            <Select aria-label={`Warna ${item.name}`} value={item.selectedColor ?? ""} onChange={(event) => setColor(cart.salesEventId, item.variantId, item.selectedColor, item.selectedSize, event.target.value)} className="min-h-10 w-40 text-sm">
-                              <option value="" disabled>Pilih warna</option>
+                            <Select aria-label={`Varian ${item.name}`} value={item.selectedColor ?? ""} onChange={(event) => setColor(cart.salesEventId, item.variantId, item.selectedColor, item.selectedSize, event.target.value)} className="min-h-10 w-40 text-sm">
+                              <option value="" disabled>Pilih varian</option>
                               {item.colors.map((color) => <option key={color} value={color}>{color}</option>)}
                             </Select>
                           ) : null}
