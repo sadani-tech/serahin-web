@@ -26,13 +26,12 @@ export function StatusControl({
       }}
       className="space-y-3"
     >
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-48 flex-1">
-          <label className="mb-1 block text-sm font-medium text-sand-700">
-            Ubah status Batch PO
-          </label>
+      <div>
+        <h2 className="text-base font-extrabold text-sand-900">Tahap Batch PO</h2>
+        <p className="mb-3 mt-0.5 text-sm text-sand-500">Setiap perubahan otomatis masuk ke timeline.</p>
           <Select
             name="status"
+            aria-label="Tahap Batch PO"
             value={target}
             onChange={(e) => setTarget(e.target.value as CampaignStatus)}
           >
@@ -48,22 +47,16 @@ export function StatusControl({
               </option>
             ))}
           </Select>
-        </div>
-        <Button type="submit" disabled={!changed}>
-          Simpan status
-        </Button>
       </div>
       {changed && (
         <Textarea
           name="catatan"
           rows={2}
-          placeholder="Catatan (opsional) — mis. alasan perubahan status. Akan tercatat di timeline."
+          placeholder="Catatan (opsional), misalnya alasan perubahan"
         />
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <p className="text-xs text-sand-500">
-        Perubahan status otomatis tercatat di timeline Batch PO.
-      </p>
+      {error && <p className="text-sm text-rose-700">{error}</p>}
+      {changed && <Button type="submit" className="w-full">Simpan tahap</Button>}
     </form>
   );
 }

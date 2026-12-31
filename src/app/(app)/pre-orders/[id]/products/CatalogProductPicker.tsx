@@ -24,10 +24,10 @@ type Vendor = { id: string; nama: string };
 
 function formatDpDefaultLabel(campaignDp?: CampaignDpDefault): string {
   if (!campaignDp || campaignDp.paymentScheme !== "DP_PELUNASAN")
-    return "Batch PO ini memakai skema Lunas — DP kustom tidak berlaku.";
+    return "tanpa DP";
   return campaignDp.dpTipe === "NOMINAL"
     ? `Rp${Number(campaignDp.dpNominal ?? 0).toLocaleString("id-ID")} per unit`
-    : `${campaignDp.dpPercent ?? 50}% dari harga per unit`;
+    : `${campaignDp.dpPercent ?? 50}% dari harga`;
 }
 
 export function CatalogProductPicker({
@@ -72,7 +72,7 @@ export function CatalogProductPicker({
     <div className="space-y-4">
       <Input
         autoFocus
-        placeholder="Cari nama, SKU, atau kategori Produk…"
+        placeholder="Cari nama, SKU, atau kategori"
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
@@ -80,8 +80,8 @@ export function CatalogProductPicker({
         {loaded && options.length === 0 ? (
           <p className="p-5 text-center text-sm text-sand-500">
             {q
-              ? "Tidak ada Produk Katalog yang cocok."
-              : "Belum ada Produk di Katalog Produk — buat dulu lewat menu Produk."}
+              ? "Tidak ada produk yang cocok."
+              : "Belum ada produk tersimpan. Buat produk baru dulu."}
           </p>
         ) : (
           <ul className="divide-y divide-sand-100">
@@ -141,7 +141,7 @@ function AttachForm({
           <div className="min-w-0">
             <p className="truncate font-bold text-sand-900">{produk.nama}</p>
             <p className="truncate text-xs text-sand-500">
-              {[produk.kategori, produk.sku ? `SKU ${produk.sku}` : null].filter(Boolean).join(" · ") || "Dari Produk Center"}
+              {[produk.kategori, produk.sku ? `SKU ${produk.sku}` : null].filter(Boolean).join(" · ") || "Dari daftar Produk"}
             </p>
           </div>
           <Button type="button" variant="ghost" onClick={onBack}>
@@ -149,19 +149,19 @@ function AttachForm({
           </Button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Harga (Rp)" required>
+          <Field label="Harga jual (Rp)" required>
             <CurrencyInput name="harga" required placeholder="150.000" />
           </Field>
-          <Field label="HPP per unit (Rp)">
-            <CurrencyInput name="hpp" placeholder="Kosongkan bila belum diketahui" />
+          <Field label="Harga modal (Rp)" hint="Dipakai untuk menghitung laba. Tidak terlihat oleh pembeli.">
+            <CurrencyInput name="hpp" placeholder="Boleh diisi nanti" />
           </Field>
           <Field label="Kuota" required>
             <Input name="kuotaMaks" type="number" min={1} required />
           </Field>
           {vendors.length > 0 && (
-            <Field label="Vendor item" required={vendors.length > 1}>
+            <Field label="Dikerjakan vendor" required={vendors.length > 1}>
               <Select name="vendorId" defaultValue={vendors.length === 1 ? vendors[0].id : ""} required={vendors.length > 1}>
-                {vendors.length > 1 && <option value="">— pilih vendor —</option>}
+                {vendors.length > 1 && <option value="">Pilih vendor</option>}
                 {vendors.map((vendor) => (
                   <option key={vendor.id} value={vendor.id}>
                     {vendor.nama}
@@ -170,33 +170,33 @@ function AttachForm({
               </Select>
             </Field>
           )}
-          <Field label="Label katalog">
-            <Input name="label" placeholder="mis. New Arrival" />
+          <Field label="Label di katalog">
+            <Input name="label" placeholder="Contoh: Baru" />
           </Field>
           {dpEnabled && (
-            <div className="sm:col-span-2 rounded-xl border border-sand-200 bg-sand-50 p-4">
+            <div className="sm:col-span-2 rounded-2xl border border-sand-200 bg-cream-soft p-4">
               <label className="flex items-center gap-2 text-sm font-semibold text-sand-800">
                 <input type="checkbox" checked={dpKustom} onChange={(e) => setDpKustom(e.target.checked)} className="h-4 w-4 accent-brand-600" />
-                DP khusus Produk ini
+                DP khusus untuk produk ini
               </label>
               <p className="mt-1 text-xs text-sand-500">
-                Kosongkan bila Produk ini mengikuti DP Batch PO ({formatDpDefaultLabel(campaignDp)}).
+                Tanpa ini, DP mengikuti Batch PO: {formatDpDefaultLabel(campaignDp)}.
               </p>
               {dpKustom && (
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <Field label="Tipe DP">
+                  <Field label="Cara hitung DP">
                     <Select name="dpTipe" value={dpTipe} onChange={(e) => setDpTipe(e.target.value as "PERSEN" | "NOMINAL")}>
-                      <option value="PERSEN">Persen</option>
+                      <option value="PERSEN">Persen dari harga</option>
                       <option value="NOMINAL">Nominal per unit</option>
                     </Select>
                   </Field>
                   {dpTipe === "NOMINAL" ? (
-                    <Field label="DP Nominal (Rp)">
-                      <CurrencyInput name="dpNominal" placeholder="mis. 50.000" />
+                    <Field label="Besar DP (Rp)">
+                      <CurrencyInput name="dpNominal" placeholder="50.000" />
                     </Field>
                   ) : (
-                    <Field label="DP Persen (%)">
-                      <Input name="dpPercent" type="number" min={1} max={100} placeholder="mis. 70" />
+                    <Field label="Besar DP (%)">
+                      <Input name="dpPercent" type="number" min={1} max={100} placeholder="70" />
                     </Field>
                   )}
                 </div>
@@ -208,7 +208,7 @@ function AttachForm({
       </Card>
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
-          {pending ? "Menempelkan…" : "Tempel Produk ke Batch PO ini"}
+          {pending ? "Menyimpan…" : "Tambahkan ke Batch PO"}
         </Button>
       </div>
     </form>

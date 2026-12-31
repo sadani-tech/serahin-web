@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/page";
 import { api, ApiError } from "@/lib/api";
 import { notFound } from "next/navigation";
 import { createPreorderProduct } from "../../../actions";
@@ -26,26 +26,13 @@ export default async function NewProductPage({
     throw error;
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link
-          href={`/pre-orders/${id}?tab=produk`}
-          className="text-sm text-sand-500 hover:text-sand-700"
-        >
-          ← Kembali ke Produk
-        </Link>
-        <h1 className="mt-2 text-2xl font-extrabold text-sand-900">
-          Tambah Produk
-        </h1>
-        <p className="mt-1 text-sm text-sand-500">
-          Produk disimpan terpisah dari informasi Batch PO.
-        </p>
-      </div>
+    <div className="max-w-4xl space-y-5">
+      <PageHeader back={{ href: `/pre-orders/${id}?tab=produk`, label: "Produk Batch PO" }} title="Tambah produk" />
       <ProductEditor
         action={createPreorderProduct.bind(null, id)}
         vendors={campaign.vendors}
         campaignId={id}
-        submitLabel="Tambah Produk"
+        submitLabel="Simpan produk"
         campaignDp={campaign}
       />
     </div>

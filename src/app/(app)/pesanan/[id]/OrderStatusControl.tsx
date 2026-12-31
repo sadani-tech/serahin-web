@@ -23,15 +23,15 @@ export function OrderStatusControl({
   return (
     <form action={action} className="space-y-3">
       <div>
-        <label className="mb-1 block text-sm font-medium text-sand-700">
-          Status progres pesanan
-        </label>
+        <h2 className="text-base font-extrabold text-sand-900">Status pesanan</h2>
+        <p className="mb-3 mt-0.5 text-sm text-sand-500">Biasanya mengikuti tahap Batch PO. Ubah hanya jika pesanan ini berbeda.</p>
         <Select
           name="progressStatus"
+          aria-label="Status pesanan"
           value={target}
           onChange={(e) => setTarget(e.target.value as OrderProgressStatus | "INHERIT")}
         >
-          <option value="INHERIT">Ikuti milestone Batch PO</option>
+          <option value="INHERIT">Ikuti tahap Batch PO</option>
           {ORDER_PROGRESS_OPTIONS.map((s) => (
             <option key={s} value={s}>
               {ORDER_PROGRESS_LABEL[s]}
@@ -39,12 +39,7 @@ export function OrderStatusControl({
           ))}
         </Select>
       </div>
-      <p className="text-xs text-sand-500">
-        Status pembayaran tidak berubah saat progres pesanan diedit.
-      </p>
-      <SubmitButton disabled={!changed} loadingText="Menyimpan…" className="w-full">
-        Simpan status
-      </SubmitButton>
+      {changed && <SubmitButton loadingText="Menyimpan…" className="w-full">Simpan status</SubmitButton>}
     </form>
   );
 }

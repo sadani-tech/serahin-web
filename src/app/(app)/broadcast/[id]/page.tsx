@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { formatTanggal } from "@/lib/format";
+import { Card, EmptyState } from "@/components/ui";
+import { DataTable, PageHeader, Pill, Stat, StatGrid } from "@/components/page";
 import { Status } from "../BroadcastStatus";
 
 export const dynamic = "force-dynamic";
@@ -31,19 +32,12 @@ type BroadcastDetail = {
   recipients: Recipient[];
 };
 
-const RECIPIENT_STATUS_LABEL: Record<Recipient["status"], string> = {
-  PENDING: "Menunggu",
-  SENDING: "Mengirim",
-  SENT: "Berhasil",
-  FAILED: "Gagal",
-  SKIPPED: "Dilewati",
-};
-const RECIPIENT_STATUS_BADGE: Record<Recipient["status"], string> = {
-  PENDING: "bg-sand-100 text-sand-600",
-  SENDING: "bg-brand-100 text-brand-800",
-  SENT: "bg-emerald-100 text-emerald-800",
-  FAILED: "bg-rose-100 text-rose-800",
-  SKIPPED: "bg-amber-100 text-amber-800",
+const RECIPIENT_STATUS: Record<Recipient["status"], { label: string; tone: "default" | "info" | "good" | "danger" | "muted" }> = {
+  PENDING: { label: "Menunggu", tone: "default" },
+  SENDING: { label: "Sedang dikirim", tone: "info" },
+  SENT: { label: "Terkirim", tone: "good" },
+  FAILED: { label: "Gagal", tone: "danger" },
+  SKIPPED: { label: "Dilewati", tone: "muted" },
 };
 
 export default async function BroadcastDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -57,52 +51,34 @@ export default async function BroadcastDetailPage({ params }: { params: Promise<
   }
 
   return (
-    <div className="space-y-6">
-      <Link href="/broadcast" className="text-sm font-bold text-brand-700">← Riwayat broadcast</Link>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-sand-900">{broadcast.name}</h1>
-          <p className="mt-1 text-sm text-sand-500">{broadcast.seller?.businessName ?? "Serahin"} · {broadcast.subject}</p>
-          <p className="mt-1 text-xs text-sand-400">Dibuat {formatTanggal(broadcast.createdAt)}</p>
-        </div>
-        <Status value={broadcast.status} />
-      </header>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-sand-200 bg-white p-4"><p className="text-xs font-bold uppercase text-sand-500">Penerima</p><p className="mt-1 text-xl font-extrabold text-sand-900">{broadcast.recipientCount}</p></div>
-        <div className="rounded-xl border border-sand-200 bg-white p-4"><p className="text-xs font-bold uppercase text-sand-500">Berhasil</p><p className="mt-1 text-xl font-extrabold text-emerald-700">{broadcast.sentCount}</p></div>
-        <div className="rounded-xl border border-sand-200 bg-white p-4"><p className="text-xs font-bold uppercase text-sand-500">Gagal</p><p className="mt-1 text-xl font-extrabold text-rose-700">{broadcast.failedCount}</p></div>
-        <div className="rounded-xl border border-sand-200 bg-white p-4"><p className="text-xs font-bold uppercase text-sand-500">Dilewati</p><p className="mt-1 text-xl font-extrabold text-amber-700">{broadcast.skippedCount}</p></div>
-      </div>
-
-      <section>
-        <h2 className="mb-3 text-lg font-extrabold text-sand-900">Penerima ({broadcast.recipients.length})</h2>
-        <div className="overflow-x-auto rounded-2xl border border-sand-200 bg-white">
-          <table className="min-w-full text-sm">
-            <thead className="bg-cream-soft text-left text-xs uppercase text-sand-500">
-              <tr>
-                <th className="p-4">Buyer</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Percobaan</th>
-                <th className="p-4">Terkirim</th>
-                <th className="p-4">Keterangan</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-sand-100">
-              {broadcast.recipients.map((recipient) => (
-                <tr key={recipient.id}>
-                  <td className="p-4"><b>{recipient.recipientName}</b><p className="text-xs text-sand-500">{recipient.recipientEmail}</p></td>
-                  <td className="p-4"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${RECIPIENT_STATUS_BADGE[recipient.status]}`}>{RECIPIENT_STATUS_LABEL[recipient.status]}</span></td>
-                  <td className="p-4 text-sand-600">{recipient.attemptCount}×</td>
-                  <td className="p-4 text-sand-600">{recipient.sentAt ? formatTanggal(recipient.sentAt) : "—"}</td>
-                  <td className="p-4 text-xs text-rose-700">{recipient.lastError ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {broadcast.recipients.length === 0 && <p className="p-10 text-center text-sand-500">Belum ada penerima.</p>}
-        </div>
-      </section>
+    <div className="space-y-5">
+      <PageHeader
+        back={{ href: "/broadcast", label: "Broadcast" }}
+        title={broadcast.name}
+        badge={<Status value={broadcast.status} />}
+        description={<>{broadcast.seller?.businessName ?? "Serahin"} · {broadcast.subject} · dibuat {formatTanggal(broadcast.createdAt)}</>}
+      />
+      <StatGrid count={4}>
+        <Stat label="Penerima" value={broadcast.recipientCount} />
+        <Stat label="Terkirim" value={broadcast.sentCount} />
+        <Stat label="Gagal" value={broadcast.failedCount} note={broadcast.failedCount > 0 ? "Alasannya ada di daftar bawah" : undefined} />
+        <Stat label="Dilewati" value={broadcast.skippedCount} />
+      </StatGrid>
+      <Card>
+        {broadcast.recipients.length === 0 ? <EmptyState title="Belum ada penerima" /> : (
+          <DataTable
+            rows={broadcast.recipients}
+            rowKey={(r) => r.id}
+            flagged={(r) => r.status === "FAILED"}
+            columns={[
+              { key: "nama", header: "Penerima", mobile: "title", cell: (r) => <><b className="text-sand-900">{r.recipientName}</b><p className="break-all text-xs text-sand-500">{r.recipientEmail}</p></> },
+              { key: "status", header: "Status", mobile: "aside", cell: (r) => <Pill tone={RECIPIENT_STATUS[r.status].tone}>{RECIPIENT_STATUS[r.status].label}</Pill> },
+              { key: "terkirim", header: "Waktu terkirim", cell: (r) => r.sentAt ? formatTanggal(r.sentAt) : "—" },
+              { key: "ket", header: "Keterangan", cell: (r) => r.lastError ? <span className="text-xs text-rose-700">{r.lastError}{r.attemptCount > 1 ? ` (dicoba ${r.attemptCount} kali)` : ""}</span> : "—" },
+            ]}
+          />
+        )}
+      </Card>
     </div>
   );
 }

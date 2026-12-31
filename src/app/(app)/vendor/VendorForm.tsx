@@ -27,22 +27,22 @@ export function VendorForm({
   useOverlayWhilePending(pending);
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} className="space-y-5">
       {state?.error && <FormError message={state.error} />}
-      <Card className="p-5">
+      <Card className="p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nama vendor" required>
-            <Input name="nama" defaultValue={initial?.nama} required placeholder="mis. Konveksi Jaya" />
+            <Input name="nama" defaultValue={initial?.nama} required placeholder="Contoh: Konveksi Jaya" />
           </Field>
           <Field label="Kontak">
-            <Input name="kontak" defaultValue={initial?.kontak} placeholder="No. WA / email" />
+            <Input name="kontak" defaultValue={initial?.kontak} placeholder="Nomor WhatsApp atau email" />
           </Field>
           <div className="sm:col-span-2">
             <Field label="Spesialisasi">
               <Input
                 name="spesialisasi"
                 defaultValue={initial?.spesialisasi}
-                placeholder="mis. Kaos & jaket sablon"
+                placeholder="Contoh: kaos dan jaket sablon"
               />
             </Field>
           </div>
@@ -52,17 +52,17 @@ export function VendorForm({
                 name="catatanUmum"
                 defaultValue={initial?.catatanUmum}
                 rows={3}
-                placeholder="Catatan bebas tentang vendor ini"
+                placeholder="Hal yang perlu diingat tentang vendor ini"
               />
             </Field>
           </div>
           <div className="sm:col-span-2">
-            <Field label="Pricelist">
+            <Field label="Daftar harga">
               <Textarea
                 name="pricelist"
                 defaultValue={initial?.pricelist}
                 rows={4}
-                placeholder="Daftar harga yang diberikan vendor (bisa tempel dari WA/email)"
+                placeholder="Salin dari WhatsApp atau email vendor"
               />
             </Field>
           </div>

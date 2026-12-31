@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
-import { Card, CardHeader, EmptyState, LinkButton, StatItem } from "@/components/ui";
+import { Card, CardHeader, EmptyState, LinkButton } from "@/components/ui";
+import { Collapsible } from "@/components/Collapsible";
+import { PageHeader, Stat, StatGrid } from "@/components/page";
 import { CampaignBadge } from "@/components/badges";
 import { formatTanggal, formatRupiah } from "@/lib/format";
 import {
@@ -75,213 +77,81 @@ export default async function VendorDetailPage({
   const stats = computeVendorStats(vendor.evaluations);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link href="/vendor" className="text-sm text-sand-500 hover:text-sand-700">
-          ← Daftar vendor
-        </Link>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-sand-900">
-              {vendor.nama}
-            </h1>
-            <p className="mt-1 text-sm text-sand-500">
-              {vendor.spesialisasi ?? "Tanpa spesialisasi"}
-              {vendor.kontak ? ` · ${vendor.kontak}` : ""}
-            </p>
-          </div>
-          <LinkButton href={`/vendor/${id}/edit`} variant="secondary">
-            Edit
-          </LinkButton>
+    <div className="space-y-5">
+      <PageHeader
+        back={{ href: "/vendor", label: "Vendor" }}
+        title={vendor.nama}
+        description={[vendor.spesialisasi, vendor.kontak].filter(Boolean).join(" · ") || "Belum ada kontak"}
+        actions={<LinkButton href={`/vendor/${id}/edit`} variant="secondary">Ubah</LinkButton>}
+      />
+      <StatGrid count={4}>
+        <Stat label="Batch PO dikerjakan" value={vendor.campaigns.length} icon="tag" />
+        <Stat label="Penilaian" value={stats.avgRating ? `${stats.avgRating.toLocaleString("id-ID", { maximumFractionDigits: 1 })} dari 5` : "Belum ada"} icon="check" />
+        <Stat label="Pernah telat" value={stats.jumlahTelat ? `${stats.jumlahTelat} kali` : "Tidak pernah"} note={stats.jumlahTelat ? `Total ${stats.totalHariTelat} hari` : undefined} icon="clock" />
+        <Stat label="Sisa utang ke vendor" value={formatRupiah(outstanding.utang)} icon="wallet" />
+      </StatGrid>
+
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        <div className="space-y-5 lg:col-span-2">
+          <Card>
+            <CardHeader title="Pembayaran ke vendor" subtitle="Tagihan dihitung dari harga modal setiap unit yang sudah diproses." action={<LinkButton href={`/api/keuangan/vendor/${id}/rekap`} variant="secondary" target="_blank">Unduh rekap</LinkButton>} />
+            <dl className="grid grid-cols-2 divide-x divide-sand-100 border-b border-sand-100">
+              <div className="px-4 py-3 sm:px-5"><dt className="text-xs font-bold text-sand-500">Total tagihan</dt><dd className="mt-0.5 text-lg font-extrabold text-sand-900">{formatRupiah(outstanding.tagihan)}</dd></div>
+              <div className="px-4 py-3 sm:px-5"><dt className="text-xs font-bold text-sand-500">Sudah dibayar</dt><dd className="mt-0.5 text-lg font-extrabold text-brand-700">{formatRupiah(outstanding.dibayar)}</dd></div>
+            </dl>
+            {payments.length > 0 && (
+              <ul className="divide-y divide-sand-100 border-b border-sand-100">
+                {payments.map((payment) => (
+                  <li key={payment.id} className="flex items-start justify-between gap-3 px-4 py-3 text-sm sm:px-5">
+                    <span className="min-w-0"><span className="block text-sand-700">{formatTanggal(payment.paidAt)}</span>{payment.notes && <span className="block text-xs text-sand-500">{payment.notes}</span>}</span>
+                    <b className="shrink-0 text-sand-900">{formatRupiah(payment.amount)}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="px-4 py-4 sm:px-5">
+              {vendor.campaigns.length === 0
+                ? <p className="text-sm text-sand-500">Pembayaran bisa dicatat setelah vendor ini dipilih di sebuah Batch PO.</p>
+                : <Collapsible title="Catat pembayaran" defaultOpen={outstanding.utang > 0 && payments.length === 0}><VendorPaymentForm vendorId={id} campaigns={vendor.campaigns.map((c) => ({ id: c.id, namaProduk: c.namaProduk }))} /></Collapsible>}
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader title="Batch PO dan penilaian" />
+            {vendor.campaigns.length === 0 ? <EmptyState title="Belum mengerjakan Batch PO" description="Pilih vendor ini saat membuat atau mengubah Batch PO." /> : (
+              <ul className="divide-y divide-sand-100">
+                {vendor.campaigns.map((campaign) => {
+                  const evaluation = vendor.evaluations.find((item) => item.campaign.id === campaign.id);
+                  const items = vendor.variants.filter((variant) => variant.campaign.id === campaign.id);
+                  return (
+                    <li key={campaign.id} className="px-4 py-3 sm:px-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <Link href={`/pre-orders/${campaign.id}`} className="font-bold text-sand-900 hover:text-brand-700 hover:underline">{campaign.namaProduk}</Link>
+                          {items.length > 0 && <p className="text-xs text-sand-500">{items.map((item) => item.namaVarian).join(", ")}</p>}
+                        </div>
+                        <CampaignBadge status={campaign.status} />
+                      </div>
+                      {evaluation ? (
+                        <div className="mt-1.5 text-sm text-sand-600">
+                          <p><span className="text-accent-600">{ratingStars(evaluation.rating)}</span> {KETEPATAN_LABEL[evaluation.ketepatanWaktu]}{evaluation.ketepatanWaktu === "TELAT" && evaluation.jumlahHariTelat ? ` ${evaluation.jumlahHariTelat} hari` : ""}, {KUALITAS_LABEL[evaluation.kesesuaianKualitas].toLowerCase()}</p>
+                          {evaluation.catatan && <p className="text-sand-500">{evaluation.catatan}</p>}
+                        </div>
+                      ) : <p className="mt-1.5 text-xs text-sand-500">Belum dinilai</p>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        </div>
+        <div className="space-y-5">
+          <Card className="space-y-4 p-4 sm:p-5">
+            <div><h2 className="text-base font-extrabold text-sand-900">Daftar harga</h2><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-sand-700">{vendor.pricelist || "Belum diisi."}</p></div>
+            <div><h2 className="text-base font-extrabold text-sand-900">Catatan</h2><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-sand-700">{vendor.catatanUmum || "Belum ada catatan."}</p></div>
+          </Card>
         </div>
       </div>
-
-      {/* Ringkasan performa (FR-7.4) */}
-      <Card>
-        <div className="grid grid-cols-2 divide-x divide-y divide-sand-100 sm:grid-cols-4 sm:divide-y-0">
-          <div className="px-5 py-4">
-            <p className="text-xs uppercase tracking-wide text-sand-500">Batch PO</p>
-            <p className="mt-1 text-2xl font-semibold text-sand-900">
-              {vendor.campaigns.length}
-            </p>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-xs uppercase tracking-wide text-sand-500">
-              Rating rata-rata
-            </p>
-            <p className="mt-1 text-lg font-semibold text-amber-600">
-              {ratingStars(stats.avgRating)}
-            </p>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-xs uppercase tracking-wide text-sand-500">
-              Batch PO telat
-            </p>
-            <p className="mt-1 text-2xl font-semibold text-rose-600">
-              {stats.jumlahTelat}
-            </p>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-xs uppercase tracking-wide text-sand-500">
-              Total hari telat
-            </p>
-            <p className="mt-1 text-2xl font-semibold text-sand-900">
-              {stats.totalHariTelat}
-            </p>
-          </div>
-        </div>
-      </Card>
-
-      {/* Utang & Pembayaran Vendor (PRD v2.3.8 §3.1/3.2/5.2) */}
-      <Card>
-        <CardHeader
-          title="Utang & Pembayaran Vendor"
-          subtitle="Tagihan = qty item pesanan yang sudah diproses/dikirim × HPP item"
-          action={
-            <LinkButton href={`/api/keuangan/vendor/${id}/rekap`} variant="secondary" target="_blank">
-              Unduh Rekap PDF
-            </LinkButton>
-          }
-        />
-        <div className="grid grid-cols-2 divide-x divide-y divide-sand-100 sm:grid-cols-3 sm:divide-y-0">
-          <StatItem label="Total Tagihan" value={formatRupiah(outstanding.tagihan)} />
-          <StatItem label="Sudah Dibayar" value={formatRupiah(outstanding.dibayar)} accent="text-emerald-600" />
-          <StatItem
-            label="Sisa Utang"
-            value={formatRupiah(outstanding.utang)}
-            accent={outstanding.utang > 0 ? "text-amber-600" : "text-emerald-600"}
-          />
-        </div>
-        <div className="border-t border-sand-100 px-5 py-4">
-          <p className="mb-3 text-sm font-semibold text-sand-800">Catat pembayaran baru</p>
-          <VendorPaymentForm vendorId={id} campaigns={vendor.campaigns.map((c) => ({ id: c.id, namaProduk: c.namaProduk }))} />
-        </div>
-        {payments.length > 0 && (
-          <div className="divide-y divide-sand-100 border-t border-sand-100">
-            {payments.map((p) => (
-              <div key={p.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-                <div>
-                  <p className="font-medium text-sand-900">{formatRupiah(p.amount)}</p>
-                  <p className="text-xs text-sand-500">{formatTanggal(p.paidAt)}{p.notes ? ` · ${p.notes}` : ""}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      {vendor.catatanUmum && (
-        <Card className="p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-sand-500">
-            Catatan umum
-          </p>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-sand-700">
-            {vendor.catatanUmum}
-          </p>
-        </Card>
-      )}
-
-      {vendor.pricelist && (
-        <Card className="p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-sand-500">
-            Pricelist
-          </p>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-sand-700">
-            {vendor.pricelist}
-          </p>
-        </Card>
-      )}
-
-      {/* Riwayat kampanye */}
-      <Card>
-        <CardHeader title="Riwayat Batch PO" />
-        {vendor.campaigns.length === 0 ? (
-          <EmptyState title="Belum pernah dikaitkan ke Batch PO" />
-        ) : (
-          <div className="divide-y divide-sand-100">
-            {vendor.campaigns.map((c) => (
-              <Link
-                key={c.id}
-                href={`/pre-orders/${c.id}`}
-                className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-sand-50"
-              >
-                <div>
-                  <p className="font-medium text-sand-900">{c.namaProduk}</p>
-                  <p className="text-xs text-sand-500">
-                    {formatTanggal(c.createdAt)}
-                  </p>
-                </div>
-                <CampaignBadge status={c.status} />
-              </Link>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      <Card>
-        <CardHeader title="Item yang dikerjakan" />
-        {vendor.variants.length === 0 ? (
-          <EmptyState title="Belum ada item yang dikaitkan ke vendor" />
-        ) : (
-          <div className="divide-y divide-sand-100">
-            {vendor.variants.map((variant) => (
-              <div key={variant.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                <div>
-                  <p className="font-medium text-sand-900">{variant.namaVarian}</p>
-                  <p className="text-xs text-sand-500">
-                    {[variant.kategori, variant.sku].filter(Boolean).join(" · ") || "Tanpa metadata"}
-                  </p>
-                </div>
-                <Link
-                  href={`/pre-orders/${variant.campaign.id}`}
-                  className="text-sm font-medium text-brand-700 hover:underline"
-                >
-                  {variant.campaign.namaProduk}
-                </Link>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      {/* Riwayat evaluasi */}
-      <Card>
-        <CardHeader title="Riwayat evaluasi" />
-        {vendor.evaluations.length === 0 ? (
-          <EmptyState
-            title="Belum ada evaluasi"
-            description="Isi evaluasi dari halaman Batch PO setelah prosesnya selesai."
-          />
-        ) : (
-          <div className="divide-y divide-sand-100">
-            {vendor.evaluations.map((e) => (
-              <div key={e.id} className="px-5 py-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link
-                    href={`/pre-orders/${e.campaign.id}`}
-                    className="font-medium text-sand-900 hover:underline"
-                  >
-                    {e.campaign.namaProduk}
-                  </Link>
-                  <span className="text-amber-600">
-                    {ratingStars(e.rating)}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm text-sand-600">
-                  {KETEPATAN_LABEL[e.ketepatanWaktu]}
-                  {e.ketepatanWaktu === "TELAT" && e.jumlahHariTelat
-                    ? ` (${e.jumlahHariTelat} hari)`
-                    : ""}{" "}
-                  · {KUALITAS_LABEL[e.kesesuaianKualitas]}
-                </p>
-                {e.catatan && (
-                  <p className="mt-1 text-sm text-sand-500">{e.catatan}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
     </div>
   );
 }

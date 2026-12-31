@@ -1,15 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import {
-  Button,
-  Card,
-  Field,
-  FormError,
-  Input,
-  Select,
-  Textarea,
-} from "@/components/ui";
+import { FormSection, MoreFields, SaveBar } from "@/components/page";
+import { Button, Field, FormError, Input, Select, Textarea } from "@/components/ui";
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { VariantColorsInput } from "@/components/VariantColorsInput";
 import { VariantImagesInput } from "@/components/VariantImagesInput";
@@ -48,10 +41,10 @@ type Vendor = { id: string; nama: string };
 
 function formatDpDefaultLabel(campaignDp?: CampaignDpDefault): string {
   if (!campaignDp || campaignDp.paymentScheme !== "DP_PELUNASAN")
-    return "Batch PO ini memakai skema Lunas — DP kustom tidak berlaku.";
+    return "tanpa DP";
   return campaignDp.dpTipe === "NOMINAL"
     ? `Rp${Number(campaignDp.dpNominal ?? 0).toLocaleString("id-ID")} per unit`
-    : `${campaignDp.dpPercent ?? 50}% dari harga per unit`;
+    : `${campaignDp.dpPercent ?? 50}% dari harga`;
 }
 
 export function ProductEditor({
@@ -84,193 +77,72 @@ export function ProductEditor({
   useOverlayWhilePending(pending);
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} className="space-y-5">
       {state?.error && <FormError message={state.error} />}
-      <Card className="p-5">
+      <FormSection title="Harga dan kuota">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nama Produk/Varian" required>
-            <Input
-              name="namaVarian"
-              defaultValue={initial?.namaVarian}
-              required
-              placeholder="mis. Hoodie Hitam / M"
-            />
-          </Field>
-          <Field label="Harga (Rp)" required>
-            <CurrencyInput
-              name="harga"
-              defaultValue={initial?.harga ?? ""}
-              required
-              placeholder="150.000"
-            />
-          </Field>
-          <Field label="HPP per unit (Rp)">
-            <CurrencyInput
-              name="hpp"
-              defaultValue={initial?.hpp ?? ""}
-              placeholder="Kosongkan bila belum diketahui"
-            />
+          <div className="sm:col-span-2"><Field label="Nama produk" required><Input name="namaVarian" defaultValue={initial?.namaVarian} required placeholder="Contoh: Hoodie Hitam" /></Field></div>
+          <Field label="Harga jual (Rp)" required><CurrencyInput name="harga" defaultValue={initial?.harga ?? ""} required placeholder="150.000" /></Field>
+          <Field label="Harga modal (Rp)" hint="Dipakai untuk menghitung laba. Tidak terlihat oleh pembeli.">
+            <CurrencyInput name="hpp" defaultValue={initial?.hpp ?? ""} placeholder="Boleh diisi nanti" />
             {initial?.hpp !== undefined && initial?.harga !== undefined && Number(initial.hpp) > Number(initial.harga) && (
-              <p className="mt-1 text-xs font-semibold text-sun-700">HPP lebih tinggi dari harga jual. Periksa kembali margin Produk ini.</p>
+              <p className="mt-1 text-xs font-bold text-accent-700">Harga modal lebih tinggi dari harga jual.</p>
             )}
           </Field>
-          <Field label="Kuota" required>
-            <Input
-              name="kuotaMaks"
-              type="number"
-              min={1}
-              defaultValue={initial?.kuotaMaks}
-              required
-            />
-          </Field>
+          <Field label="Kuota" required><Input name="kuotaMaks" type="number" min={1} defaultValue={initial?.kuotaMaks} required /></Field>
+          <Field label="Kategori" required><Input name="kategori" defaultValue={initial?.kategori ?? ""} required list="kategori-umum" placeholder="Contoh: Tas" /></Field>
           {vendors.length > 0 && (
-            <Field label="Vendor item" required={vendors.length > 1}>
-              <Select
-                name="vendorId"
-                defaultValue={
-                  initial?.vendorId ??
-                  (vendors.length === 1 ? vendors[0].id : "")
-                }
-                required={vendors.length > 1}
-              >
-                {vendors.length > 1 && (
-                  <option value="">— pilih vendor —</option>
-                )}
-                {vendors.map((vendor) => (
-                  <option key={vendor.id} value={vendor.id}>
-                    {vendor.nama}
-                  </option>
-                ))}
+            <Field label="Dikerjakan vendor" required={vendors.length > 1}>
+              <Select name="vendorId" defaultValue={initial?.vendorId ?? (vendors.length === 1 ? vendors[0].id : "")} required={vendors.length > 1}>
+                {vendors.length > 1 && <option value="">Pilih vendor</option>}
+                {vendors.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.nama}</option>)}
               </Select>
             </Field>
           )}
-          <Field label="Kategori" required>
-            <Input
-              name="kategori"
-              defaultValue={initial?.kategori ?? ""}
-              required
-              list="kategori-umum"
-              placeholder="mis. Tas"
-            />
-          </Field>
-          <Field label="Label katalog">
-            <Input
-              name="label"
-              defaultValue={initial?.label ?? ""}
-              placeholder="mis. New Arrival"
-            />
-          </Field>
-          <Field label="Ukuran tetap (opsional)" hint="Contoh: All Size. Untuk beberapa ukuran yang dipilih Buyer, isi Pilihan ukuran di bawah.">
-            <Input
-              name="ukuran"
-              defaultValue={initial?.ukuran ?? ""}
-              placeholder="mis. M atau 40 × 25 cm"
-            />
-          </Field>
-          <Field label="Material">
-            <Input
-              name="material"
-              defaultValue={initial?.material ?? ""}
-              placeholder="mis. Kanvas"
-            />
-          </Field>
-          <Field label="SKU produk">
-            <Input
-              name="sku"
-              defaultValue={initial?.sku ?? ""}
-              placeholder="mis. TAS-001"
-            />
-          </Field>
-          <div className="sm:col-span-2">
-            <Field label="Deskripsi varian">
-              <Textarea
-                name="deskripsi"
-                defaultValue={initial?.deskripsi ?? ""}
-                rows={3}
-                placeholder="Detail khusus Produk/Varian"
-              />
-            </Field>
+        </div>
+        {dpEnabled && (
+          <div className="mt-4 rounded-2xl border border-sand-200 bg-cream-soft p-4">
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+              <input type="checkbox" checked={dpKustom} onChange={(e) => setDpKustom(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand-600" />
+              <span><b className="text-sand-900">DP khusus untuk produk ini</b><span className="block text-sand-500">Tanpa ini, DP mengikuti Batch PO: {formatDpDefaultLabel(campaignDp)}.</span></span>
+            </label>
+            {dpKustom && (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <Field label="Cara hitung DP"><Select name="dpTipe" value={dpTipe} onChange={(e) => setDpTipe(e.target.value as "PERSEN" | "NOMINAL")}><option value="PERSEN">Persen dari harga</option><option value="NOMINAL">Nominal per unit</option></Select></Field>
+                {dpTipe === "NOMINAL"
+                  ? <Field label="Besar DP (Rp)"><CurrencyInput name="dpNominal" defaultValue={initial?.dpNominal ?? ""} placeholder="50.000" /></Field>
+                  : <Field label="Besar DP (%)"><Input name="dpPercent" type="number" min={1} max={100} defaultValue={initial?.dpPercent ?? ""} placeholder="70" /></Field>}
+              </div>
+            )}
           </div>
-          {dpEnabled && (
-            <div className="sm:col-span-2 rounded-xl border border-sand-200 bg-sand-50 p-4">
-              <label className="flex items-center gap-2 text-sm font-semibold text-sand-800">
-                <input
-                  type="checkbox"
-                  checked={dpKustom}
-                  onChange={(e) => setDpKustom(e.target.checked)}
-                  className="h-4 w-4 accent-brand-600"
-                />
-                DP khusus Produk ini
-              </label>
-              <p className="mt-1 text-xs text-sand-500">
-                Kosongkan bila Produk ini mengikuti DP Batch PO ({formatDpDefaultLabel(campaignDp)}).
-              </p>
-              {dpKustom && (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <Field label="Tipe DP">
-                    <Select
-                      name="dpTipe"
-                      value={dpTipe}
-                      onChange={(e) => setDpTipe(e.target.value as "PERSEN" | "NOMINAL")}
-                    >
-                      <option value="PERSEN">Persen</option>
-                      <option value="NOMINAL">Nominal per unit</option>
-                    </Select>
-                  </Field>
-                  {dpTipe === "NOMINAL" ? (
-                    <Field label="DP Nominal (Rp)">
-                      <CurrencyInput
-                        name="dpNominal"
-                        defaultValue={initial?.dpNominal ?? ""}
-                        placeholder="mis. 50.000"
-                      />
-                    </Field>
-                  ) : (
-                    <Field label="DP Persen (%)">
-                      <Input
-                        name="dpPercent"
-                        type="number"
-                        min={1}
-                        max={100}
-                        defaultValue={initial?.dpPercent ?? ""}
-                        placeholder="mis. 70"
-                      />
-                    </Field>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-          <div className="sm:col-span-2">
-            <VariantImagesInput value={images} onChange={setImages} campaignId={campaignId} />
-          </div>
-          <div className="sm:col-span-2">
-            <Field label="Pilihan ukuran" hint="Buyer memilih satu ukuran saat memesan. Kosongkan jika tidak ada pilihan ukuran.">
-              <VariantColorsInput kind="ukuran" value={ukuranPilihan} onChange={setUkuranPilihan} />
-            </Field>
-          </div>
-          <div className="sm:col-span-2">
-            <Field label="Opsi warna">
-              <VariantColorsInput value={warna} onChange={setWarna} />
-            </Field>
+        )}
+      </FormSection>
+
+      <FormSection title="Foto dan pilihan" description="Pembeli memilih ukuran dan warna saat memesan. Kosongkan jika tidak ada pilihan.">
+        <div className="space-y-4">
+          <VariantImagesInput value={images} onChange={setImages} campaignId={campaignId} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Pilihan ukuran"><VariantColorsInput kind="ukuran" value={ukuranPilihan} onChange={setUkuranPilihan} /></Field>
+            <Field label="Pilihan warna"><VariantColorsInput value={warna} onChange={setWarna} /></Field>
           </div>
         </div>
-        <input type="hidden" name="imagesJson" value={JSON.stringify(images)} />
-        <input type="hidden" name="warnaJson" value={JSON.stringify(warna)} />
-        <input type="hidden" name="ukuranPilihanJson" value={JSON.stringify(ukuranPilihan)} />
-        <datalist id="kategori-umum">
-          <option value="Sepatu" />
-          <option value="Tas" />
-          <option value="Baju" />
-          <option value="Elektronik" />
-          <option value="Others" />
-        </datalist>
-      </Card>
-      <div className="flex justify-end">
-        <Button type="submit" disabled={pending}>
-          {pending ? "Menyimpan…" : submitLabel}
-        </Button>
-      </div>
+      </FormSection>
+
+      <MoreFields title="Keterangan tambahan" open={!!(initial?.deskripsi || initial?.material || initial?.ukuran || initial?.sku || initial?.label)}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2"><Field label="Deskripsi"><Textarea name="deskripsi" defaultValue={initial?.deskripsi ?? ""} rows={3} placeholder="Hal khusus tentang produk ini" /></Field></div>
+          <Field label="Keterangan ukuran" hint="Untuk produk dengan satu ukuran saja."><Input name="ukuran" defaultValue={initial?.ukuran ?? ""} placeholder="Contoh: All Size atau 40 × 25 cm" /></Field>
+          <Field label="Bahan"><Input name="material" defaultValue={initial?.material ?? ""} placeholder="Contoh: Kanvas" /></Field>
+          <Field label="Label di katalog"><Input name="label" defaultValue={initial?.label ?? ""} placeholder="Contoh: Baru" /></Field>
+          <Field label="Kode produk (SKU)"><Input name="sku" defaultValue={initial?.sku ?? ""} placeholder="Contoh: TAS-001" /></Field>
+        </div>
+      </MoreFields>
+
+      <input type="hidden" name="imagesJson" value={JSON.stringify(images)} />
+      <input type="hidden" name="warnaJson" value={JSON.stringify(warna)} />
+      <input type="hidden" name="ukuranPilihanJson" value={JSON.stringify(ukuranPilihan)} />
+      <datalist id="kategori-umum">{["Baju", "Tas", "Sepatu", "Elektronik", "Lainnya"].map((name) => <option key={name} value={name} />)}</datalist>
+      <SaveBar><Button type="submit" disabled={pending}>{pending ? "Menyimpan…" : submitLabel}</Button></SaveBar>
     </form>
   );
 }

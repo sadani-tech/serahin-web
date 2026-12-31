@@ -219,7 +219,7 @@ export async function addPayment(
         if (!alamat) {
           return {
             error:
-              "Alamat pengiriman lengkap wajib diisi untuk Manual by Ekspedisi.",
+              "Alamat pengiriman lengkap wajib diisi untuk pengiriman lewat ekspedisi.",
           };
         }
         fd.set("alamatPengiriman", alamat);

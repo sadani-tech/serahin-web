@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/page";
 import { api } from "@/lib/api";
 import { PreorderForm, type VendorOption } from "../PreorderForm";
 import { createPreorder } from "../actions";
@@ -14,7 +14,7 @@ type VendorRow = {
 };
 
 export default async function NewPreorderPage() {
-  const vendors = await api.list<VendorRow>("/vendor");
+  const vendors = await api.listAll<VendorRow>("/vendor");
 
   const vendorOptions: VendorOption[] = vendors.map((v) => {
     const stats = computeVendorStats(v.evaluations);
@@ -28,25 +28,12 @@ export default async function NewPreorderPage() {
   });
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-6">
-        <Link
-          href="/pre-orders"
-          className="text-sm text-sand-500 hover:text-sand-700"
-        >
-          ← Kembali ke daftar Batch PO
-        </Link>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-sand-900">
-          Batch PO Baru
-        </h1>
-        <p className="mt-1 text-sm text-sand-500">
-          Buat informasi Batch PO terlebih dahulu. Produk dapat ditambahkan setelah Batch PO dibuat.
-        </p>
-      </div>
+    <div className="max-w-4xl space-y-5">
+      <PageHeader back={{ href: "/pre-orders", label: "Pre-Order" }} title="Buat Batch PO" description="Disimpan sebagai draf. Produk ditambahkan di langkah berikutnya." />
 
       <PreorderForm
         action={createPreorder}
-        submitLabel="Buat Batch PO"
+        submitLabel="Simpan dan tambah produk"
         vendors={vendorOptions}
       />
     </div>

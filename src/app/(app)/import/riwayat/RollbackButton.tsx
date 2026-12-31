@@ -17,9 +17,9 @@ export function RollbackButton({ importLogId }: { importLogId: string }) {
 
   async function run() {
     const ok = await confirm({
-      title: "Rollback sesi import ini?",
-      description: "Seluruh data hasil sesi ini akan dihapus.",
-      confirmLabel: "Rollback",
+      title: "Batalkan impor ini?",
+      description: "Semua data yang masuk dari impor ini akan dihapus.",
+      confirmLabel: "Batalkan impor",
     });
     if (!ok) return;
     setError(undefined);
@@ -27,7 +27,7 @@ export function RollbackButton({ importLogId }: { importLogId: string }) {
       const res = await rollbackImportAction(importLogId);
       if (res?.error) setError(res.error);
       else {
-        toast.success("Rollback import berhasil.");
+        toast.success("Impor dibatalkan.");
         router.refresh();
       }
     });
@@ -38,9 +38,9 @@ export function RollbackButton({ importLogId }: { importLogId: string }) {
       <button
         onClick={run}
         disabled={pending}
-        className="rounded-md px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+        className="min-h-9 rounded-full px-3 text-sm font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
       >
-        {pending ? "Memproses…" : "Rollback"}
+        {pending ? "Memproses…" : "Batalkan impor"}
       </button>
       <ToastFeedback error={error} />
     </div>

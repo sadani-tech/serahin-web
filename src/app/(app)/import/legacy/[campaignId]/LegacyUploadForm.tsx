@@ -22,13 +22,13 @@ export function LegacyUploadForm({ campaignId }: { campaignId: string }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
-          label="Nominal DP flat (Rp)"
+          label="DP per pesanan (Rp)"
           required
-          hint="Diterapkan ke setiap baris (sumber tak punya nominal). FR-2.2"
+          hint="Google Form tidak menyimpan nominal, jadi angka ini dipakai untuk semua baris."
         >
           <CurrencyInput name="dpNominal" defaultValue={100000} required />
         </Field>
-        <Field label="Status pesanan default" required>
+        <Field label="Status pesanan" required>
           <Select name="defaultStatus" defaultValue="DP_DITERIMA" required>
             {ORDER_STATUS_ORDER.map((s) => (
               <option key={s} value={s}>
@@ -39,7 +39,7 @@ export function LegacyUploadForm({ campaignId }: { campaignId: string }) {
         </Field>
         <Field
           label="Status verifikasi pembayaran"
-          hint="Bukti historis biasanya langsung terverifikasi (open Q#1)."
+          hint="Pilih Terverifikasi jika uangnya memang sudah diterima."
         >
           <Select name="verifikasi" defaultValue="TERVERIFIKASI">
             <option value="TERVERIFIKASI">Terverifikasi</option>
@@ -49,21 +49,20 @@ export function LegacyUploadForm({ campaignId }: { campaignId: string }) {
       </div>
 
       <Field
-        label="File mentah (.xlsx / .csv)"
+        label="File dari Google Form"
         required
-        hint="4 kolom: Timestamp, Nama - Nomor Whatsapp, Pesanan - Qty, Bukti DP."
+        hint="Excel atau CSV dengan 4 kolom: Timestamp, Nama - Nomor Whatsapp, Pesanan - Qty, Bukti DP."
       >
         <Input
           name="file"
           type="file"
           accept=".xlsx,.xls,.csv"
           required
-          className="file:mr-3 file:rounded-md file:border-0 file:bg-sand-100 file:px-3 file:py-1 file:text-sm"
         />
       </Field>
 
       <Button type="submit" disabled={pending}>
-        {pending ? "Memproses…" : "Parse & Pratinjau"}
+        {pending ? "Memproses…" : "Unggah dan periksa"}
       </Button>
     </form>
   );

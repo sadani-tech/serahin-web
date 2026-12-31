@@ -116,7 +116,6 @@ export function PaymentForm({
             accept="image/jpeg,image/png,image/webp,application/pdf"
             onChange={handleFileChange}
             required
-            className="file:mr-3 file:rounded-md file:border-0 file:bg-sand-100 file:px-3 file:py-1 file:text-sm"
           />
           {preview ? (
             <div className="mt-2 space-y-1">
@@ -128,8 +127,8 @@ export function PaymentForm({
                   className="max-h-48 rounded-lg border border-sand-200"
                 />
               ) : (
-                <div className="rounded-lg border border-sand-200 bg-sand-50 px-3 py-2 text-sm text-sand-700">
-                  📄 {fileName}
+                <div className="rounded-xl border border-sand-200 bg-sand-50 px-3 py-2 text-sm text-sand-700">
+                  {fileName}
                 </div>
               )}
               <button
@@ -154,7 +153,7 @@ export function PaymentForm({
           <Field
             label="Metode pengiriman"
             required
-            hint="Sama seperti portal pembeli: Checkout Shopee atau Manual by Ekspedisi."
+           
           >
             <div className="grid gap-2 sm:grid-cols-2">
               {(Object.keys(METODE_PENGIRIMAN_LABEL) as MetodePengiriman[]).map(

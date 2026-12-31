@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { Pill } from "@/components/page";
+import { Button, Card, CardHeader } from "@/components/ui";
 import { decideSellerPhoneChange } from "../management-actions";
 
 export type PhoneChangeRequest = { id: string; oldPhone: string | null; newPhone: string; reason: string; createdAt: string; seller: { businessName: string; contactPhone: string | null } };
@@ -21,5 +23,26 @@ export function PhoneChangeRequests({ requests }: { requests: PhoneChangeRequest
     setBusy(null);
     if (result.error) setError(result.error); else router.refresh();
   }
-  return <section className="rounded-2xl border border-sand-200 bg-white p-5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-extrabold text-sand-900">Permintaan ganti nomor</h2><p className="mt-1 text-sm text-sand-500">Tinjau alasan sebelum mengubah kontak Seller.</p></div><span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-900">{requests.length} menunggu</span></div>{error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}{requests.length ? <div className="mt-4 grid gap-3 lg:grid-cols-2">{requests.map((request) => <article key={request.id} className="rounded-xl border border-sand-200 bg-sand-50 p-4"><h3 className="font-extrabold text-sand-900">{request.seller.businessName}</h3><p className="mt-2 break-all text-sm text-sand-600">{request.oldPhone || "—"} → <b className="text-brand-700">{request.newPhone}</b></p><p className="mt-2 rounded-lg bg-white p-3 text-sm text-sand-700">{request.reason}</p><div className="mt-4 flex flex-wrap gap-2"><button disabled={busy === request.id} onClick={() => decide(request, "approve")} className="min-h-11 flex-1 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white disabled:opacity-50">Setujui</button><button disabled={busy === request.id} onClick={() => decide(request, "reject")} className="min-h-11 flex-1 rounded-xl border border-rose-300 px-4 text-sm font-bold text-rose-700 disabled:opacity-50">Tolak</button></div></article>)}</div> : <p className="mt-4 text-sm text-sand-500">Tidak ada permintaan yang menunggu.</p>}</section>;
+  if (requests.length === 0) return null;
+  return (
+    <Card>
+      <CardHeader title="Permintaan ganti nomor" subtitle="Periksa alasannya sebelum kontak toko diubah." action={<Pill tone="warn">{requests.length} menunggu</Pill>} />
+      {error && <p role="alert" className="px-5 pt-4 text-sm font-semibold text-rose-700">{error}</p>}
+      <ul className="divide-y divide-sand-100">
+        {requests.map((request) => (
+          <li key={request.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="min-w-0 text-sm">
+              <h3 className="font-extrabold text-sand-900">{request.seller.businessName}</h3>
+              <p className="mt-0.5 break-all text-sand-700">{request.oldPhone || "Belum ada nomor"} → <strong className="text-brand-700">{request.newPhone}</strong></p>
+              <p className="mt-0.5 text-sand-500">Alasan: {request.reason}</p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <Button type="button" variant="secondary" disabled={busy === request.id} onClick={() => decide(request, "reject")} className="flex-1">Tolak</Button>
+              <Button type="button" loading={busy === request.id} onClick={() => decide(request, "approve")} className="flex-1">Setujui</Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
 }

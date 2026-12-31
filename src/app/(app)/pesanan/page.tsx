@@ -1,6 +1,8 @@
-import Link from "next/link";
 import { api } from "@/lib/api";
-import { Card, EmptyState, Select } from "@/components/ui";
+import { Card, EmptyState } from "@/components/ui";
+import { FilterBar } from "@/components/FilterBar";
+import { PageHeader } from "@/components/page";
+import { Pagination } from "@/components/Pagination";
 import { ORDER_STATUS_LABEL } from "@/lib/domain";
 import type { OrderStatus } from "@/lib/types";
 import { AllOrdersTable, type AllOrdersRow } from "./AllOrdersTable";
@@ -31,30 +33,26 @@ export default async function PesananPage({ searchParams }: { searchParams: Prom
   });
   const hasFilter = !!sp.q || !!sp.status || !!sp.payment || !!sp.campaignId;
 
-  return <div className="space-y-6">
-    <div><h1 className="text-2xl font-bold text-sand-900">Pesanan</h1><p className="mt-1 text-sm text-sand-500">Seluruh pesanan lintas Batch PO.</p></div>
-
-    <Card className="p-4"><form className="flex flex-wrap items-end gap-3">
-      <label className="min-w-56 flex-1 text-sm">Cari Buyer, kontak, atau ID pesanan<input name="q" defaultValue={sp.q ?? ""} placeholder="Nama, email, telepon, ID pesanan" className="mt-1 block min-h-11 w-full rounded-xl border border-sand-300 px-3 text-sm" /></label>
-      <label className="text-sm">Batch PO<Select name="campaignId" defaultValue={sp.campaignId ?? ""} className="mt-1 block"><option value="">Semua Batch PO</option>{envelope.filters.campaigns.map((c) => <option key={c.id} value={c.id}>{c.namaProduk}</option>)}</Select></label>
-      <label className="text-sm">Status<Select name="status" defaultValue={sp.status ?? ""} className="mt-1 block"><option value="">Semua status</option>{(Object.keys(ORDER_STATUS_LABEL) as OrderStatus[]).map((s) => <option key={s} value={s}>{ORDER_STATUS_LABEL[s]}</option>)}</Select></label>
-      <label className="text-sm">Pembayaran<Select name="payment" defaultValue={sp.payment ?? ""} className="mt-1 block"><option value="">Semua</option><option value="PENDING_VERIFICATION">Menunggu verifikasi</option><option value="VERIFIED">Terverifikasi</option><option value="REJECTED">Ditolak</option><option value="EXPIRED">Kedaluwarsa</option></Select></label>
-      <button className="min-h-11 rounded-full bg-brand-600 px-4 text-sm font-bold text-white shadow-brand">Terapkan</button>
-      {hasFilter && <Link className="py-2 text-sm text-sand-500" href="/pesanan">Reset</Link>}
-    </form></Card>
-
-    <Card>{envelope.data.length
-      ? <AllOrdersTable rows={envelope.data} />
-      : <EmptyState title={hasFilter ? "Tidak ditemukan" : "Belum ada pesanan"} description={hasFilter ? "Tidak ada pesanan yang cocok dengan filter saat ini." : "Pesanan akan muncul di sini setelah ada pesanan masuk."} />}
-    </Card>
-    {envelope.meta.totalPages > 1 && <div className="flex justify-between text-sm">
-      <PageLink disabled={page <= 1} sp={sp} page={page - 1}>Sebelumnya</PageLink>
-      <span>Halaman {page} dari {envelope.meta.totalPages} · {envelope.meta.total} data</span>
-      <PageLink disabled={page >= envelope.meta.totalPages} sp={sp} page={page + 1}>Berikutnya</PageLink>
-    </div>}
-  </div>;
-}
-
-function PageLink({ disabled, sp, page, children }: { disabled: boolean; sp: Params; page: number; children: React.ReactNode }) {
-  return <Link aria-disabled={disabled} className={disabled ? "pointer-events-none text-sand-300" : "font-bold text-brand-700"} href={{ pathname: "/pesanan", query: { ...sp, page } }}>{children}</Link>;
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Pesanan" description="Semua pesanan dari seluruh Batch PO Anda." />
+      <FilterBar fields={[
+        { type: "search", name: "q", placeholder: "Nama, kontak, atau ID pesanan" },
+        { type: "select", name: "campaignId", label: "Batch PO", all: "Semua Batch PO", options: envelope.filters.campaigns.map((c) => ({ value: c.id, label: c.namaProduk })) },
+        { type: "select", name: "status", label: "Status pesanan", all: "Semua status", options: (Object.keys(ORDER_STATUS_LABEL) as OrderStatus[]).map((s) => ({ value: s, label: ORDER_STATUS_LABEL[s] })) },
+        { type: "select", name: "payment", label: "Pembayaran", all: "Semua pembayaran", options: [
+          { value: "PENDING_VERIFICATION", label: "Menunggu verifikasi" },
+          { value: "VERIFIED", label: "Terverifikasi" },
+          { value: "REJECTED", label: "Ditolak" },
+          { value: "EXPIRED", label: "Kedaluwarsa" },
+        ] },
+      ]} />
+      <Card>
+        {envelope.data.length
+          ? <AllOrdersTable rows={envelope.data} />
+          : <EmptyState title={hasFilter ? "Tidak ada pesanan yang cocok" : "Belum ada pesanan"} description={hasFilter ? "Ubah kata kunci atau hapus filter." : "Bagikan link Batch PO Anda. Pesanan yang masuk akan muncul di sini."} />}
+      </Card>
+      <Pagination meta={envelope.meta} unit="pesanan" />
+    </div>
+  );
 }

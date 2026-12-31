@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { PageHeader, Pill } from "@/components/page";
+import { LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { PageStatus } from "@/lib/types";
 import { StaticPageForm } from "../StaticPageForm";
@@ -35,29 +36,13 @@ export default async function KontenEditPage({
   const deleteAction = deleteStaticPage.bind(null, id);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <Link
-            href="/konten"
-            className="text-sm text-sand-500 hover:text-sand-700"
-          >
-            ← Kembali ke Konten
-          </Link>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-sand-900">
-            Edit Halaman
-          </h1>
-        </div>
-        {page.status === "PUBLISH" && (
-          <Link
-            href={`/halaman/${page.slug}`}
-            target="_blank"
-            className="mt-6 text-sm font-medium text-brand-700 hover:underline"
-          >
-            Lihat halaman publik ↗
-          </Link>
-        )}
-      </div>
+    <div className="max-w-4xl space-y-5">
+      <PageHeader
+        back={{ href: "/konten", label: "Konten" }}
+        title={page.judul}
+        badge={<Pill tone={page.status === "PUBLISH" ? "good" : "muted"}>{page.status === "PUBLISH" ? "Tampil" : "Draf"}</Pill>}
+        actions={page.status === "PUBLISH" && <LinkButton href={`/halaman/${page.slug}`} target="_blank" variant="secondary">Lihat halaman</LinkButton>}
+      />
 
       <StaticPageForm
         action={updateAction}
@@ -68,13 +53,11 @@ export default async function KontenEditPage({
           status: page.status,
           urutan: page.urutan,
         }}
-        submitLabel="Simpan Perubahan"
+        submitLabel="Simpan perubahan"
       />
 
-      <form action={deleteAction} className="mt-6 border-t border-sand-200 pt-6">
-        <SubmitButton variant="danger" loadingText="Menghapus…">
-          Hapus Halaman
-        </SubmitButton>
+      <form action={deleteAction} className="text-center">
+        <SubmitButton variant="ghost" className="!text-rose-700 hover:!bg-rose-50" loadingText="Menghapus…">Hapus halaman ini</SubmitButton>
       </form>
     </div>
   );
