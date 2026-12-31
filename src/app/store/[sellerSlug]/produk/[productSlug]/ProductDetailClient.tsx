@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CartIcon } from "@/components/brand";
 import { QuantityStepper } from "@/components/buyer/QuantityStepper";
+import { UnitPrice } from "@/components/buyer/UnitPrice";
 import { PageIcon } from "@/components/page";
 import { ProductImage } from "@/components/ProductImage";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
@@ -13,7 +14,7 @@ import { useToast } from "@/components/Toast";
 import { Button, Select } from "@/components/ui";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import type { PublicProduct } from "@/lib/public-product";
-import { pickPromo, promoText } from "@/lib/quantity-promo";
+import { pickPricing, promoCanWin, promoText } from "@/lib/quantity-promo";
 
 /** Pilihan sedikit ditampilkan langsung; selebihnya memakai daftar. */
 const MAX_CHIPS = 8;
@@ -55,7 +56,7 @@ export function ProductDetailClient({
   const canOrder = !isSeller && Boolean(offering?.orderable && offering.quotaRemaining > 0);
   const missingOptions = [variant?.colors.length && !color ? "warna" : "", variant?.sizes?.length && !size ? "ukuran" : ""].filter(Boolean).join(" dan ");
   const unavailable = !offering?.orderable ? "Batch PO sudah ditutup" : offering.quotaRemaining <= 0 ? "Kuota habis" : null;
-  const promo = promoText(offering);
+  const promo = offering && promoCanWin(offering) ? promoText(offering) : null;
 
   function changeVariant(id: string) {
     setVariantId(id);
@@ -84,7 +85,7 @@ export function ProductDetailClient({
       variantId: variant.id,
       name: variant.name.toLowerCase().includes(product.name.toLowerCase()) ? variant.name : `${product.name}, ${variant.name}`,
       price: offering.price,
-      ...pickPromo(offering),
+      ...pickPricing(offering),
       quantity,
       selectedColor: color || undefined,
       selectedSize: size || undefined,
@@ -125,13 +126,13 @@ export function ProductDetailClient({
         <div>
           <Link href={`/store/${product.seller.slug}`} className="text-sm font-bold text-brand-700 hover:underline">{product.seller.businessName}</Link>
           <h1 id="pd-name" className="mt-1 text-2xl font-extrabold tracking-tight text-sand-900 sm:text-[1.75rem] sm:leading-9">{product.name}</h1>
-          <p className="mt-2 text-2xl font-extrabold text-brand-700">{offering ? formatRupiah(offering.price) : "Belum dibuka"}</p>
+          {offering ? <UnitPrice size="lg" price={offering.price} resellerPrice={offering.resellerPrice} /> : <p className="mt-2 text-2xl font-extrabold text-brand-700">Belum dibuka</p>}
           {offering && (
             <p className="mt-2 text-sm text-sand-600">
               <span className={offering.quotaRemaining <= 10 ? "font-bold text-accent-700" : ""}>{offering.quotaRemaining > 0 ? `Sisa ${offering.quotaRemaining}` : "Kuota habis"}</span> · PO ditutup {formatTanggalPendek(offering.endsAt)}
             </p>
           )}
-          {promo && <p className="mt-3 rounded-xl bg-sun-100 px-4 py-2.5 text-sm font-semibold leading-6 text-sand-900">Promo: {promo}. Dihitung dari semua barang di Batch PO yang sama.</p>}
+          {promo && <p className="mt-3 rounded-xl bg-sun-100 px-4 py-2.5 text-sm font-semibold leading-6 text-sand-900">Promo: {promo}. Dihitung dari semua barang di Batch PO yang sama.{offering?.resellerPrice != null && " Tidak digabung dengan harga reseller."}</p>}
         </div>
 
         <div ref={options} className="space-y-4 border-t border-sand-100 pt-5">
@@ -142,7 +143,7 @@ export function ProductDetailClient({
               <label className="block">
                 <span className="mb-2 block text-sm font-bold text-sand-900">Pilihan</span>
                 <Select value={variantId} onChange={(e) => changeVariant(e.target.value)} className="min-h-11 w-full">
-                  {product.variants.map((item) => <option key={item.id} value={item.id}>{item.name}{item.offering ? ` · ${formatRupiah(item.offering.price)}` : " · sudah ditutup"}</option>)}
+                  {product.variants.map((item) => <option key={item.id} value={item.id}>{item.name}{item.offering ? ` · ${formatRupiah(item.offering.resellerPrice ?? item.offering.price)}` : " · sudah ditutup"}</option>)}
                 </Select>
               </label>
             )
@@ -151,7 +152,7 @@ export function ProductDetailClient({
             <label className="block">
               <span className="mb-2 block text-sm font-bold text-sand-900">Batch PO</span>
               <Select value={offering?.salesEventId ?? ""} onChange={(e) => { setSalesEventId(e.target.value); setQuantity(1); }} className="min-h-11 w-full">
-                {offerings.map((item) => <option key={item.salesEventId} value={item.salesEventId}>{item.eventTitle} · {formatRupiah(item.price)} · tutup {formatTanggalPendek(item.endsAt)}</option>)}
+                {offerings.map((item) => <option key={item.salesEventId} value={item.salesEventId}>{item.eventTitle} · {formatRupiah(item.resellerPrice ?? item.price)} · tutup {formatTanggalPendek(item.endsAt)}</option>)}
               </Select>
             </label>
           )}

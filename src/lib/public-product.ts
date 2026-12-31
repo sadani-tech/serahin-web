@@ -9,6 +9,8 @@ export type PublicOffering = {
   status: string;
   endsAt: string;
   price: number;
+  /** Harga khusus bila Buyer yang masuk adalah reseller aktif toko ini. */
+  resellerPrice?: number | null;
   promoMinQuantity?: number | null;
   promoRules?: PromoRule[] | null;
   promoDiscountPerUnit?: number | null;

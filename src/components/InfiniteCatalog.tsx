@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CatalogQuickAdd } from "@/components/CatalogQuickAdd";
+import { UnitPrice } from "@/components/buyer/UnitPrice";
 import { ProductImage } from "@/components/ProductImage";
 import { Button, LinkButton } from "@/components/ui";
 import { cardKey, type CatalogCard, type CatalogCardsPage } from "@/lib/catalog-cards";
-import { formatRupiah, formatTanggalPendek } from "@/lib/format";
+import { formatTanggalPendek } from "@/lib/format";
 import type { PublicCatalogFilter } from "@/lib/public-catalog";
-import { pickPromo, promoShortText } from "@/lib/quantity-promo";
+import { pickPricing, promoCanWin, promoShortText } from "@/lib/quantity-promo";
 
 type Loaded = { cards: CatalogCard[]; page: number };
 
@@ -33,7 +34,8 @@ type Props = {
 
 /** Daftar produk katalog dengan infinite scroll (katalog global, kategori, dan toko). */
 export function InfiniteCatalog(props: Props) {
-  const query = JSON.stringify(props.filter);
+  // Harga reseller hanya untuk Buyer yang masuk, jadi muatannya dipisah dari pengunjung.
+  const query = JSON.stringify([props.role ?? "", props.filter]);
   // Filter berubah = daftar baru.
   return <CatalogList key={query} query={query} {...props} />;
 }
@@ -95,7 +97,8 @@ function CatalogList({ initial, filter, query, role, closed = false, storefront 
 
 function ProductCard({ card: { campaign, variant }, role, closed, storefront }: { card: CatalogCard; role?: string; closed: boolean; storefront: boolean }) {
   const detailHref = variant.productSlug ? `/store/${campaign.seller.slug}/produk/${variant.productSlug}?variant=${encodeURIComponent(variant.id)}` : `/po/${campaign.formToken}`;
-  const promo = closed ? null : promoShortText(variant);
+  const pricing = { price: variant.harga, ...pickPricing(variant) };
+  const promo = !closed && promoCanWin(pricing) ? promoShortText(variant) : null;
   const soldOut = !closed && variant.sisa <= 0;
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-sm transition hover:border-sand-300 hover:shadow-md">
@@ -106,7 +109,7 @@ function ProductCard({ card: { campaign, variant }, role, closed, storefront }: 
       <div className="flex flex-1 flex-col p-3 sm:p-4">
         <p className="truncate text-xs text-sand-500">{storefront ? campaign.namaProduk : `${campaign.seller.businessName} · ${campaign.namaProduk}`}</p>
         <h3 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-sand-900 sm:text-base"><Link href={detailHref} className="hover:text-brand-700">{variant.namaVarian}</Link></h3>
-        <p className="mt-1.5 text-base font-extrabold text-brand-700 sm:text-lg">{formatRupiah(variant.harga)}</p>
+        <UnitPrice price={variant.harga} resellerPrice={closed ? null : variant.hargaReseller} />
         {promo && <p className="mt-1 text-xs font-bold text-accent-700">{promo}</p>}
         <p className="mt-1 text-xs leading-5 text-sand-500">
           {closed ? `Ditutup ${formatTanggalPendek(campaign.tanggalTutup)}` : (
@@ -123,7 +126,7 @@ function ProductCard({ card: { campaign, variant }, role, closed, storefront }: 
               role={role}
               detailHref={detailHref}
               event={{ salesEventId: campaign.id, eventTitle: campaign.namaProduk, formToken: campaign.formToken, sellerId: campaign.seller.id, sellerName: campaign.seller.businessName, endsAt: campaign.tanggalTutup }}
-              item={{ variantId: variant.id, name: variant.namaVarian, price: variant.harga, ...pickPromo(variant), image: variant.gambarUrl, colors: variant.warna, sizes: variant.ukuranPilihan, quotaRemaining: variant.sisa }}
+              item={{ variantId: variant.id, name: variant.namaVarian, ...pricing, image: variant.gambarUrl, colors: variant.warna, sizes: variant.ukuranPilihan, quotaRemaining: variant.sisa }}
             />
           )}
         </div>
