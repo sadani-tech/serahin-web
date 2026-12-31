@@ -88,6 +88,29 @@ export const SELLER_ASSISTANT_CATEGORIES: AssistantCategory[] = [
     ],
   },
   {
+    id: "reseller",
+    label: "Reseller",
+    icon: "store",
+    qa: [
+      {
+        q: "Bagaimana cara menjadikan pembeli sebagai reseller?",
+        a: "Buka Reseller, tekan \"+ Tambah reseller\", lalu isi email akun Buyer-nya. Pembeli juga bisa mengajukan sendiri dari halaman toko Anda. Pengajuannya masuk ke tab Pengajuan untuk Anda setujui atau tolak.",
+      },
+      {
+        q: "Di mana mengisi harga reseller?",
+        a: "Buka Reseller, tab Harga reseller, lalu pilih Batch PO. Isi harga per produk, atau pakai \"Isi sekaligus\" untuk memberi potongan yang sama ke semua produk. Harganya sama untuk semua reseller toko Anda.",
+      },
+      {
+        q: "Apakah reseller juga mendapat promo?",
+        a: "Promo dan harga reseller tidak digabung. Tiap produk otomatis memakai harga yang paling murah di antara keduanya.",
+      },
+      {
+        q: "Apa yang terjadi pada pesanan lama jika reseller diakhiri?",
+        a: "Pesanan yang sudah dibuat tetap memakai harga lama. Pesanan baru dan perubahan isi pesanan memakai harga normal.",
+      },
+    ],
+  },
+  {
     id: "verifikasi",
     label: "Verifikasi pembayaran",
     icon: "check-circle",
