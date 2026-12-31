@@ -159,7 +159,7 @@ export async function createPublicOrder(
       const alamatPengiriman = String(formData.get("alamatPengiriman") ?? "").trim();
       if (metodePengiriman === "EKSPEDISI") {
         if (!alamatPengiriman) {
-          return { error: "Alamat pengiriman lengkap wajib diisi untuk Manual by Ekspedisi." };
+          return { error: "Alamat pengiriman lengkap wajib diisi untuk pengiriman lewat ekspedisi." };
         }
         fd.set("alamatPengiriman", alamatPengiriman);
       }

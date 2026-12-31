@@ -2,13 +2,12 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { api, ApiError } from "@/lib/api";
 import { formatRupiah, formatWaktu } from "@/lib/format";
-import { PAYMENT_SCHEME_LABEL } from "@/lib/domain";
 import type { PaymentScheme } from "@/lib/types";
 import { RichText } from "@/components/RichText";
 import { PublicFaq } from "@/components/PublicFaq";
 import { isRichTextEmpty } from "@/lib/sanitize";
-import { IconSprite, Icon } from "@/components/revamp/IconSprite";
-import { RevampHeader } from "@/components/revamp/RevampHeader";
+import { BuyerHeader } from "@/components/buyer/BuyerHeader";
+import { PageIcon } from "@/components/page";
 import { PublicOrderForm } from "./PublicOrderForm";
 import { getSession } from "@/lib/session";
 import type { PromoRule } from "@/lib/quantity-promo";
@@ -19,14 +18,6 @@ export const metadata: Metadata = {
   title: "Katalog Pre-Order — Serahin",
   robots: { index: false, follow: false },
 };
-
-const NAV_LINKS = [
-  { href: "/#kenapa", label: "Kenapa Serahin" },
-  { href: "/#fitur", label: "Fitur" },
-  { href: "/#cara-kerja", label: "Cara Kerja" },
-  { href: "/#testimonial", label: "Testimonial" },
-  { href: "/#faq", label: "FAQ" },
-];
 
 type FormInfo = {
   id: string;
@@ -115,53 +106,31 @@ export default async function PublicFormPage({
         ? formatRupiah(hargaTerendah)
         : `${formatRupiah(hargaTerendah)} – ${formatRupiah(hargaTertinggi)}`;
   const alasanTidakBisaPesan = !data.bukaPesanan
-    ? "Maaf, formulir pesanan untuk Batch PO ini sedang tidak aktif."
+    ? "Batch PO ini sedang tidak menerima pesanan."
     : !adaSisa
-      ? "Semua varian sudah habis kuotanya."
+      ? "Kuota semua produk di Batch PO ini sudah habis."
       : undefined;
 
+  const caraBayar = data.paymentScheme === "LUNAS"
+    ? "Bayar penuh di awal"
+    : `DP ${data.dpTipe === "NOMINAL" ? `${formatRupiah(data.dpNominal ?? 0)} per unit` : `${data.dpPercent ?? 50}%`}, sisanya setelah barang siap`;
+
   return (
-    <div className="bg-cream-soft min-h-full">
-      <IconSprite />
-
-      {/* Header pakai chrome revamp (sama dengan /catalog). PublicOrderForm
-          di bawah SENGAJA ada di LUAR .rv-scope — form itu 1000+ baris
-          interaktif (stepper qty, modal warna, metode bayar/kirim, upload
-          bukti) yang semuanya styling-nya Tailwind murni lewat komponen
-          @/components/ui (Button/Field/Input/Select — sudah pill/rounded
-          konsisten tema revamp sejak token-only pass dashboard). Bila
-          dibungkus .rv-scope, reset `.rv-scope button{background:none}` di
-          revamp.css (unlayered, selalu menang atas utility Tailwind
-          ber-@layer) akan menghapus bg semua tombol polos di form ini —
-          bug yang sama persis dengan yang baru diperbaiki di
-          AuthForm/SellerAuthForm. IconSprite di atas tetap berlaku untuk
-          <Icon> di luar .rv-scope karena <use href="#i-..."> SVG resolve ID
-          di seluruh dokumen, tidak terikat ancestor. */}
-      <div className="rv-scope js is-loaded">
-        <RevampHeader navLinks={NAV_LINKS} loggedIn={Boolean(session)} role={session?.role} />
-        <section className="po-hero" aria-labelledby="po-title">
-          <div className="po-hero__inner">
-            <p className="po-hero__status"><span className="k-hero__dot" aria-hidden="true" />Katalog Pre-Order</p>
-            <h1 className="po-hero__title" id="po-title">{data.namaProduk}</h1>
-            <p className="po-hero__price">
-              <strong>{labelHarga}</strong> <span>· {PAYMENT_SCHEME_LABEL[data.paymentScheme]}</span>
+    <div className="flex min-h-full flex-1 flex-col bg-cream-soft">
+      <BuyerHeader />
+      <main className="dashboard-main mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 pb-32 pt-6 sm:px-6 lg:pt-8">
+        <section aria-labelledby="po-title" className="rounded-2xl border border-sand-200 bg-gradient-to-br from-brand-50 via-white to-sun-50 p-4 shadow-sm sm:p-6">
+          <h1 id="po-title" className="text-2xl font-extrabold tracking-tight text-sand-900 sm:text-[1.75rem] sm:leading-9">{data.namaProduk}</h1>
+          <p className="mt-1.5 text-sm leading-6 text-sand-600"><strong className="text-base text-brand-700">{labelHarga}</strong> · {caraBayar}</p>
+          {data.tanggalTutup && (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sun-200 px-3 py-1.5 text-sm font-bold text-sand-900">
+              <PageIcon name="clock" className="h-4 w-4" />{data.bukaPesanan ? "Pesan sebelum" : "Ditutup"} {formatWaktu(data.tanggalTutup)}
             </p>
-            {data.tanggalTutup && (
-              <p className="po-hero__deadline">
-                <Icon name="calendar" />
-                PO ditutup {formatWaktu(data.tanggalTutup)}
-              </p>
-            )}
-          </div>
+          )}
+          {data.deskripsi && !isRichTextEmpty(data.deskripsi) && (
+            <div className="mt-4 max-w-3xl border-t border-sand-200 pt-4 text-sm"><RichText html={data.deskripsi} /></div>
+          )}
         </section>
-      </div>
-
-      <main className="mx-auto max-w-6xl space-y-7 px-4 pb-32 pt-7 sm:px-6 sm:pt-10">
-        {data.deskripsi && !isRichTextEmpty(data.deskripsi) && (
-          <div className="mx-auto max-w-3xl rounded-2xl border border-sand-200 bg-white p-5 shadow-sm sm:p-6">
-            <RichText html={data.deskripsi} />
-          </div>
-        )}
 
         <PublicOrderForm
           formToken={token}
