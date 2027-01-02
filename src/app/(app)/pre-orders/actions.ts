@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { attempt, returnPath, type ActionResult } from "@/lib/action-result";
 import { parseVariantImages } from "@/lib/variant-images";
 import { withWibOffset } from "@/lib/format";
 
-export type PreorderFormState = { error?: string } | undefined;
+/** `saved` hanya dikirim ke form di dalam jendela, yang cukup ditutup tanpa pindah halaman. */
+export type PreorderFormState = { error?: string; saved?: true } | undefined;
 
 /**
  * Unggah gambar varian ke backend (multipart) dan kembalikan URL publik.
@@ -202,7 +204,8 @@ export async function createPreorderProduct(
     };
   }
   revalidatePath(`/pre-orders/${campaignId}`);
-  redirect(`/pre-orders/${campaignId}?tab=produk`);
+  if (formData.get("inModal")) return { saved: true };
+  redirect(returnPath(formData, `/pre-orders/${campaignId}?tab=produk`));
 }
 
 export async function updatePreorderProduct(
@@ -222,7 +225,8 @@ export async function updatePreorderProduct(
     };
   }
   revalidatePath(`/pre-orders/${campaignId}`);
-  redirect(`/pre-orders/${campaignId}?tab=produk`);
+  if (formData.get("inModal")) return { saved: true };
+  redirect(returnPath(formData, `/pre-orders/${campaignId}?tab=produk`));
 }
 
 type CatalogProductOption = {
@@ -282,7 +286,8 @@ export async function attachCatalogProduct(
     return { error: e instanceof ApiError ? e.message : "Gagal menempelkan Produk" };
   }
   revalidatePath(`/pre-orders/${campaignId}`);
-  redirect(`/pre-orders/${campaignId}?tab=produk`);
+  if (formData.get("inModal")) return { saved: true };
+  redirect(returnPath(formData, `/pre-orders/${campaignId}?tab=produk`));
 }
 
 export async function deletePreorderProduct(
@@ -290,7 +295,7 @@ export async function deletePreorderProduct(
   productId: string,
 ) {
   try {
-    const result = await api.del<{ action: "deleted" | "deactivated" }>(
+    const result = await api.del<{ message: string }>(
       `/pre-orders/${campaignId}/products/${productId}`,
     );
     revalidatePath(`/pre-orders/${campaignId}`);
@@ -384,7 +389,8 @@ export async function deleteTimelineEntry(campaignId: string, entryId: string) {
   revalidatePath(`/pre-orders/${campaignId}`);
 }
 
-export async function deletePreorder(id: string) {
-  await api.deletePreorder(id);
+export async function deletePreorder(id: string): Promise<ActionResult> {
+  const result = await attempt(() => api.del(`/pre-orders/${id}`), "Gagal menghapus Batch PO");
   revalidatePath("/pre-orders");
+  return result;
 }

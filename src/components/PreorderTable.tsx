@@ -78,8 +78,9 @@ export default function PreorderTable({
     setDeletingId(id);
     startLoading();
     try {
-      await deletePreorder(id);
-      toast.success(`Batch PO "${namaProduk}" berhasil dihapus.`);
+      const { error } = await deletePreorder(id);
+      if (error) toast.error(error, { title: "Gagal menghapus Batch PO" });
+      else toast.success(`Batch PO "${namaProduk}" berhasil dihapus.`);
     } catch {
       toast.error("Terjadi kesalahan. Silakan coba lagi.", {
         title: "Gagal menghapus Batch PO",

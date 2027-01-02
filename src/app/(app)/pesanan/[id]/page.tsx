@@ -177,6 +177,7 @@ export default async function OrderDetailPage({
     <div className="space-y-5">
       <PageHeader
         back={{ href: `/pre-orders/${order.campaignId}?tab=pesanan`, label: order.campaign.namaProduk }}
+        backAlso={[{ href: "/pesanan", label: "Pesanan" }, { href: "/verifikasi", label: "Verifikasi" }]}
         title={order.namaPembeli || "Nama belum diisi"}
         badge={<>
           <Pill tone={orderPaymentTone(order.paymentStatus)}>{ORDER_PAYMENT_LABEL[order.paymentStatus]}</Pill>

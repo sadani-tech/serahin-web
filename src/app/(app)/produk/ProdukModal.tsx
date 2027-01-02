@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@/components/Toast";
+import { useNavLoading } from "@/hooks/useNavLoading";
 import { Button, IconButton } from "@/components/ui";
 import { ProdukForm, type ProdukFormValues } from "./ProdukForm";
 import { createProduk, updateProduk } from "./actions";
@@ -16,7 +18,16 @@ export function ProdukModal({
   triggerLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const toast = useToast();
+  const { navigate } = useNavLoading();
   const action = produkId ? updateProduk.bind(null, produkId) : createProduk;
+
+  function handleSaved() {
+    setOpen(false);
+    toast.success(produkId ? "Perubahan produk tersimpan." : "Produk ditambahkan.");
+    // Produk baru berada di urutan teratas halaman pertama.
+    if (!produkId) navigate("/produk");
+  }
 
   return (
     <>
@@ -42,7 +53,7 @@ export function ProdukModal({
             if (event.target === event.currentTarget) setOpen(false);
           }}
         >
-          <div className="w-full max-w-2xl rounded-2xl bg-cream-soft p-4 shadow-2xl sm:p-6">
+          <div className="w-full max-w-2xl rounded-2xl bg-cream-soft p-4 text-left shadow-2xl sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <h2 id="produk-modal-title" className="text-xl font-extrabold text-sand-900">
@@ -56,7 +67,7 @@ export function ProdukModal({
                 Tutup
               </Button>
             </div>
-            <ProdukForm action={action} initial={initial} submitLabel={initial ? "Simpan perubahan" : "Simpan produk"} />
+            <ProdukForm action={action} initial={initial} submitLabel={initial ? "Simpan perubahan" : "Simpan produk"} onSaved={handleSaved} />
           </div>
         </div>
       )}

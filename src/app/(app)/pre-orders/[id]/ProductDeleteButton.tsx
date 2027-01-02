@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { IconButton } from "@/components/ui";
+import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { deletePreorderProduct } from "../actions";
 
@@ -37,26 +38,29 @@ export function ProductDeleteButton({
   terisi: number;
 }) {
   const [pending, setPending] = useState(false);
-  const { confirm, alert } = useConfirm();
+  const { confirm } = useConfirm();
+  const toast = useToast();
   const router = useRouter();
   async function remove() {
     const ok = await confirm({
       title: terisi ? "Nonaktifkan Produk?" : "Hapus Produk?",
       description: terisi
         ? "Produk sudah memiliki pesanan dan akan dinonaktifkan agar histori tetap aman."
-        : "Produk belum memiliki pesanan dan akan dihapus permanen.",
+        : "Produk dihapus dari Batch PO ini dan dari keranjang Buyer. Jika pernah dipesan lalu dibatalkan, Produk dinonaktifkan supaya riwayatnya tetap ada.",
       confirmLabel: terisi ? "Nonaktifkan" : "Hapus",
     });
     if (!ok) return;
     setPending(true);
-    const result = await deletePreorderProduct(campaignId, productId);
-    setPending(false);
-    if ("error" in result)
-      return alert({
-        title: "Gagal memproses Produk",
-        description: result.error,
-      });
-    router.refresh();
+    try {
+      const result = await deletePreorderProduct(campaignId, productId);
+      if ("error" in result) toast.error(result.error, { title: "Produk belum terhapus" });
+      else toast.success(result.message);
+      router.refresh();
+    } catch {
+      toast.error("Muat ulang halaman, lalu coba lagi.", { title: "Produk belum terhapus" });
+    } finally {
+      setPending(false);
+    }
   }
   return (
     <IconButton

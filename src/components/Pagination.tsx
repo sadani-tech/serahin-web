@@ -1,18 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { rememberList } from "@/lib/list-return";
 
 export type PageMeta = { page: number; totalPages: number; total: number; limit?: number };
 
 /**
  * Navigasi halaman yang sama di semua daftar. Tautan dibangun dari alamat
- * sekarang, jadi filter dan tab yang aktif tetap terbawa.
+ * sekarang, jadi filter dan tab yang aktif tetap terbawa. Alamatnya diingat
+ * supaya kembali ke daftar ini membuka halaman yang sama.
  */
 export function Pagination({ meta, unit = "data", param = "page", className = "" }: { meta: PageMeta; unit?: string; param?: string; className?: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  if (meta.total === 0) return null;
   const href = (page: number) => {
     const params = new URLSearchParams(searchParams.toString());
     if (page <= 1) params.delete(param);
@@ -21,6 +23,14 @@ export function Pagination({ meta, unit = "data", param = "page", className = ""
     return query ? `${pathname}?${query}` : pathname;
   };
   const total = Math.max(1, meta.totalPages);
+  // Isi halaman terakhir habis (dihapus atau sudah diproses): mundur ke halaman yang masih berisi.
+  const overflow = meta.page > total ? href(total) : null;
+  const router = useRouter();
+  useEffect(() => {
+    if (overflow) router.replace(overflow, { scroll: false });
+    else rememberList(pathname, searchParams);
+  }, [overflow, pathname, router, searchParams]);
+  if (meta.total === 0 || overflow) return null;
   const pages = [...new Set([1, meta.page - 1, meta.page, meta.page + 1, total])].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
   const range = meta.limit ? `${(meta.page - 1) * meta.limit + 1}–${Math.min(meta.page * meta.limit, meta.total)} dari ${meta.total} ${unit}` : `${meta.total} ${unit}`;
   const arrow = "grid h-10 w-10 place-items-center rounded-full border border-sand-300 bg-white text-sand-700 transition hover:border-brand-400 hover:text-brand-700";
