@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { api, ApiError } from "@/lib/api";
+import { attempt, type ActionResult } from "@/lib/action-result";
 
 export type PromotionState = { error?: string; success?: string } | undefined;
 
@@ -30,9 +31,9 @@ export async function saveSellerPromotion(_previous: PromotionState, form: FormD
   }
 }
 
-export async function deleteSellerPromotion(form: FormData) {
-  const id = String(form.get("id") ?? "");
-  await api.del(`/seller/promotions/${id}`);
+export async function deleteSellerPromotion(id: string): Promise<ActionResult> {
+  const result = await attempt(() => api.del(`/seller/promotions/${id}`), "Promo gagal dihapus. Coba lagi.");
   revalidatePath("/seller/promotions");
   revalidatePath("/catalog");
+  return result;
 }

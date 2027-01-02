@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { api, ApiError } from "@/lib/api";
+import { attempt, type ActionResult } from "@/lib/action-result";
 
 export type OrderFormState = { error?: string } | undefined;
 
@@ -247,21 +248,22 @@ export async function verifyPayment(
   keputusan: "TERVERIFIKASI" | "DITOLAK",
   jumlah?: number,
   alasan?: string,
-) {
-  const res = await api.post<{ id?: string; campaign?: { id: string } }>(
-    `/payments/${paymentId}/verify`,
-    {
+): Promise<ActionResult> {
+  return attempt(async () => {
+    const res = await api.post<{ id?: string }>(`/payments/${paymentId}/verify`, {
       keputusan,
       ...(jumlah !== undefined && jumlah > 0 && { jumlah }),
       ...(alasan?.trim() && { alasan: alasan.trim() }),
-    },
-  );
-  if (res?.id) revalidatePath(`/pesanan/${res.id}`);
+    });
+    if (res?.id) revalidatePath(`/pesanan/${res.id}`);
+  }, "Keputusan belum tersimpan. Coba lagi.");
 }
 
-export async function deletePayment(paymentId: string) {
-  const res = await api.del<{ id?: string }>(`/payments/${paymentId}`);
-  if (res?.id) revalidatePath(`/pesanan/${res.id}`);
+export async function deletePayment(paymentId: string): Promise<ActionResult> {
+  return attempt(async () => {
+    const res = await api.del<{ id?: string }>(`/payments/${paymentId}`);
+    if (res?.id) revalidatePath(`/pesanan/${res.id}`);
+  }, "Catatan pembayaran gagal dihapus.");
 }
 
 /** Seller: tarik status terbaru pembayaran gateway dari payment-service. */

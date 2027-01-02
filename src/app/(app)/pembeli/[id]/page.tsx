@@ -83,7 +83,7 @@ export default async function BuyerDetailPage({ params }: { params: Promise<{ id
       <Card className="p-4 sm:p-5">
         <h2 className="text-base font-extrabold text-sand-900">Hapus data pembeli</h2>
         <p className="mb-3 mt-0.5 text-sm text-sand-500">Pembeli tanpa pesanan dihapus. Pembeli yang pernah memesan dinonaktifkan dan data pribadinya disamarkan.</p>
-        <DestructiveActionForm action={archiveBuyer.bind(null, id)} target={buyer.email ?? buyer.name} label="Hapus data pembeli" />
+        <DestructiveActionForm action={archiveBuyer.bind(null, id)} target={buyer.email ?? buyer.name} label="Hapus data pembeli" list="/pembeli" />
       </Card>
     </div>
   );

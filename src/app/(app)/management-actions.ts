@@ -2,21 +2,24 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { attempt, returnPath, type ActionResult } from "@/lib/action-result";
 
 function payload(formData: FormData) {
   return { reason: String(formData.get("reason") ?? ""), confirmation: String(formData.get("confirmation") ?? "") };
 }
 
-export async function archiveBuyer(id: string, formData: FormData) {
-  await api.post(`/admin/buyers/${id}/archive`, payload(formData));
+export async function archiveBuyer(id: string, formData: FormData): Promise<ActionResult> {
+  const result = await attempt(() => api.post(`/admin/buyers/${id}/archive`, payload(formData)), "Data pembeli gagal dihapus.");
+  if (result.error) return result;
   revalidatePath("/pembeli");
-  redirect("/pembeli");
+  redirect(returnPath(formData, "/pembeli"));
 }
 
-export async function archiveSeller(id: string, formData: FormData) {
-  await api.post(`/admin/sellers/${id}/archive`, payload(formData));
+export async function archiveSeller(id: string, formData: FormData): Promise<ActionResult> {
+  const result = await attempt(() => api.post(`/admin/sellers/${id}/archive`, payload(formData)), "Data toko gagal dihapus.");
+  if (result.error) return result;
   revalidatePath("/penjual");
-  redirect("/penjual");
+  redirect(returnPath(formData, "/penjual"));
 }
 
 export async function setSellerPaymentGateway(id: string, enabled: boolean) {
@@ -57,24 +60,28 @@ export async function openSellerIdentity(id: string): Promise<{ url?: string; er
   }
 }
 
-export async function resendSellerActivation(id: string) {
-  await api.post(`/sellers/${id}/activation`);
+export async function resendSellerActivation(id: string): Promise<ActionResult> {
+  const result = await attempt(() => api.post(`/sellers/${id}/activation`), "Email aktivasi gagal dikirim.");
   refreshSeller(id);
+  return result;
 }
 
-export async function rejectSeller(id: string, formData: FormData) {
-  await api.post(`/sellers/${id}/reject`, { reason: String(formData.get("reason") ?? "") });
+export async function rejectSeller(id: string, formData: FormData): Promise<ActionResult> {
+  const result = await attempt(() => api.post(`/sellers/${id}/reject`, { reason: String(formData.get("reason") ?? "") }), "Pengajuan gagal ditolak.");
   refreshSeller(id);
+  return result;
 }
 
-export async function suspendSeller(id: string, formData: FormData) {
-  await api.post(`/sellers/${id}/suspend`, { reason: String(formData.get("reason") ?? "") });
+export async function suspendSeller(id: string, formData: FormData): Promise<ActionResult> {
+  const result = await attempt(() => api.post(`/sellers/${id}/suspend`, { reason: String(formData.get("reason") ?? "") }), "Toko gagal ditangguhkan.");
   refreshSeller(id);
+  return result;
 }
 
-export async function reactivateSeller(id: string) {
-  await api.post(`/sellers/${id}/reactivate`);
+export async function reactivateSeller(id: string): Promise<ActionResult> {
+  const result = await attempt(() => api.post(`/sellers/${id}/reactivate`), "Toko gagal diaktifkan.");
   refreshSeller(id);
+  return result;
 }
 
 export async function decideSellerPhoneChange(id: string, decision: "approve" | "reject", reason?: string): Promise<{ error?: string }> {

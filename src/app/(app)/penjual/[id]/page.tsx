@@ -1,9 +1,9 @@
+import { ActionForm } from "@/components/ActionForm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { SALES_EVENT_STATUS, SELLER_STATUS } from "@/lib/domain";
-import { ActionButton } from "@/components/SubmitButton";
 import { DestructiveActionForm } from "@/components/DestructiveActionForm";
 import { Notice, PageHeader, Pill, Stat, StatGrid } from "@/components/page";
 import { Card, CardHeader, EmptyState, Input, ScrollList } from "@/components/ui";
@@ -84,10 +84,10 @@ export default async function SellerDetailPage({ params }: { params: Promise<{ i
             <SellerApprovalForm sellerId={seller.id} hasIdentity={!!seller.identityDocument} />
             <div className="border-t border-sand-100 pt-4">
               <Collapsible title="Tolak pengajuan ini">
-                <form action={rejectSeller.bind(null, seller.id)} className="flex flex-wrap gap-2">
+                <ActionForm success="Pengajuan ditolak." action={rejectSeller.bind(null, seller.id)} className="flex flex-wrap gap-2">
                   <Input name="reason" required aria-label="Alasan penolakan" placeholder="Alasan penolakan, dikirim ke Seller" className="min-w-52 flex-1" />
-                  <ActionButton className={danger}>Tolak pengajuan</ActionButton>
-                </form>
+                  <button type="submit" className={danger}>Tolak pengajuan</button>
+                </ActionForm>
               </Collapsible>
             </div>
           </div>
@@ -96,7 +96,7 @@ export default async function SellerDetailPage({ params }: { params: Promise<{ i
       {needsActivation && (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
           <div><h2 className="text-base font-extrabold text-sand-900">Akun belum diaktifkan</h2><p className="mt-0.5 text-sm text-sand-500">Seller belum membuka email aktivasi.</p></div>
-          <form action={resendSellerActivation.bind(null, seller.id)}><ActionButton className={primary}>Kirim ulang aktivasi</ActionButton></form>
+          <ActionForm success="Email aktivasi dikirim ulang." action={resendSellerActivation.bind(null, seller.id)}><button type="submit" className={primary}>Kirim ulang aktivasi</button></ActionForm>
         </Card>
       )}
 
@@ -152,19 +152,19 @@ export default async function SellerDetailPage({ params }: { params: Promise<{ i
           <PaymentGatewayToggle sellerId={seller.id} initialEnabled={seller.paymentGatewayEnabled} />
           <Card className="space-y-4 p-4 sm:p-5">
             <h2 className="text-base font-extrabold text-sand-900">Akses toko</h2>
-            {seller.status === "SUSPENDED" && <form action={reactivateSeller.bind(null, seller.id)}><ActionButton className={`${primary} w-full`}>Aktifkan kembali</ActionButton></form>}
+            {seller.status === "SUSPENDED" && <ActionForm success="Toko aktif kembali." action={reactivateSeller.bind(null, seller.id)}><button type="submit" className={`${primary} w-full`}>Aktifkan kembali</button></ActionForm>}
             {seller.status === "ACTIVE" && (
               <Collapsible title="Tangguhkan toko">
-                <form action={suspendSeller.bind(null, seller.id)} className="space-y-2">
+                <ActionForm success="Toko ditangguhkan." action={suspendSeller.bind(null, seller.id)} className="space-y-2">
                   <p className="text-sm text-sand-500">Seller tidak bisa login dan tokonya tidak tampil sampai diaktifkan kembali.</p>
                   <Input name="reason" required aria-label="Alasan penangguhan" placeholder="Alasan penangguhan" />
-                  <ActionButton className={`${danger} w-full`}>Tangguhkan toko</ActionButton>
-                </form>
+                  <button type="submit" className={`${danger} w-full`}>Tangguhkan toko</button>
+                </ActionForm>
               </Collapsible>
             )}
             <Collapsible title="Hapus data toko">
               <p className="mb-3 text-sm text-sand-500">Toko yang pernah punya pesanan hanya dinonaktifkan. Riwayat transaksinya tetap ada.</p>
-              <DestructiveActionForm compact action={archiveSeller.bind(null, id)} target={seller.slug} label="Hapus data toko" />
+              <DestructiveActionForm compact action={archiveSeller.bind(null, id)} target={seller.slug} label="Hapus data toko" list="/penjual" />
             </Collapsible>
           </Card>
         </div>
