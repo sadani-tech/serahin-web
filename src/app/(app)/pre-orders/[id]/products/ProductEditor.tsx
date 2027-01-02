@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { FormSection, MoreFields, Notice, SaveBar } from "@/components/page";
+import { ReturnToList } from "@/components/ListReturn";
 import { Button, Field, FormError, Input, Select, Textarea } from "@/components/ui";
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { ProductOptionsSection, type ProductOptionValues } from "@/components/ProductOptionsSection";
@@ -55,6 +56,7 @@ export function ProductEditor({
   campaignId,
   submitLabel,
   campaignDp,
+  onSaved,
 }: {
   action: (
     prev: PreorderFormState,
@@ -65,8 +67,14 @@ export function ProductEditor({
   campaignId: string;
   submitLabel: string;
   campaignDp?: CampaignDpDefault;
+  /** Diisi bila form berada di jendela: dipanggil setelah tersimpan, tanpa pindah halaman. */
+  onSaved?: () => void;
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const [state, formAction, pending] = useActionState(async (prev: PreorderFormState, formData: FormData) => {
+    const result = await action(prev, formData);
+    if (result?.saved) onSaved?.();
+    return result;
+  }, undefined);
   const [uploading, setUploading] = useState(0);
   // Data produk yang dipakai bersama hanya diubah dari menu Produk (server juga mengabaikannya di sini).
   const locked = (initial?.dipakaiBatchLain ?? 0) > 0;
@@ -79,6 +87,7 @@ export function ProductEditor({
 
   return (
     <form action={formAction} className="space-y-5">
+      {onSaved ? <input type="hidden" name="inModal" value="1" /> : <ReturnToList list={`/pre-orders/${campaignId}?tab=produk`} />}
       {state?.error && <FormError message={state.error} />}
       {locked && <Notice>Produk ini juga dipakai di {initial!.dipakaiBatchLain} Batch PO lain. Harga, kuota, label, dan foto produk di sini hanya berlaku untuk Batch PO ini. Nama, kategori, varian, ukuran, dan keterangannya diubah dari <Link href={`/produk/${initial!.id}`} className="font-bold text-brand-700 underline">menu Produk</Link>.</Notice>}
       <FormSection title="Harga dan kuota">

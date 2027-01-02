@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { api, ApiError } from "@/lib/api";
+import { returnPath } from "@/lib/action-result";
 import { parseVariantImages } from "@/lib/variant-images";
 
-export type ProdukFormState = { error?: string } | undefined;
+/** `saved` hanya dikirim ke form di dalam jendela, yang cukup ditutup tanpa pindah halaman. */
+export type ProdukFormState = { error?: string; saved?: true } | undefined;
 
 const produkSchema = z.object({
   nama: z.string().min(1, "Nama produk wajib diisi"),
@@ -62,7 +64,8 @@ export async function createProduk(
     return { error: e instanceof ApiError ? e.message : "Gagal menyimpan" };
   }
   revalidatePath("/produk");
-  redirect("/produk");
+  if (formData.get("inModal")) return { saved: true };
+  redirect(returnPath(formData, "/produk"));
 }
 
 export async function updateProduk(
@@ -81,7 +84,8 @@ export async function updateProduk(
   }
   revalidatePath(`/produk/${produkId}`);
   revalidatePath("/produk");
-  redirect("/produk");
+  if (formData.get("inModal")) return { saved: true };
+  redirect(returnPath(formData, "/produk"));
 }
 
 export async function toggleProdukActive(produkId: string, isActive: boolean) {

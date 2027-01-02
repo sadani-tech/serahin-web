@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { Button, Card, Field, FormError, Input, Select } from "@/components/ui";
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { useOverlayWhilePending } from "@/hooks/useNavLoading";
-import { searchAvailableCatalogProducts, attachCatalogProduct } from "../../actions";
+import { searchAvailableCatalogProducts, attachCatalogProduct, type PreorderFormState } from "../../actions";
 import type { CampaignDpDefault } from "./ProductEditor";
 
 type CatalogProductOption = {
@@ -35,10 +35,12 @@ export function CatalogProductPicker({
   campaignId,
   vendors,
   campaignDp,
+  onSaved,
 }: {
   campaignId: string;
   vendors: Vendor[];
   campaignDp?: CampaignDpDefault;
+  onSaved: () => void;
 }) {
   const [q, setQ] = useState("");
   const [options, setOptions] = useState<CatalogProductOption[]>([]);
@@ -65,6 +67,7 @@ export function CatalogProductPicker({
         vendors={vendors}
         campaignDp={campaignDp}
         onBack={() => setSelected(null)}
+        onSaved={onSaved}
       />
     );
   }
@@ -120,15 +123,21 @@ function AttachForm({
   vendors,
   campaignDp,
   onBack,
+  onSaved,
 }: {
   campaignId: string;
   produk: CatalogProductOption;
   vendors: Vendor[];
   campaignDp?: CampaignDpDefault;
   onBack: () => void;
+  onSaved: () => void;
 }) {
   const action = attachCatalogProduct.bind(null, campaignId, produk.id);
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const [state, formAction, pending] = useActionState(async (prev: PreorderFormState, formData: FormData) => {
+    const result = await action(prev, formData);
+    if (result?.saved) onSaved();
+    return result;
+  }, undefined);
   const [dpKustom, setDpKustom] = useState(false);
   const [dpTipe, setDpTipe] = useState<"PERSEN" | "NOMINAL">("PERSEN");
   const dpEnabled = campaignDp?.paymentScheme === "DP_PELUNASAN";
@@ -136,6 +145,7 @@ function AttachForm({
 
   return (
     <form action={formAction} className="space-y-6">
+      <input type="hidden" name="inModal" value="1" />
       {state?.error && <FormError message={state.error} />}
       <Card className="p-5">
         <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-sand-50 p-3">

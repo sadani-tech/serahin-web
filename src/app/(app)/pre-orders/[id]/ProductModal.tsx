@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@/components/Toast";
 import { Button, IconButton } from "@/components/ui";
 import {
   ProductEditor,
@@ -33,7 +34,13 @@ export function ProductModal({
   campaignDp?: CampaignDpDefault;
 }) {
   const [open, setOpen] = useState(false);
+  const toast = useToast();
   const [mode, setMode] = useState<"baru" | "katalog">("baru");
+
+  function handleSaved() {
+    setOpen(false);
+    toast.success(initial ? "Perubahan produk tersimpan." : "Produk ditambahkan ke Batch PO.");
+  }
 
   return (
     <>
@@ -59,7 +66,7 @@ export function ProductModal({
             if (event.target === event.currentTarget) setOpen(false);
           }}
         >
-          <div className="w-full max-w-3xl rounded-2xl bg-cream-soft p-4 shadow-2xl sm:p-6">
+          <div className="w-full max-w-3xl rounded-2xl bg-cream-soft p-4 text-left shadow-2xl sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <h2
@@ -101,7 +108,7 @@ export function ProductModal({
               </div>
             )}
             {!initial && mode === "katalog" ? (
-              <CatalogProductPicker campaignId={campaignId} vendors={vendors} campaignDp={campaignDp} />
+              <CatalogProductPicker campaignId={campaignId} vendors={vendors} campaignDp={campaignDp} onSaved={handleSaved} />
             ) : (
               <ProductEditor
                 action={action}
@@ -110,6 +117,7 @@ export function ProductModal({
                 campaignId={campaignId}
                 submitLabel={submitLabel}
                 campaignDp={campaignDp}
+                onSaved={handleSaved}
               />
             )}
           </div>
