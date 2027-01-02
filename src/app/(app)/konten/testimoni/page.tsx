@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/ActionForm";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { PageHeader, Pill, Tabs } from "@/components/page";
@@ -53,12 +54,12 @@ export default async function TestimoniPage() {
                   <p className="mt-1 text-xs text-sand-500">{[row.seller?.businessName, row.productLabel, formatWaktu(row.createdAt)].filter(Boolean).join(" · ")}{row.order && <> · <Link href={`/pesanan/${row.order.id}`} className="font-bold text-brand-700 hover:underline">Lihat pesanan</Link></>}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                  <form action={(row.status === "PUBLISHED" ? unpublishTestimonial : publishTestimonial).bind(null, row)}>
+                  <ActionForm action={(row.status === "PUBLISHED" ? unpublishTestimonial : publishTestimonial).bind(null, row)} success={row.status === "PUBLISHED" ? "Ulasan disembunyikan." : "Ulasan ditampilkan."}>
                     <SubmitButton variant={row.status === "PUBLISHED" ? "secondary" : "primary"} loadingText="Menyimpan…">{row.status === "PUBLISHED" ? "Sembunyikan" : "Tampilkan"}</SubmitButton>
-                  </form>
-                  <form action={deleteTestimonialAction.bind(null, row.id)}>
+                  </ActionForm>
+                  <ActionForm action={deleteTestimonialAction.bind(null, row.id)} success="Ulasan dihapus." confirm={{ title: "Hapus ulasan ini?", description: "Ulasan dihapus permanen.", confirmLabel: "Hapus" }}>
                     <SubmitButton variant="ghost" className="!text-rose-700 hover:!bg-rose-50" loadingText="Menghapus…">Hapus</SubmitButton>
-                  </form>
+                  </ActionForm>
                 </div>
               </li>
             ))}

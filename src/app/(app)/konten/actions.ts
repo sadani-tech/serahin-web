@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { attempt, type ActionResult } from "@/lib/action-result";
 
 export type KontenFormState = { error?: string } | undefined;
 
@@ -47,8 +48,9 @@ export async function updateStaticPage(
   redirect(`/konten/${id}`);
 }
 
-export async function deleteStaticPage(id: string): Promise<void> {
-  await api.del(`/cms/pages/${id}`);
+export async function deleteStaticPage(id: string): Promise<ActionResult> {
+  const result = await attempt(() => api.del(`/cms/pages/${id}`), "Halaman gagal dihapus.");
+  if (result.error) return result;
   revalidatePath("/konten");
   redirect("/konten");
 }
@@ -92,7 +94,8 @@ export async function updateFaq(
   return undefined;
 }
 
-export async function deleteFaq(id: string): Promise<void> {
-  await api.del(`/cms/faq/${id}`);
+export async function deleteFaq(id: string): Promise<ActionResult> {
+  const result = await attempt(() => api.del(`/cms/faq/${id}`), "FAQ gagal dihapus.");
   revalidatePath("/konten/faq");
+  return result;
 }

@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/ActionForm";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { PageHeader, Pill } from "@/components/page";
@@ -56,9 +57,9 @@ export default async function KontenEditPage({
         submitLabel="Simpan perubahan"
       />
 
-      <form action={deleteAction} className="text-center">
+      <ActionForm action={deleteAction} success="Halaman dihapus." confirm={{ title: `Hapus halaman "${page.judul}"?`, description: "Halaman tidak lagi bisa dibuka pengunjung.", confirmLabel: "Hapus" }} className="text-center">
         <SubmitButton variant="ghost" className="!text-rose-700 hover:!bg-rose-50" loadingText="Menghapus…">Hapus halaman ini</SubmitButton>
-      </form>
+      </ActionForm>
     </div>
   );
 }

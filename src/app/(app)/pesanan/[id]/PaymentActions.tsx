@@ -20,6 +20,7 @@ export function PaymentActions({
   const { confirm, prompt } = useConfirm();
   const { pending, run } = useApiTransition();
   const [message, setMessage] = useState<string>();
+  const decide = (action: () => Promise<{ error?: string }>) => run(async () => setMessage((await action()).error));
 
   if (gateway) {
     const awaiting = status === "MENUNGGU_VERIFIKASI";
@@ -100,7 +101,7 @@ export function PaymentActions({
       {status !== "TERVERIFIKASI" && (
         <button
           disabled={pending}
-          onClick={() => run(() => verifyPayment(paymentId, "TERVERIFIKASI"))}
+          onClick={() => decide(() => verifyPayment(paymentId, "TERVERIFIKASI"))}
           className="min-h-9 rounded-full px-3.5 text-xs font-bold disabled:opacity-50 bg-brand-600 text-white hover:bg-brand-700"
         >
           Verifikasi
@@ -116,7 +117,7 @@ export function PaymentActions({
               label: "Alasan",
             });
             if (!alasan) return;
-            run(() => verifyPayment(paymentId, "DITOLAK", undefined, alasan));
+            decide(() => verifyPayment(paymentId, "DITOLAK", undefined, alasan));
           }}
           className={`min-h-9 rounded-full px-3.5 text-xs font-bold disabled:opacity-50 text-rose-700 ${status === "TERVERIFIKASI" ? "hover:bg-rose-50" : "border border-rose-200 hover:bg-rose-50"}`}
         >
@@ -131,12 +132,13 @@ export function PaymentActions({
             description: "Catatan pembayaran akan dihapus permanen.",
             confirmLabel: "Hapus",
           });
-          if (ok) run(() => deletePayment(paymentId));
+          if (ok) decide(() => deletePayment(paymentId));
         }}
         className="min-h-9 rounded-full px-3.5 text-xs font-bold disabled:opacity-50 text-sand-500 hover:bg-sand-100"
       >
         Hapus
       </button>
+      {message && <p role="alert" className="w-full text-xs font-semibold text-rose-700">{message}</p>}
     </div>
   );
 }
