@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BackLink } from "@/components/ListReturn";
 import { ActiveTabScroll } from "@/components/ActiveTabScroll";
 import { SortableTh } from "@/components/SortableTh";
 
@@ -39,21 +40,19 @@ export function PageIcon({ name, className = "h-5 w-5" }: { name: IconName; clas
   );
 }
 
-export function PageHeader({ title, description, back, badge, actions }: {
+export function PageHeader({ title, description, back, backAlso, badge, actions }: {
   title: ReactNode;
   description?: ReactNode;
   /** Tautan kembali ke daftar, untuk halaman detail. */
   back?: { href: string; label: string };
+  /** Daftar lain yang juga membuka halaman ini; dipakai bila itu yang terakhir dibuka. */
+  backAlso?: { href: string; label: string }[];
   badge?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <header>
-      {back && (
-        <Link href={back.href} className="-ml-1 mb-2 inline-flex min-h-8 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-900">
-          <PageIcon name="back" className="h-4 w-4" />{back.label}
-        </Link>
-      )}
+      {back && <BackLink back={back} also={backAlso} icon={<PageIcon name="back" className="h-4 w-4" />} />}
       <div className="flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">

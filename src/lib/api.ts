@@ -46,13 +46,19 @@ export class ApiError extends Error {
 
 async function parse(res: Response): Promise<unknown> {
   const text = await res.text();
-  const body = text ? JSON.parse(text) : null;
+  let body: unknown = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    // Halaman HTML dari gateway: Backend sedang dimulai ulang.
+    throw new ApiError("Sistem sedang diperbarui. Coba lagi sebentar lagi.", res.ok ? 502 : res.status);
+  }
   if (!res.ok) {
     const b = body as { message?: string | string[]; error?: string } | null;
     const msg = Array.isArray(b?.message)
       ? b.message.join(", ")
       : (b?.message ?? b?.error ?? `HTTP ${res.status}`);
-    throw new ApiError(msg, res.status);
+    throw new ApiError(res.status === 500 ? "Terjadi gangguan di sistem. Coba lagi, atau hubungi kami bila masih gagal." : msg, res.status);
   }
   return body;
 }
@@ -148,10 +154,6 @@ export const api = {
       cache: "no-store",
     });
     return parse(res) as Promise<T>;
-  },
-
-  async deletePreorder(id: string) {
-    return api.del(`/pre-orders/${id}`);
   },
 
   /** POST multipart (upload file). `form` sudah berisi field + file. */

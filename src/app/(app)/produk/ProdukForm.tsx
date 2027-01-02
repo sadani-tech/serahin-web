@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { ReturnToList } from "@/components/ListReturn";
 import { useOverlayWhilePending } from "@/hooks/useNavLoading";
 import { FormSection, SaveBar } from "@/components/page";
 import { Button, Field, FormError, Input, Textarea } from "@/components/ui";
@@ -20,17 +21,25 @@ export function ProdukForm({
   action,
   initial,
   submitLabel,
+  onSaved,
 }: {
   action: (prev: ProdukFormState, formData: FormData) => Promise<ProdukFormState>;
   initial?: ProdukFormValues;
   submitLabel: string;
+  /** Diisi bila form berada di jendela: dipanggil setelah tersimpan, tanpa pindah halaman. */
+  onSaved?: () => void;
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const [state, formAction, pending] = useActionState(async (prev: ProdukFormState, formData: FormData) => {
+    const result = await action(prev, formData);
+    if (result?.saved) onSaved?.();
+    return result;
+  }, undefined);
   const [uploading, setUploading] = useState(0);
   useOverlayWhilePending(pending);
 
   return (
     <form action={formAction} className="space-y-5">
+      {onSaved ? <input type="hidden" name="inModal" value="1" /> : <ReturnToList list="/produk" />}
       {state?.error && <FormError message={state.error} />}
       <FormSection title="Informasi produk" description="Harga dan kuota diisi saat produk ini dipakai di Batch PO.">
         <div className="grid gap-4 sm:grid-cols-2">
