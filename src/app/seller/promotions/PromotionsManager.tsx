@@ -63,9 +63,10 @@ export function PromotionsManager({ promotions, events }: { promotions: Promotio
 
   async function removePromotion(promo: Promotion) {
     if (!await confirm({ title: `Hapus promo ${promo.name}?`, description: "Batch PO terkait tidak lagi mendapat diskon untuk pesanan baru.", confirmLabel: "Hapus" })) return;
-    const form = new FormData(); form.set("id", promo.id);
-    try { await deleteSellerPromotion(form); toast.success("Promo dihapus."); router.refresh(); }
-    catch { toast.error("Promo gagal dihapus. Coba lagi."); }
+    const { error } = await deleteSellerPromotion(promo.id);
+    if (error) return toast.error(error);
+    toast.success("Promo dihapus.");
+    router.refresh();
   }
 
   return <div className="space-y-5">

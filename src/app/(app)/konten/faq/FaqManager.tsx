@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { useFormStatus } from "react-dom";
 import {
   Button,
   Card,
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui";
 import { Pill } from "@/components/page";
 import { useOverlayWhilePending } from "@/hooks/useNavLoading";
+import { ActionForm } from "@/components/ActionForm";
 import { createFaq, updateFaq, deleteFaq, type KontenFormState } from "../actions";
 
 type CampaignOption = { id: string; namaProduk: string };
@@ -144,22 +144,8 @@ function FaqFields({
 
 function DeleteFaqButton({ id }: { id: string }) {
   return (
-    <form action={deleteFaq.bind(null, id)}>
-      <DeleteFaqSubmit />
-    </form>
-  );
-}
-
-function DeleteFaqSubmit() {
-  const { pending } = useFormStatus();
-  useOverlayWhilePending(pending);
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="min-h-9 rounded-full px-3 text-sm font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-    >
-      {pending ? "Menghapus…" : "Hapus"}
-    </button>
+    <ActionForm action={deleteFaq.bind(null, id)} success="FAQ dihapus." confirm={{ title: "Hapus FAQ ini?", confirmLabel: "Hapus" }}>
+      <button type="submit" className="min-h-9 rounded-full px-3 text-sm font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50">Hapus</button>
+    </ActionForm>
   );
 }
