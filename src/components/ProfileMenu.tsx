@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ActionButton } from "@/components/SubmitButton";
-import { logoutAction } from "@/lib/auth-actions";
+import { LogoutForm } from "@/components/LogoutForm";
 import type { UserRole } from "@/lib/types";
 
 type ProfileUser = {
@@ -116,9 +115,7 @@ export function ProfileMenu({ user, align = "right" }: { user: ProfileUser; alig
               </Link>
             ))}
           </div>
-          <form action={logoutAction} className="border-t border-sand-100 p-2">
-            <ActionButton role="menuitem" className="flex min-h-10 w-full items-center rounded-full px-3 text-sm font-extrabold text-rose-700 hover:bg-rose-50">Keluar</ActionButton>
-          </form>
+          <LogoutForm role="menuitem" className="border-t border-sand-100 p-2" buttonClassName="flex min-h-10 w-full items-center rounded-full px-3 text-sm font-extrabold text-rose-700 hover:bg-rose-50" />
         </div>
       )}
     </div>

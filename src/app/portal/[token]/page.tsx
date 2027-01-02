@@ -5,12 +5,14 @@ import QRCode from "qrcode";
 import { api, ApiError } from "@/lib/api";
 import type { Billing } from "@/lib/billing";
 import { buyerProgress } from "@/lib/buyer-order";
+import type { ChatStore } from "@/lib/chat";
 import { formatRupiah } from "@/lib/format";
 import { appliedDiscountName } from "@/lib/quantity-promo";
 import { METODE_PENGIRIMAN_LABEL, ORDER_PAYMENT_LABEL, orderPaymentTone } from "@/lib/domain";
 import type { OrderStatus, OrderPaymentStatus, OrderProgressStatus, PaymentScheme, MetodePengiriman } from "@/lib/types";
 import { BuyerHeader } from "@/components/buyer/BuyerHeader";
 import { OrderProgress } from "@/components/buyer/OrderProgress";
+import { canChat, ChatButtons } from "@/components/chat/ChatButtons";
 import { Notice, PageHeader, PageIcon, Pill } from "@/components/page";
 import { Card, CardHeader } from "@/components/ui";
 import { PublicFooter } from "@/components/PublicFooter";
@@ -24,6 +26,8 @@ import { MobileActionBar } from "@/components/mobile/MobileActionBar";
 import { getSession } from "@/lib/session";
 
 type PortalOrder = {
+  id: string;
+  seller: ChatStore | null;
   status: OrderStatus;
   paymentStatus: OrderPaymentStatus;
   orderProgressStatus: OrderProgressStatus | "CANCELLED" | "REJECTED";
@@ -405,6 +409,14 @@ export default async function PortalPage({
                     </>
                   )}
                 </div>
+              </Card>
+            )}
+
+            {canChat(order.seller, session?.role) && (
+              <Card className="p-4 sm:p-5">
+                <h2 className="font-extrabold text-sand-900">Ada pertanyaan soal pesanan ini?</h2>
+                <p className="mt-0.5 text-sm text-sand-500">Hubungi {order.seller.businessName}.</p>
+                <ChatButtons store={order.seller} topic={{ type: "order", id: order.id, name: campaign.namaProduk }} role={session?.role} className="mt-3" />
               </Card>
             )}
 

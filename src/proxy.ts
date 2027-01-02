@@ -22,7 +22,7 @@ async function sessionRole(token: string | undefined): Promise<"ADMIN" | "BUYER"
 /** Bagian pertama alamat yang memang ada tetapi butuh masuk. Setiap folder baru
  * di `app/(app)` harus ditambahkan di sini; alamat lain dianggap tidak ada (404). */
 const PRIVATE_SEGMENTS = new Set([
-  "account", "api", "broadcast", "dashboard", "data-privacy", "export", "import", "kampanye", "keuangan", "konten",
+  "account", "api", "broadcast", "chat", "dashboard", "data-privacy", "export", "import", "kampanye", "keuangan", "konten",
   "kritik-saran", "panduan", "payments", "pembeli", "penjual", "pesanan", "pre-orders", "produk", "rekening", "reseller",
   "seller", "vendor", "verifikasi",
 ]);
@@ -107,6 +107,6 @@ export const config = {
   // dari pengunjung anonim ke-redirect ke `/login` sehingga favicon dan
   // preview link sosial gagal dimuat.
   matcher: [
-    "/((?!api/auth|api/cart|api/payment-methods|api/catalog|api/checkout-groups|_next/static|_next/image|brand/|revamp/|testimonials/|favicon.ico|icon.svg|icon.png|apple-icon.png|apple-touch-icon|opengraph-image|twitter-image|manifest.webmanifest|robots.txt|sitemap.xml|uploads).*)",
+    "/((?!api/auth|api/cart|api/chat|api/payment-methods|api/catalog|api/checkout-groups|_next/static|_next/image|brand/|revamp/|testimonials/|favicon.ico|icon.svg|icon.png|apple-icon.png|apple-touch-icon|opengraph-image|twitter-image|manifest.webmanifest|robots.txt|sitemap.xml|sw.js|uploads).*)",
   ],
 };

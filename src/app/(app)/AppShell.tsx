@@ -9,6 +9,7 @@ import {
   type NavUser,
 } from "@/components/nav";
 import { SerahinLogo } from "@/components/brand";
+import { ChatLink } from "@/components/chat/ChatLink";
 import { ProfileMenu } from "@/components/ProfileMenu";
 import { SellerAssistantWidget } from "@/components/SellerAssistantWidget";
 
@@ -31,7 +32,7 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
               {dashboardRole === "SELLER" ? "Panel Seller" : "Panel Admin"}
             </p>
             <div className="flex items-center gap-2">
-              {dashboardRole === "SELLER" && <SellerAssistantWidget />}
+              {dashboardRole === "SELLER" && <><SellerAssistantWidget /><ChatLink /></>}
               {user && <ProfileMenu user={{ name: user.name, email: user.email, role: dashboardRole }} />}
             </div>
           </div>

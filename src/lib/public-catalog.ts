@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { ChatChannels } from "@/lib/chat";
 import type { StoreReseller } from "@/lib/reseller";
 import type { PaymentScheme } from "@/lib/types";
 import type { PublicVariantOption } from "@/app/po/[token]/PublicOrderForm";
@@ -59,6 +60,7 @@ export type PublicStoreProfile = {
   ratingAverage: number | null;
   ratingCount: number;
   acceptsResellers: boolean;
+  chat: ChatChannels;
   /** Terisi bila yang membuka adalah Buyer yang pernah menjadi atau mengajukan reseller. */
   reseller: StoreReseller | null;
 };

@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { ChatStore } from "@/lib/chat";
 import type { PaymentScheme } from "@/lib/types";
 import type { PromoRule } from "@/lib/quantity-promo";
 import type { VariantImages } from "@/lib/variant-images";
@@ -32,7 +33,7 @@ export type PublicProduct = {
   seoDescription: string | null;
   gatewayEnabled: boolean;
   orderable: boolean;
-  seller: { id: string; slug: string; businessName: string; description: string | null; logoUrl: string | null };
+  seller: ChatStore & { id: string; description: string | null; logoUrl: string | null };
   variants: Array<{
     id: string;
     name: string;

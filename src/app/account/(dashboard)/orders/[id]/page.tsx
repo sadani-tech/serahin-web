@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { api } from "@/lib/api";
+import type { ChatStore } from "@/lib/chat";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { buyerProgress, buyerStep } from "@/lib/buyer-order";
 import { ORDER_PAYMENT_LABEL, ORDER_PROGRESS_LABEL, orderPaymentTone, orderProgressTone } from "@/lib/domain";
 import type { OrderProgressStatus } from "@/lib/types";
 import { OrderProgress } from "@/components/buyer/OrderProgress";
+import { canChat, ChatButtons } from "@/components/chat/ChatButtons";
 import { CopyButton } from "@/components/CopyButton";
 import { MobileActionBar } from "@/components/mobile/MobileActionBar";
 import { Notice, PageHeader, PageIcon, Pill } from "@/components/page";
@@ -25,7 +27,7 @@ type BuyerOrder = {
   refundStatus: "NOT_REQUIRED" | "PENDING" | "COMPLETED" | null;
   refundNote: string | null;
   refundCompletedAt: string | null;
-  salesEvent: { title: string; timelineEntries: Array<{ id: string; title: string; notes: string | null; milestoneCode: string | null; createdAt: string }> };
+  salesEvent: { title: string; seller: ChatStore | null; timelineEntries: Array<{ id: string; title: string; notes: string | null; milestoneCode: string | null; createdAt: string }> };
   items: Array<{
     id: string; variantNameSnapshot: string; skuSnapshot: string | null; selectedColor: string | null; selectedSize: string | null; quantity: number; unitPrice: string;
     /** Foto varian yang dipesan; tanpa foto varian, foto produknya. */
@@ -249,6 +251,13 @@ export default async function BuyerOrderPage({ params }: { params: Promise<{ id:
                 .
               </p>
               <Link href={`/account/checkout-groups/${group.checkoutGroupId}`} className="mt-2 inline-block font-bold text-brand-700 hover:text-brand-900">Lihat pembayarannya</Link>
+            </Card>
+          )}
+          {canChat(order.salesEvent.seller) && (
+            <Card className="p-4 sm:p-5">
+              <h2 className="font-extrabold text-sand-900">Ada pertanyaan soal pesanan ini?</h2>
+              <p className="mt-0.5 text-sm text-sand-500">Hubungi {order.salesEvent.seller.businessName}.</p>
+              <ChatButtons store={order.salesEvent.seller} topic={{ type: "order", id: order.id, name: order.salesEvent.title }} role="BUYER" className="mt-3" />
             </Card>
           )}
           {canCancel && <div className="text-center"><CancelRequestForm orderId={order.id} hasPaid={hasPaid} /></div>}

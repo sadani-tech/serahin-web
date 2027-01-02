@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AccountCartLink } from "@/app/account/AccountCartLink";
 import { SerahinLogo } from "@/components/brand";
+import { ChatLink } from "@/components/chat/ChatLink";
 import { ProfileMenu } from "@/components/ProfileMenu";
 import { getBuyerAvatarUrl } from "@/lib/buyer-avatar";
 import { getSession } from "@/lib/session";
@@ -22,6 +23,7 @@ export async function BuyerHeader() {
         <SerahinLogo href="/" size="sm" />
         <BuyerNavLinks buyer={isBuyer} />
         <div className="ml-auto flex items-center gap-2">
+          {isBuyer && <ChatLink />}
           {user?.role !== "SELLER" && user?.role !== "ADMIN" && <AccountCartLink />}
           {isBuyer ? (
             <ProfileMenu user={{ name: user.name, email: user.email, role: "BUYER", avatarUrl }} />
