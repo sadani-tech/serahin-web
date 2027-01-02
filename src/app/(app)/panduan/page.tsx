@@ -42,6 +42,14 @@ const sections: Section[] = [
     </ul>
     <p>Untuk mencari satu pesanan, buka <Link href="/pesanan">Pesanan</Link>. Pesanan lewat WhatsApp bisa dicatat dari halaman Batch PO dengan tombol Tambah pesanan.</p>
   </> },
+  { id: "chat", title: "Chat dengan pembeli", body: <>
+    <p>Pembeli bisa bertanya lewat dua tombol di halaman toko, produk, dan pesanannya:</p>
+    <ul>
+      <li><b>Chat toko</b>: pesannya masuk ke menu <Link href="/chat">Chat</Link> dan Anda membalas di sana. Produk atau pesanan yang ditanyakan ikut terlihat.</li>
+      <li><b>WhatsApp</b>: membuka percakapan ke nomor WhatsApp toko Anda.</li>
+    </ul>
+    <p>Keduanya menyala sejak awal dan bisa dimatikan satu per satu di <Link href="/seller/profile#chat">Profil toko</Link>. Tekan Nyalakan notifikasi di menu Chat supaya pesan baru muncul di HP atau komputer walau Serahin ditutup. Pesan yang belum dibaca lebih dari 5 menit juga dikirim ke email Anda.</p>
+  </> },
   { id: "shopee", title: "Checkout lewat Shopee", body: <>
     <p>Jika sebagian harga dibayar di Shopee, isi link produk dan nominalnya saat membuat atau mengubah Batch PO. Tagihan di Serahin otomatis dikurangi sebesar nominal itu. Pembeli tidak perlu mengunggah bukti Shopee, dan Anda tidak perlu memverifikasinya di Serahin.</p>
   </> },

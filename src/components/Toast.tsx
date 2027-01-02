@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   createContext,
   useCallback,
@@ -16,6 +17,9 @@ export type ToastTone = "success" | "error" | "warning" | "info";
 type ToastOptions = {
   title?: string;
   duration?: number;
+  action?: { label: string; href: string };
+  /** Pemberitahuan baru dengan tanda yang sama menggantikan yang lama. */
+  tag?: string;
 };
 
 type ToastItem = ToastOptions & {
@@ -30,6 +34,8 @@ type ToastApi = {
   error: (message: string, options?: ToastOptions) => void;
   warning: (message: string, options?: ToastOptions) => void;
   info: (message: string, options?: ToastOptions) => void;
+  /** Tutup pemberitahuan bertanda ini. */
+  clear: (tag: string) => void;
 };
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -70,7 +76,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (!normalized) return;
     const id = ++nextId.current;
     setItems((current) => [
-      ...current.filter((item) => !(item.tone === tone && item.message === normalized)),
+      ...current.filter((item) => !(options.tag ? item.tag === options.tag : item.tone === tone && item.message === normalized)),
       { id, tone, message: normalized, ...options },
     ].slice(-4));
   }, []);
@@ -81,6 +87,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     error: (message, options) => show("error", message, options),
     warning: (message, options) => show("warning", message, options),
     info: (message, options) => show("info", message, options),
+    clear: (tag) => setItems((current) => current.filter((item) => item.tag !== tag)),
   }), [show]);
 
   return (
@@ -119,7 +126,8 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-extrabold text-sand-900">{item.title ?? style.label}</p>
-          <p className="mt-0.5 text-sm leading-5 text-sand-600">{item.message}</p>
+          <p className={`mt-0.5 break-words text-sm leading-5 text-sand-600 ${item.action ? "line-clamp-2" : ""}`}>{item.message}</p>
+          {item.action && <Link href={item.action.href} onClick={onDismiss} className="mt-1 inline-flex min-h-8 items-center text-sm font-bold text-brand-700 hover:underline">{item.action.label}</Link>}
         </div>
         <button
           type="button"

@@ -174,6 +174,10 @@ export const SELLER_ASSISTANT_CATEGORIES: AssistantCategory[] = [
         a: "Buka Broadcast, lalu buat broadcast baru. Pilih penerimanya menurut Batch PO, produk, atau status pembayaran, tulis pesannya, dan periksa pratinjaunya. Pesan dikirim lewat email.",
       },
       {
+        q: "Bagaimana mengatur chat dari pembeli?",
+        a: "Buka Profil toko, bagian \"Chat dengan pembeli\". Anda bisa menyalakan atau mematikan Chat di Serahin dan Chat lewat WhatsApp satu per satu. Pesan di Serahin dibalas dari menu Chat. Tekan Nyalakan notifikasi di menu itu supaya pesan baru muncul walau Serahin ditutup.",
+      },
+      {
         q: "Di mana saya mengatur pertanyaan yang sering masuk?",
         a: "Buka FAQ, lalu tulis pertanyaan dan jawabannya. Isinya tampil di halaman Batch PO sesuai urutan yang Anda atur.",
       },

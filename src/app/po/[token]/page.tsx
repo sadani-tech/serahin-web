@@ -8,9 +8,11 @@ import { RichText } from "@/components/RichText";
 import { PublicFaq } from "@/components/PublicFaq";
 import { isRichTextEmpty } from "@/lib/sanitize";
 import { BuyerHeader } from "@/components/buyer/BuyerHeader";
+import { ChatButtons } from "@/components/chat/ChatButtons";
 import { PageIcon } from "@/components/page";
 import type { TransferAccount } from "@/components/TransferAccountList";
 import { PublicOrderForm } from "./PublicOrderForm";
+import type { ChatStore } from "@/lib/chat";
 import { getSession } from "@/lib/session";
 import type { PromoRule } from "@/lib/quantity-promo";
 import type { VariantImages } from "@/lib/variant-images";
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
 type FormInfo = {
   id: string;
   namaProduk: string;
-  seller?: { slug: string; businessName: string } | null;
+  seller?: ChatStore | null;
   deskripsi: string | null;
   harga: number;
   paymentScheme: PaymentScheme;
@@ -131,6 +133,7 @@ export default async function PublicFormPage({
               <PageIcon name="clock" className="h-4 w-4" />{data.bukaPesanan ? "Pesan sebelum" : "Ditutup"} {formatWaktu(data.tanggalTutup)}
             </p>
           )}
+          <ChatButtons store={data.seller} topic={{ type: "batch", name: data.namaProduk }} role={session?.role} className="mt-4" />
           {data.deskripsi && !isRichTextEmpty(data.deskripsi) && (
             <div className="mt-4 max-w-3xl border-t border-sand-200 pt-4 text-sm"><RichText html={data.deskripsi} /></div>
           )}

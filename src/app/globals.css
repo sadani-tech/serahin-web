@@ -1359,6 +1359,13 @@ html {
 .buyer-nav,
 .mobile-action-bar { display: none; }
 
+/* Percakapan chat memenuhi layar HP. Tinggi dan posisinya mengikuti area yang
+   terlihat (diisi ChatThread), jadi kotak tulis tetap tampak saat papan ketik
+   terbuka. */
+@media (max-width: 1023px) {
+  .chat-thread { height: var(--chat-h, 100dvh); left: 0; position: fixed; right: 0; top: var(--chat-top, 0); z-index: 45; }
+}
+
 @media (max-width: 1023px) {
   :root { --buyer-nav-h: 0px; }
   :root:has(.buyer-nav) { --buyer-nav-h: calc(60px + env(safe-area-inset-bottom, 0px)); }

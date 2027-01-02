@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BuyerHeader } from "@/components/buyer/BuyerHeader";
+import { ChatButtons } from "@/components/chat/ChatButtons";
 import { Card, EmptyState, LinkButton } from "@/components/ui";
 import { CatalogFilters } from "@/components/CatalogFilters";
 import { InfiniteCatalog } from "@/components/InfiniteCatalog";
@@ -55,18 +56,19 @@ export default async function StorePage({ params, searchParams }: { params: Para
     <div className="flex min-h-full flex-1 flex-col bg-cream-soft">
       <BuyerHeader />
       <main id="main" className="dashboard-main mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6 lg:py-8">
-        <section className="flex items-start gap-4 rounded-2xl border border-sand-200 bg-gradient-to-br from-brand-50 via-white to-sun-50 p-4 shadow-sm sm:gap-5 sm:p-6">
+        <section className="flex items-start gap-4 rounded-2xl max-lg:flex-wrap border border-sand-200 bg-gradient-to-br from-brand-50 via-white to-sun-50 p-4 shadow-sm sm:gap-5 sm:p-6">
           {profile.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- logo toko bisa dari S3/CDN eksternal
             <img src={profile.logoUrl} alt="" className="h-16 w-16 shrink-0 rounded-full bg-white object-cover ring-1 ring-sand-200 sm:h-20 sm:w-20" />
           ) : (
             <span aria-hidden="true" className="font-head flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-100 text-2xl font-bold text-brand-800 sm:h-20 sm:w-20">{profile.businessName.slice(0, 1).toUpperCase()}</span>
           )}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-extrabold tracking-tight text-sand-900 sm:text-[1.75rem]">{profile.businessName}</h1>
             {profile.description && <p className="mt-1 max-w-2xl text-sm leading-6 text-sand-600">{profile.description}</p>}
             <p className="mt-2 text-sm leading-6 text-sand-500">{facts.join(" · ")}</p>
           </div>
+          <ChatButtons store={profile} role={session?.role} className="max-lg:w-full lg:ml-auto lg:shrink-0 lg:self-center" />
         </section>
 
         {(!session || session.role === "BUYER") && (

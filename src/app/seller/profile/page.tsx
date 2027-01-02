@@ -5,10 +5,11 @@ import { Card, CardHeader, Field, Input, LinkButton, Textarea } from "@/componen
 import { SELLER_STATUS } from "@/lib/domain";
 import { updateSellerProfile } from "./actions";
 import { ChangePasswordForm } from "./ChangePasswordForm";
+import { ChatSettings } from "./ChatSettings";
 import { LogoForm } from "./LogoForm";
 import { PhoneChangeForm } from "./PhoneChangeForm";
 
-type SellerProfile = { businessName: string; slug: string; description: string | null; logoUrl: string | null; contactEmail: string | null; contactPhone: string | null; status: string };
+type SellerProfile = { businessName: string; slug: string; description: string | null; logoUrl: string | null; contactEmail: string | null; contactPhone: string | null; whatsappReady: boolean; chatInAppEnabled: boolean; chatWhatsappEnabled: boolean; status: string };
 type PhoneRequest = { id: string; newPhone: string; status: string; decisionReason: string | null; createdAt: string };
 
 export default async function SellerProfilePage() {
@@ -36,6 +37,7 @@ export default async function SellerProfilePage() {
             </form>
           </Card>
           <PhoneChangeForm currentPhone={profile.contactPhone} requests={requests} />
+          <ChatSettings inApp={profile.chatInAppEnabled} whatsapp={profile.chatWhatsappEnabled} phone={profile.contactPhone} phoneReady={profile.whatsappReady} />
           <ChangePasswordForm />
         </div>
         <div className="order-1 lg:order-2"><LogoForm businessName={profile.businessName} logoUrl={profile.logoUrl} /></div>
