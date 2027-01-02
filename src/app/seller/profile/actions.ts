@@ -1,11 +1,20 @@
 "use server";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { attempt, type ActionResult } from "@/lib/action-result";
 import { api, ApiError, TOKEN_COOKIE } from "@/lib/api";
 
 export async function updateSellerProfile(formData: FormData) {
   await api.patch("/seller/profile", { businessName: String(formData.get("businessName") ?? ""), description: String(formData.get("description") ?? ""), contactEmail: String(formData.get("contactEmail") ?? ""), logoUrl: String(formData.get("logoUrl") ?? "") || undefined });
   revalidatePath("/seller/profile"); revalidatePath("/seller/dashboard");
+}
+
+export type ChatChannel = "inApp" | "whatsapp";
+
+export async function setChatChannel(channel: ChatChannel, on: boolean): Promise<ActionResult> {
+  const result = await attempt(() => api.patch("/chat/settings", { [channel]: on }), "Pengaturan chat belum tersimpan. Coba lagi.");
+  revalidatePath("/seller/profile");
+  return result;
 }
 
 export async function requestPhoneChange(_previous: { error?: string; success?: string } | undefined, formData: FormData) {

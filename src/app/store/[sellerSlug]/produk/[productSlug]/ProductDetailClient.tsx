@@ -6,6 +6,7 @@ import { CartIcon } from "@/components/brand";
 import { ChoiceGroup } from "@/components/buyer/ChoiceGroup";
 import { QuantityStepper } from "@/components/buyer/QuantityStepper";
 import { UnitPrice } from "@/components/buyer/UnitPrice";
+import { canChat, ChatButtons } from "@/components/chat/ChatButtons";
 import { PageIcon } from "@/components/page";
 import { ProductThumb } from "@/components/ProductThumb";
 import { ImagePreviewModal } from "@/components/ImagePreviewModal";
@@ -196,6 +197,14 @@ export function ProductDetailClient({
           <section aria-labelledby="pd-desc-title" className="border-t border-sand-100 pt-5">
             <h2 id="pd-desc-title" className="text-base font-extrabold text-sand-900">Tentang produk ini</h2>
             <div className="mt-2 text-sm leading-7 text-sand-700">{description}</div>
+          </section>
+        )}
+
+        {canChat(product.seller, role) && (
+          <section aria-labelledby="pd-chat-title" className="border-t border-sand-100 pt-5">
+            <h2 id="pd-chat-title" className="text-base font-extrabold text-sand-900">Ada pertanyaan?</h2>
+            <p className="mt-0.5 text-sm text-sand-500">Tanyakan langsung ke {product.seller.businessName}.</p>
+            <ChatButtons store={product.seller} topic={{ type: "product", slug: product.canonicalSlug, name: product.name }} role={role} className="mt-3" />
           </section>
         )}
 

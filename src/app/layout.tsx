@@ -5,9 +5,12 @@ import { ConfirmProvider } from "@/components/ConfirmDialog";
 import { publicSite } from "@/lib/public-site";
 import { getSession } from "@/lib/session";
 import { CartProvider } from "@/components/CartProvider";
+import { ChatProvider } from "@/components/chat/ChatProvider";
 import { ToastProvider } from "@/components/Toast";
 import { BuyerBottomNav } from "@/components/mobile/BuyerBottomNav";
 import { NavLoadingProvider } from "@/hooks/useNavLoading";
+import { PUBLIC_API_URL } from "@/lib/api";
+import { chatSide } from "@/lib/chat";
 
 // Nunito — sans-serif membulat yang senada dengan lambang Serahin.
 // Di-host sendiri saat build oleh next/font, jadi tidak ada request ke
@@ -79,6 +82,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await getSession();
+  const side = chatSide(session?.role);
   return (
     <html
       lang="id"
@@ -91,8 +95,10 @@ export default async function RootLayout({
           <ConfirmProvider>
             <CartProvider authenticated={session?.role === "BUYER"}>
               <NavLoadingProvider>
-                {children}
-                <BuyerBottomNav role={session?.role} />
+                <ChatProvider side={side} account={side && session ? `${side}:${session.id}` : null} streamUrl={`${PUBLIC_API_URL}/chat/stream`}>
+                  {children}
+                  <BuyerBottomNav role={session?.role} />
+                </ChatProvider>
               </NavLoadingProvider>
             </CartProvider>
           </ConfirmProvider>
